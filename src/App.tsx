@@ -26,6 +26,7 @@ import { HomebrewCombatHUD } from './components/homebrew/HomebrewCombatHUD';
 import { HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections';
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
+import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
 import { normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
 import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
@@ -819,7 +820,10 @@ export default function App() {
                   />
                 )}
 
-                {activeTab === 'biography' && (
+                {activeTab === 'biography' && hbData && (
+                  <HomebrewBiography data={hbData} biography={data.biography} onSaveBiography={data.saveBiography} onChange={saveHb} readOnly={data.readOnly} />
+                )}
+                {activeTab === 'biography' && !hbData && (
                   <DnDBiography
                     biography={data.biography}
                     onOpenEdit={() => setModalType('edit_biography')}

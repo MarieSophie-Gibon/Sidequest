@@ -1,7 +1,7 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
 import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
 import { applyStructure, normalizeHomebrewData, type HomebrewData } from './sheet';
-import type { HbCategoryKey, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
+import type { HbBioColumn, HbBioField, HbCategoryKey, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
 export function newId(): string {
@@ -322,6 +322,26 @@ export const DEFAULT_IDENTITY_FIELDS: HbIdentityField[] = [
   { id: 'race', name: 'Race', column: 'race' },
   { id: 'class', name: 'Classe', column: 'class' },
 ];
+
+/** Champs prédéfinis de la biographie (colonnes de character_biography), avec leur nom par défaut. */
+export const BIO_COLUMN_FIELDS: HbBioField[] = [
+  { id: 'backstory', name: 'Histoire personnelle', column: 'backstory' },
+  { id: 'traits_principaux', name: 'Traits de personnalité', column: 'traits_principaux' },
+  { id: 'defauts', name: 'Défauts', column: 'defauts' },
+  { id: 'description_physique', name: 'Description physique', column: 'description_physique' },
+  { id: 'alignement', name: 'Alignement', column: 'alignement' },
+  { id: 'ideaux', name: 'Idéaux', column: 'ideaux' },
+  { id: 'liens', name: 'Liens', column: 'liens' },
+];
+export const BIO_COLUMNS = BIO_COLUMN_FIELDS.map(f => f.column!) as HbBioColumn[];
+
+/** Par défaut, un système homebrew garde l'histoire, les traits et les défauts ; le MJ ajoute le reste. */
+export const DEFAULT_BIO_FIELDS: HbBioField[] = BIO_COLUMN_FIELDS.slice(0, 3);
+
+/** Champs de l'onglet Personnage du système (défaut si le MJ ne les a pas réglés). */
+export function bioFieldsOf(structure: HomebrewStructure): HbBioField[] {
+  return structure.biographyFields ?? DEFAULT_BIO_FIELDS;
+}
 
 /** Liste ordonnée des champs d'identité (modèles anciens : reconstruite depuis race/classe/extra). */
 export function identityFieldsOf(structure: HomebrewStructure): HbIdentityField[] {

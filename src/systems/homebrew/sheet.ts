@@ -31,6 +31,8 @@ export interface HomebrewValues {
   prepared?: HbPreparedSpell[];
   /** Capacités notées du personnage (bloc « powers »). */
   powers?: HbPower[];
+  /** Champs libres de l'onglet Personnage (les champs prédéfinis sont dans character_biography). */
+  bio?: Record<string, string>;
 }
 
 export interface HbPreparedSpell { id: string; spellId: string; cast: boolean }
@@ -132,6 +134,7 @@ export function normalizeHomebrewData(raw: unknown): HomebrewData | null {
       statMods: { ...(v.statMods ?? {}) },
       ...(v.prepared && { prepared: [...v.prepared] }),
       ...(v.powers && { powers: [...v.powers] }),
+      ...(v.bio && { bio: { ...v.bio } }),
     },
   };
 }
@@ -243,7 +246,12 @@ export function combatTotal(data: HomebrewData, item: HbCombatValue): HbBreakdow
 }
 
 /** Met à jour une valeur sans muter l'objet d'origine. */
-export function setValue<K extends Exclude<keyof HomebrewValues, 'prepared' | 'powers'>>(
+/** Texte d'un champ libre de l'onglet Personnage. */
+export function setBioText(data: HomebrewData, fieldId: string, text: string): HomebrewData {
+  return { ...data, values: { ...data.values, bio: { ...(data.values.bio ?? {}), [fieldId]: text } } };
+}
+
+export function setValue<K extends Exclude<keyof HomebrewValues, 'prepared' | 'powers' | 'bio'>>(
   data: HomebrewData, kind: K, id: string, value: HomebrewValues[K][string],
 ): HomebrewData {
   return { ...data, values: { ...data.values, [kind]: { ...data.values[kind], [id]: value } } };

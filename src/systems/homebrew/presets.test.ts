@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { presetStructure, removeSpecial, removeStat } from './presets';
+import { bioFieldsOf, presetStructure, removeSpecial, removeStat } from './presets';
+import { createHomebrewData, normalizeHomebrewData, setBioText } from './sheet';
 
 describe('pré-remplissage des systèmes homebrew', () => {
   it('D&D 5e : 6 caractéristiques, 18 compétences, 6 sauvegardes, maîtrise et inspiration', () => {
@@ -201,5 +202,21 @@ describe('lot 5 : valeurs par défaut des anciens modèles', () => {
     expect(itemCategoriesOf(presetStructure('libre')).map(c => [c.id, c.fields])).toEqual([
       ['arme', ['dm']], ['armure', ['bonus']], ['objet', []],
     ]);
+  });
+});
+
+describe('onglet Personnage', () => {
+  it('par défaut : histoire, traits et défauts seulement', () => {
+    expect(bioFieldsOf(presetStructure('libre')).map(f => f.column)).toEqual(['backstory', 'traits_principaux', 'defauts']);
+  });
+
+  it('les champs réglés par le MJ remplacent le défaut, champs libres compris', () => {
+    const s = { ...presetStructure('libre'), biographyFields: [{ id: 'secret', name: 'Secret' }] };
+    expect(bioFieldsOf(s)).toEqual([{ id: 'secret', name: 'Secret' }]);
+  });
+
+  it('un texte de champ libre est gardé dans la fiche et survit à la relecture', () => {
+    const data = setBioText(createHomebrewData(presetStructure('libre')), 'secret', 'Il a trahi son frère.');
+    expect(normalizeHomebrewData(JSON.parse(JSON.stringify(data)))!.values.bio).toEqual({ secret: 'Il a trahi son frère.' });
   });
 });

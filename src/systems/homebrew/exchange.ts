@@ -1,4 +1,5 @@
 import type { GameSystemRecord, HomebrewBase, HomebrewStructure } from './types';
+import { BIO_COLUMNS } from './presets';
 
 /**
  * Import / export d'un système homebrew en fichier JSON (format décrit dans docs/format-systeme-json.md).
@@ -87,7 +88,7 @@ export function parseSystemFile(text: string): ParseResult {
     const err = checkList(s, key, true);
     if (err) return { ok: false, error: err };
   }
-  for (const key of ['featureTypes', 'resources', 'rests', 'itemCategories', 'helpArticles']) {
+  for (const key of ['featureTypes', 'resources', 'rests', 'itemCategories', 'helpArticles', 'biographyFields']) {
     const err = checkList(s, key, false);
     if (err) return { ok: false, error: err };
   }
@@ -116,6 +117,15 @@ export function parseSystemFile(text: string): ParseResult {
     const clean = { ...rest, kind: sp.kind ?? 'custom', type: sp.type === 'checkbox' ? 'checkbox' as const : 'number' as const };
     return typeof description === 'string' && description.trim() ? { ...clean, description } : clean;
   });
+  if (structure.biographyFields) {
+    // Un champ relié à une colonne inconnue devient un champ libre ; une colonne ne sert qu'une fois.
+    const used = new Set<string>();
+    structure.biographyFields = structure.biographyFields.map(f => {
+      const column = f.column && BIO_COLUMNS.includes(f.column) && !used.has(f.column) ? f.column : undefined;
+      if (column) used.add(column);
+      return column ? { id: f.id, name: f.name, column } : { id: f.id, name: f.name };
+    });
+  }
   if (structure.helpArticles) {
     structure.helpArticles = structure.helpArticles.map(a => ({ id: a.id, name: a.name, body: typeof a.body === 'string' ? a.body : '' }));
   }

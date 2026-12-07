@@ -6,8 +6,8 @@ import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, powersConfigOf, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
-import { CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
+import type { GameSystemRecord, HbAttackType, HbBioField, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
 import { HbSelect } from './ui';
@@ -144,6 +144,8 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const articleCount = s.helpArticles?.length ?? 0;
   const helpSummary = [system.help_pdf_path ? 'PDF' : '', articleCount ? `${articleCount} article${articleCount > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') || 'vide';
   const identityFields = identityFieldsOf(s);
+  const bioFields = bioFieldsOf(s);
+  const missingBio = BIO_COLUMN_FIELDS.filter(d => !bioFields.some(f => f.column === d.column));
   const missingIdentity = DEFAULT_IDENTITY_FIELDS.filter(d => !identityFields.some(f => f.column === d.column));
   const setCat = (key: HbCategoryKey, on: boolean) => edit(toggleCategory(s, key, on));
 
@@ -394,6 +396,42 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             {check(s.identity.showLevel, v => set('identity', { ...s.identity, showLevel: v }), 'Afficher le niveau')}
           </div>
         </Pf1Collapsible>
+
+        {s.sections.biography && <Pf1Collapsible title={`Personnage (${bioFields.length})`}>
+          <div className="space-y-2">
+            <p className={hint}>
+              Champs de l’onglet Personnage, dans cet ordre. Par défaut : histoire, traits et défauts. Renomme-les,
+              retire-les, remets un champ prédéfini ou crée tes propres champs (texte libre).
+            </p>
+            <ListEditor<HbBioField>
+              items={bioFields}
+              onChange={v => set('biographyFields', v)}
+              createItem={() => ({ id: newId(), name: '' })}
+              addLabel="Ajouter un champ libre"
+              placeholder="Motivation, Secret, Contacts…"
+              emptyText="Aucun champ : l’onglet Personnage est vide."
+              renderExtra={item => (
+                <span className={hint}>
+                  {item.column ? `Champ prédéfini (${BIO_COLUMN_FIELDS.find(f => f.column === item.column)?.name})` : 'Champ libre'}
+                </span>
+              )}
+            />
+            {missingBio.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {missingBio.map(f => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => set('biographyFields', [...bioFields, f])}
+                    className={`px-2.5 py-1 rounded-lg border border-dashed ${t.cardBorder} text-[10px] font-semibold ${t.textSecondary}`}
+                  >
+                    + {f.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </Pf1Collapsible>}
 
         <Pf1Collapsible title="Éléments de la fiche" defaultOpen>
           <div className="space-y-3">

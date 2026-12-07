@@ -74,6 +74,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |
 | `powers` | non | objet | Réglages du bloc de capacités notées, voir [Capacités notées](#capacités-notées). |
+| `biographyFields` | non | liste | Champs de l’onglet Personnage, dans l’ordre : `{ "id", "name", "column" }`. `column` (facultatif) relie un champ prédéfini : `"backstory"`, `"traits_principaux"`, `"defauts"`, `"description_physique"`, `"alignement"`, `"ideaux"` ou `"liens"` ; sans `column`, c’est un champ libre. Absent = histoire, traits et défauts. |
 | `helpArticles` | non | liste | Articles de l’aide-mémoire : `{ "id", "name", "body" }` (`name` = titre, `body` = texte). Affichés sur l’accueil de chaque fiche, dépliables. Contrairement au PDF, ils sont inclus dans le fichier. |
 
 ### Identité

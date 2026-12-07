@@ -68,3 +68,24 @@ describe('import / export de système', () => {
     expect(parseSystemFile(JSON.stringify({ ...exportSystem(system), structure: dup })).ok).toBe(false);
   });
 });
+
+describe('import : champs de l’onglet Personnage', () => {
+  it('colonne inconnue ou en double → champ libre', () => {
+    const structure = {
+      ...system.structure,
+      biographyFields: [
+        { id: 'h', name: 'Histoire', column: 'backstory' },
+        { id: 'h2', name: 'Encore', column: 'backstory' },
+        { id: 'x', name: 'Bizarre', column: 'inconnue' },
+      ],
+    };
+    const res = parseSystemFile(JSON.stringify({ ...exportSystem(system), structure }));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.system.structure.biographyFields).toEqual([
+      { id: 'h', name: 'Histoire', column: 'backstory' },
+      { id: 'h2', name: 'Encore' },
+      { id: 'x', name: 'Bizarre' },
+    ]);
+  });
+});

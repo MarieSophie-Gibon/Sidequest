@@ -13,6 +13,16 @@ export interface HbIdentityField {
   /** Champ stocké dans la colonne du personnage (race, classe) plutôt qu'en texte libre. */
   column?: 'race' | 'class';
 }
+
+/** Champs de la biographie stockés dans la table character_biography (les autres sont libres). */
+export type HbBioColumn = 'backstory' | 'traits_principaux' | 'defauts' | 'description_physique' | 'alignement' | 'ideaux' | 'liens';
+
+/** Champ de l'onglet Personnage : prédéfini (`column`) ou libre (texte gardé dans la fiche). */
+export interface HbBioField {
+  id: string;
+  name: string;
+  column?: HbBioColumn;
+}
 /**
  * Calcul du modificateur : D&D (10 = 0, 12 = +1…), libre (saisi par le joueur)
  * ou score (la valeur s'ajoute telle quelle, ex. caractéristique de 0 à 6).
@@ -196,6 +206,8 @@ export interface HomebrewStructure {
   hp?: HbHpConfig;
   /** Articles de l'aide-mémoire (règles résumées), affichés sur chaque fiche ; voyagent avec le système. */
   helpArticles?: HbHelpArticle[];
+  /** Champs de l'onglet Personnage (biographie), dans l'ordre ; absent = histoire, traits, défauts. */
+  biographyFields?: HbBioField[];
 }
 
 /** Article de l'aide-mémoire : `name` = titre, `body` = texte. */
