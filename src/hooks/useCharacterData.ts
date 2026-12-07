@@ -5,7 +5,7 @@ import { supabase } from '../supabaseClient';
 import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
-import { createHomebrewData, normalizeHomebrewData, recoverPowers } from '../systems/homebrew/sheet';
+import { createHomebrewData, normalizeHomebrewData, recoverPowers, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
 import { resourcesEnabled, restsOf, sheetStructure } from '../systems/homebrew/presets';
 import type { HomebrewStructure } from '../systems/homebrew/types';
 import { computePf1Sheet } from '../systems/pf1e/rules';
@@ -623,7 +623,13 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     ]));
     const prepared = rest.auto ? hb.values.prepared?.map(p => ({ ...p, cast: false })) : hb.values.prepared;
     // Repos automatique : récupération complète des pouvoirs (valeur actuelle au max, réserve pleine).
-    const rested = rest.auto && hb.values.powers ? recoverPowers(hb) : hb;
+    let rested = rest.auto && hb.values.powers ? recoverPowers(hb) : hb;
+    // Repos automatique : sauvegardes suivies (compteur / cases) remises au maximum.
+    if (rest.auto) {
+      for (const sv of hb.structure.saves) {
+        if ((sv.display ?? 'roll') !== 'roll') rested = setSaveTrack(rested, sv, { current: saveTrack(rested, sv).max });
+      }
+    }
     const systemData = { ...rested, values: { ...rested.values, gauges, ...(prepared && { prepared }) } };
     setActiveChar(prev => (prev ? { ...prev, hp_current: hpNext, system_data: systemData } : prev));
     await supabase.from('characters').update({ hp_current: hpNext, system_data: systemData }).eq('id', activeChar.id);

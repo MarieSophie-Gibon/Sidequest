@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { characterShowsHp, hpConfigOf, presetStructure } from './presets';
 import {
   backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
-  rollTotal, setPowers, setValue, spendReserve, statModifier,
+  rollTotal, saveTrack, setPowers, setSaveTrack, setValue, spendReserve, statModifier,
 } from './sheet';
 import type { HomebrewStructure } from './types';
 
@@ -123,5 +123,35 @@ describe('PV et jauges', () => {
     expect(characterShowsHp({ system: 'homebrew', system_data: { structure: noHp } })).toBe(false);
     expect(characterShowsHp({ system: 'homebrew', system_data: { structure: presetStructure('libre') } })).toBe(true);
     expect(characterShowsHp({ system: 'dnd5e', system_data: null })).toBe(true);
+  });
+});
+
+describe('sauvegarde suivie (compteur / cases)', () => {
+  const tracked = () => {
+    const s = scoreStructure();
+    return createHomebrewData({ ...s, saves: [{ ...s.saves[0], display: 'boxes', defaultMax: 4 }] });
+  };
+
+  it('pleine au départ, au maximum du MJ', () => {
+    const data = tracked();
+    expect(saveTrack(data, data.structure.saves[0])).toEqual({ current: 4, max: 4 });
+  });
+
+  it('valeur bornée, le maximum choisi par le joueur ramène la valeur dessous', () => {
+    let data = tracked();
+    const sv = data.structure.saves[0];
+    data = setSaveTrack(data, sv, { current: 9 });
+    expect(saveTrack(data, sv)).toEqual({ current: 4, max: 4 });
+    data = setSaveTrack(data, sv, { max: 2 });
+    expect(saveTrack(data, sv)).toEqual({ current: 2, max: 2 });
+    data = setSaveTrack(data, sv, { current: -1 });
+    expect(saveTrack(data, sv).current).toBe(0);
+  });
+
+  it('le jet calculé de la sauvegarde reste disponible', () => {
+    let data = tracked();
+    data = setValue(data, 'stats', 'for', 3);
+    data = setSaveTrack(data, data.structure.saves[0], { current: 1 });
+    expect(rollTotal(data, data.structure.saves[0], 'saves').total).toBe(3);
   });
 });

@@ -19,10 +19,22 @@ export interface HbIdentityField {
  */
 export type HbModifierRule = 'dnd' | 'libre' | 'score';
 export interface HbSkill { id: string; name: string; statId: string | null }
-/** skillId : compétence dont le rang s'ajoute au jet (si les compétences ont un rang). */
-export interface HbSave { id: string; name: string; statId: string | null; skillId?: string | null }
 /** Affichage d'une jauge : compteur « actuel/max » avec − et +, ou cases à cocher (une par point). */
 export type HbGaugeDisplay = 'counter' | 'boxes';
+/** Affichage d'une sauvegarde : jet calculé (par défaut) ou valeur suivie « actuel/max » (compteur ou cases). */
+export type HbSaveDisplay = 'roll' | HbGaugeDisplay;
+/**
+ * skillId : compétence dont le rang s'ajoute au jet (si les compétences ont un rang).
+ * display / defaultMax : sauvegarde suivie comme une jauge (maximum de départ, modifiable par le joueur).
+ */
+export interface HbSave {
+  id: string;
+  name: string;
+  statId: string | null;
+  skillId?: string | null;
+  display?: HbSaveDisplay;
+  defaultMax?: number;
+}
 export interface HbGauge { id: string; name: string; defaultMax: number; display?: HbGaugeDisplay }
 /**
  * Points de vie de la fiche : affichés ou non (jeu sans PV), nom affiché et forme

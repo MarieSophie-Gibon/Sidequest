@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Coins, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { combatTotal, rollTotal, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
-import { HbBreakdownText, MiniNum } from './ui';
+import { combatTotal, rollTotal, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
+import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
 import { HomebrewPowers } from './HomebrewPowers';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 export function HomebrewHomeSections({ data, onChange }: Props) {
   const t = useThemeClasses();
   const [openCombat, setOpenCombat] = useState<string | null>(null);
+  const [editingSave, setEditingSave] = useState<string | null>(null);
   const { structure, values } = data;
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
@@ -103,6 +104,39 @@ export function HomebrewHomeSections({ data, onChange }: Props) {
             {structure.saves.map(sv => {
               const v = values.saves[sv.id] ?? { bonus: 0, prof: false };
               const bd = rollTotal(data, sv, 'saves');
+              const display = sv.display ?? 'roll';
+              if (display !== 'roll') {
+                const track = saveTrack(data, sv);
+                const editing = editingSave === sv.id;
+                return (
+                  <div key={sv.id} className="space-y-1">
+                    <GaugeTrack
+                      label={sv.name}
+                      current={track.current}
+                      max={track.max}
+                      display={display}
+                      onSetCurrent={current => onChange(setSaveTrack(data, sv, { current }))}
+                      onLabelClick={() => setEditingSave(editing ? null : sv.id)}
+                    />
+                    {/* Sauvegarde reliée à une caractéristique ou une compétence : le jet reste affiché. */}
+                    {bd.parts.length > 0 && (
+                      <p className="px-3 flex items-center justify-between gap-2">
+                        <HbBreakdownText breakdown={bd} />
+                        <span className="text-[11px] font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
+                      </p>
+                    )}
+                    {editing && (
+                      <div className={`flex items-center justify-between gap-2 px-3 text-[10px] ${t.textMuted}`}>
+                        <span>Maximum de {sv.name}</span>
+                        <span className="flex items-center gap-2">
+                          <MiniNum label={`Maximum ${sv.name}`} min={0} max={30} value={track.max} onChange={max => onChange(setSaveTrack(data, sv, { max }))} />
+                          <button type="button" onClick={() => setEditingSave(null)} className={`font-semibold ${t.accent}`}>OK</button>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
               return (
                 <div key={sv.id} className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-1.5`}>
                   {structure.proficiency && (

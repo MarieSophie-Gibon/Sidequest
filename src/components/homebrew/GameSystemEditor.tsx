@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, Copy, Download, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
-import { powersConfigOf } from '../../systems/homebrew/sheet';
+import { DEFAULT_SAVE_MAX, powersConfigOf } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbHpConfig, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
@@ -620,9 +620,28 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                     </select>
                   </label>
                 )}
+                <select
+                  value={item.display ?? 'roll'}
+                  onChange={e => {
+                    const display = e.target.value as HbSaveDisplay;
+                    update(display === 'roll' ? { display } : { display, defaultMax: item.defaultMax ?? DEFAULT_SAVE_MAX });
+                  }}
+                  className={select}
+                  aria-label="Affichage"
+                >
+                  <option value="roll">Jet (bonus calculé)</option>
+                  {gaugeDisplayOptions}
+                </select>
+                {(item.display ?? 'roll') !== 'roll' && (
+                  <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                    Max par défaut
+                    <input type="number" min={0} max={30} value={item.defaultMax ?? DEFAULT_SAVE_MAX} onChange={e => update({ defaultMax: Math.max(0, Math.min(30, Math.trunc(Number(e.target.value) || 0))) })} className={`${select} w-14 font-mono`} />
+                  </label>
+                )}
               </>
             )}
           />
+          <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max) ; le joueur change le maximum en touchant son nom.</p>
           </div>
         </Pf1Collapsible>}
 

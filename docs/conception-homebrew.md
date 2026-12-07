@@ -348,3 +348,7 @@ Choix : copie plutôt qu'accès partagé, car la fiche garde déjà une copie fi
   personnage et des gains de repos.
 - `gauge.display` : compteur (par défaut) ou cases à cocher (toucher une case remplit jusqu'à elle, toucher la
   dernière cochée la décoche). Le joueur change le maximum d'une jauge en touchant son nom.
+- `save.display` : une sauvegarde peut être un **jet** (par défaut) ou une **valeur suivie** actuel/max en
+  compteur ou en cases (`defaultMax`, maximum modifiable par le joueur en touchant le nom). Si elle est reliée
+  à une caractéristique ou une compétence, le jet calculé reste affiché dessous. Un repos automatique la remet
+  au maximum.

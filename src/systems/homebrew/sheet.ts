@@ -6,8 +6,11 @@ import type { HbCombatValue, HbPowersConfig, HbSave, HbSkill, HomebrewStructure 
  * valeur reliée à une caractéristique, bonus de maîtrise sur un élément coché.
  */
 
-/** rank : rang de la compétence (si le système note les compétences). */
-export interface HbRollValue { bonus: number; prof: boolean; rank?: number }
+/**
+ * rank : rang de la compétence (si le système note les compétences).
+ * current / max : valeur suivie d'une sauvegarde affichée en compteur ou en cases.
+ */
+export interface HbRollValue { bonus: number; prof: boolean; rank?: number; current?: number; max?: number }
 export interface HbGaugeValue { current: number; max: number }
 
 export interface HomebrewValues {
@@ -164,6 +167,25 @@ export function rollTotal(data: HomebrewData, item: HbSkill | HbSave, kind: 'ski
   if (data.structure.proficiency && value.prof) parts.push(['Maîtrise', proficiencyBonus(data)]);
   if (value.bonus) parts.push(['Divers', value.bonus]);
   return { total: parts.reduce((s, [, n]) => s + n, 0), parts };
+}
+
+/** Maximum de départ d'une sauvegarde suivie, si le MJ n'en donne pas. */
+export const DEFAULT_SAVE_MAX = 3;
+
+/** Valeur suivie d'une sauvegarde (compteur / cases) : pleine au départ, au maximum choisi par le joueur. */
+export function saveTrack(data: HomebrewData, save: HbSave): { current: number; max: number } {
+  const v = data.values.saves[save.id];
+  const max = Math.max(0, v?.max ?? save.defaultMax ?? DEFAULT_SAVE_MAX);
+  return { max, current: Math.max(0, Math.min(max, v?.current ?? max)) };
+}
+
+/** Met à jour la valeur suivie d'une sauvegarde (le maximum ramène la valeur actuelle dessous). */
+export function setSaveTrack(data: HomebrewData, save: HbSave, next: { current?: number; max?: number }): HomebrewData {
+  const prev = data.values.saves[save.id] ?? { bonus: 0, prof: false };
+  const track = saveTrack(data, save);
+  const max = Math.max(0, next.max ?? track.max);
+  const current = Math.max(0, Math.min(max, next.current ?? track.current));
+  return setValue(data, 'saves', save.id, { ...prev, current, max });
 }
 
 /** Valeur de défense ou de combat : base saisie + mod. de la caractéristique reliée. */
