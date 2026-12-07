@@ -6,13 +6,12 @@ import {
 } from './sheet';
 import type { HomebrewStructure } from './types';
 
-/** Système « 0 à 6 » : la valeur s'ajoute telle quelle, compétences notées, sauvegarde reliée à une compétence. */
+/** Système « 0 à 6 » : la valeur s'ajoute telle quelle, sauvegarde reliée à une compétence. */
 function scoreStructure(): HomebrewStructure {
   const s = presetStructure('libre');
   return {
     ...s,
     modifierRule: 'score',
-    skillRanks: true,
     categories: { ...s.categories!, skills: true, saves: true },
     stats: [{ id: 'for', name: 'Force', short: 'FOR', showMod: false }],
     skills: [{ id: 'endurance', name: 'Endurance physique', statId: 'for' }],
@@ -25,7 +24,7 @@ function scoreStructure(): HomebrewStructure {
   };
 }
 
-describe('règle « score » et compétences notées', () => {
+describe('règle « score » et compétences', () => {
   it('caractéristiques à 0 au départ, la valeur est le modificateur', () => {
     let data = createHomebrewData(scoreStructure());
     expect(data.values.stats.for).toBe(0);
@@ -33,27 +32,29 @@ describe('règle « score » et compétences notées', () => {
     expect(statModifier(data, 'for')).toBe(4);
   });
 
-  it('compétence : caractéristique + rang + divers', () => {
+  it('compétence : caractéristique + bonus (pas de rang)', () => {
     let data = createHomebrewData(scoreStructure());
     data = setValue(data, 'stats', 'for', 4);
-    data = setValue(data, 'skills', 'endurance', { bonus: 1, prof: false, rank: 3 });
+    data = setValue(data, 'skills', 'endurance', { bonus: 3, prof: false });
     const skill = data.structure.skills[0];
-    expect(rollTotal(data, skill, 'skills')).toEqual({ total: 8, parts: [['FOR', 4], ['Rang', 3], ['Divers', 1]] });
+    expect(rollTotal(data, skill, 'skills')).toEqual({ total: 7, parts: [['FOR', 4], ['Bonus', 3]] });
   });
 
-  it('sauvegarde reliée à une compétence : caractéristique + rang de la compétence', () => {
+  it('sauvegarde reliée à une compétence : caractéristique + bonus de la compétence', () => {
     let data = createHomebrewData(scoreStructure());
     data = setValue(data, 'stats', 'for', 4);
-    data = setValue(data, 'skills', 'endurance', { bonus: 0, prof: false, rank: 3 });
+    data = setValue(data, 'skills', 'endurance', { bonus: 3, prof: false });
     const save = data.structure.saves[0];
     expect(rollTotal(data, save, 'saves')).toEqual({ total: 7, parts: [['FOR', 4], ['Endurance physique', 3]] });
   });
 
-  it('sans compétences notées, le rang est ignoré', () => {
-    let data = createHomebrewData({ ...scoreStructure(), skillRanks: false });
-    data = setValue(data, 'skills', 'endurance', { bonus: 0, prof: false, rank: 3 });
-    expect(rollTotal(data, data.structure.skills[0], 'skills').total).toBe(0);
-    expect(rollTotal(data, data.structure.saves[0], 'saves').total).toBe(0);
+  it('un ancien rang saisi s’ajoute au bonus à la lecture : le total ne change pas', () => {
+    const raw = setValue(createHomebrewData(scoreStructure()), 'skills', 'endurance', { bonus: 1, prof: false, rank: 3 });
+    const data = normalizeHomebrewData(JSON.parse(JSON.stringify(raw)))!;
+    expect(data.values.skills.endurance).toEqual({ bonus: 4, prof: false });
+    expect(rollTotal(data, data.structure.skills[0], 'skills').total).toBe(4);
+    // Relire une fiche déjà convertie ne rajoute rien.
+    expect(normalizeHomebrewData(JSON.parse(JSON.stringify(data)))!.values.skills.endurance.bonus).toBe(4);
   });
 });
 
@@ -155,12 +156,12 @@ describe('sauvegarde suivie (compteur / cases)', () => {
     expect(saveTrack(data, sv).current).toBe(0);
   });
 
-  it('reliée : maximum = caractéristique + rang de la compétence, et il suit leurs changements', () => {
+  it('reliée : maximum = caractéristique + bonus de la compétence, et il suit leurs changements', () => {
     let data = linked();
     const sv = data.structure.saves[0];
     expect(saveIsComputed(data.structure, sv)).toBe(true);
     data = setValue(data, 'stats', 'for', 4);
-    data = setValue(data, 'skills', 'endurance', { bonus: 0, prof: false, rank: 3 });
+    data = setValue(data, 'skills', 'endurance', { bonus: 3, prof: false });
     expect(saveTrack(data, sv)).toEqual({ current: 7, max: 7 });
     data = setSaveTrack(data, sv, { current: 5 });
     data = setValue(data, 'stats', 'for', 2);

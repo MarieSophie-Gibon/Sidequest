@@ -326,8 +326,9 @@ de dés) sans l'inscrire dans le code ni le rendre visible à tous.
 
 1. **Moteur** (options génériques de l'éditeur, aucun JDR nommé dans le code) :
    - règle de modificateur **« score »** : la valeur s'ajoute telle quelle (départ à 0) ;
-   - **compétences notées** (`skillRanks`) : un rang par compétence, ajouté au jet ;
-   - **sauvegarde reliée à une compétence** (`skillId`) : caractéristique + rang de la compétence ;
+   - **sauvegarde reliée à une compétence** (`skillId`) : caractéristique + bonus de la compétence
+     (les compétences n'ont qu'un bonus saisi par le joueur ; l'ancien réglage `skillRanks` est ignoré et
+     les rangs déjà saisis sont ajoutés au bonus) ;
    - **bloc de capacités notées** (section `powers`, libellés au choix du MJ) : valeur max / actuelle, réserve de dés, relance (valeur −1, réserve
      reconstituée), dés gagnés par le MJ (max − actuelle), utilisations maîtrisées. Un repos automatique
      remet tout au maximum.

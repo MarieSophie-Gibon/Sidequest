@@ -18,14 +18,14 @@ describe('fiche homebrew', () => {
     expect(data.structure.stats[0].name).toBe('Force');
   });
 
-  it('compétence : mod. + maîtrise cochée + divers', () => {
+  it('compétence : mod. + maîtrise cochée + bonus', () => {
     let data = createHomebrewData(presetStructure('dnd5e'));
     data = setValue(data, 'stats', 'dex', 16);
     data = setValue(data, 'specials', 'proficiency', 2);
     const acro = data.structure.skills.find(s => s.id === 'acrobaties')!;
     expect(rollTotal(data, acro, 'skills').total).toBe(3);
     data = setValue(data, 'skills', 'acrobaties', { bonus: 1, prof: true });
-    expect(rollTotal(data, acro, 'skills')).toEqual({ total: 6, parts: [['DEX', 3], ['Maîtrise', 2], ['Divers', 1]] });
+    expect(rollTotal(data, acro, 'skills')).toEqual({ total: 6, parts: [['DEX', 3], ['Maîtrise', 2], ['Bonus', 1]] });
   });
 
   it('pas de maîtrise si le système ne l’a pas activée', () => {

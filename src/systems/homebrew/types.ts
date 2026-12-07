@@ -163,7 +163,7 @@ export interface HomebrewStructure {
   stats: HbStat[];
   /** Case de maîtrise sur chaque compétence et sauvegarde. */
   proficiency: boolean;
-  /** Chaque compétence a un rang saisi par le joueur, ajouté au jet ; absent = non. */
+  /** Ancien réglage « rangs de compétence », retiré et ignoré (les rangs saisis sont ajoutés au bonus). */
   skillRanks?: boolean;
   skills: HbSkill[];
   saves: HbSave[];

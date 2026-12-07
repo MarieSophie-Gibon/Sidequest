@@ -7,7 +7,8 @@ import type { HbCombatValue, HbPowersConfig, HbSave, HbSkill, HomebrewStructure 
  */
 
 /**
- * rank : rang de la compétence (si le système note les compétences).
+ * bonus : valeur ou bonus saisi par le joueur (pour une compétence, c'est sa valeur propre).
+ * rank : ancien rang de compétence, ajouté au bonus à la lecture (voir normalizeHomebrewData).
  * current / max : valeur suivie d'une sauvegarde affichée en compteur ou en cases.
  */
 export interface HbRollValue { bonus: number; prof: boolean; rank?: number; current?: number; max?: number }
@@ -121,7 +122,7 @@ export function normalizeHomebrewData(raw: unknown): HomebrewData | null {
     structure: r.structure,
     values: {
       stats: { ...(v.stats ?? {}) },
-      skills: { ...(v.skills ?? {}) },
+      skills: foldSkillRanks(v.skills ?? {}),
       saves: { ...(v.saves ?? {}) },
       combat: { ...(v.combat ?? {}) },
       specials: { ...(v.specials ?? {}) },
@@ -163,31 +164,40 @@ export function proficiencyBonus(data: HomebrewData): number {
   return typeof value === 'number' ? value : 0;
 }
 
-/** Rang d'une compétence (0 si le système ne note pas les compétences). */
-export function skillRank(data: HomebrewData, skillId: string): number {
-  if (!data.structure.skillRanks) return 0;
-  return data.values.skills[skillId]?.rank ?? 0;
+/**
+ * Les rangs de compétence (ancien réglage « compétences notées ») ont été retirés :
+ * un rang déjà saisi s'ajoute au bonus, pour que le total de la fiche ne change pas.
+ */
+function foldSkillRanks(skills: Record<string, HbRollValue>): Record<string, HbRollValue> {
+  const out: Record<string, HbRollValue> = {};
+  for (const [id, value] of Object.entries(skills)) {
+    if (value.rank === undefined) { out[id] = { ...value }; continue; }
+    const { rank, ...rest } = value;
+    out[id] = { ...rest, bonus: (rest.bonus ?? 0) + (rank || 0) };
+  }
+  return out;
+}
+
+/** Valeur propre d'une compétence (le bonus saisi par le joueur). */
+export function skillBonus(data: HomebrewData, skillId: string): number {
+  return data.values.skills[skillId]?.bonus ?? 0;
 }
 
 /**
- * Total d'une compétence ou d'une sauvegarde : mod. de caractéristique + rang (compétence, ou
- * compétence reliée à la sauvegarde) + maîtrise cochée + divers.
+ * Total d'une compétence ou d'une sauvegarde : mod. de caractéristique + maîtrise cochée + bonus ;
+ * une sauvegarde reliée à une compétence ajoute aussi le bonus de cette compétence.
  */
 export function rollTotal(data: HomebrewData, item: HbSkill | HbSave, kind: 'skills' | 'saves'): HbBreakdown {
   const value = data.values[kind][item.id] ?? { bonus: 0, prof: false };
   const parts: [string, number][] = [];
   const stat = statPart(data, item.statId);
   if (stat) parts.push(stat);
-  if (data.structure.skillRanks) {
-    if (kind === 'skills') {
-      parts.push(['Rang', skillRank(data, item.id)]);
-    } else {
-      const skill = data.structure.skills.find(sk => sk.id === (item as HbSave).skillId);
-      if (skill) parts.push([skill.name, skillRank(data, skill.id)]);
-    }
+  if (kind === 'saves') {
+    const skill = data.structure.skills.find(sk => sk.id === (item as HbSave).skillId);
+    if (skill) parts.push([skill.name, skillBonus(data, skill.id)]);
   }
   if (data.structure.proficiency && value.prof) parts.push(['Maîtrise', proficiencyBonus(data)]);
-  if (value.bonus) parts.push(['Divers', value.bonus]);
+  if (value.bonus) parts.push([kind === 'skills' ? 'Bonus' : 'Divers', value.bonus]);
   return { total: parts.reduce((s, [, n]) => s + n, 0), parts };
 }
 
@@ -195,12 +205,12 @@ export function rollTotal(data: HomebrewData, item: HbSkill | HbSave, kind: 'ski
 export const DEFAULT_SAVE_MAX = 3;
 
 /**
- * Sauvegarde reliée à une caractéristique (ou au rang d'une compétence) : son maximum est le total
+ * Sauvegarde reliée à une caractéristique ou à une compétence : son maximum est le total
  * calculé du jet. Sinon, maximum fixé par le MJ (defaultMax) puis modifiable par le joueur.
  */
 export function saveIsComputed(structure: HomebrewStructure, save: HbSave): boolean {
   const statLinked = !!save.statId && structure.stats.some(st => st.id === save.statId);
-  const skillLinked = !!structure.skillRanks && !!save.skillId && structure.skills.some(sk => sk.id === save.skillId);
+  const skillLinked = !!save.skillId && structure.skills.some(sk => sk.id === save.skillId);
   return statLinked || skillLinked;
 }
 

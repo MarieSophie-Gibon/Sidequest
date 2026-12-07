@@ -56,9 +56,8 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `modifierRule` | non | texte | `"dnd"` (10 = +0, 12 = +1…, par défaut), `"libre"` (le joueur saisit le modificateur) ou `"score"` (la valeur s'ajoute telle quelle, ex. de 0 à 6). |
 | `stats` | oui | liste | Caractéristiques : `{ "id", "name", "short", "showMod" }`. `short` = abréviation (4 lettres au plus). |
 | `proficiency` | oui | booléen | Case de maîtrise sur les compétences et sauvegardes. |
-| `skillRanks` | non | booléen | Le joueur saisit un **rang** par compétence, ajouté au jet. Par défaut `false`. |
 | `skills` | oui | liste | Compétences : `{ "id", "name", "statId" }`. |
-| `saves` | oui | liste | Sauvegardes : `{ "id", "name", "statId", "skillId", "display", "defaultMax" }`. `skillId` (facultatif) ajoute le rang d'une compétence, si `skillRanks` est activé. `display` : `"roll"` (jet calculé, par défaut), `"counter"` (valeur suivie actuel/max avec − et +) ou `"boxes"` (cases). En compteur ou en cases, une sauvegarde reliée (`statId`, ou `skillId` avec `skillRanks`) a pour maximum le **total de son jet** ; sinon `defaultMax` donne le maximum de départ (3 par défaut), modifiable par le joueur. |
+| `saves` | oui | liste | Sauvegardes : `{ "id", "name", "statId", "skillId", "display", "defaultMax" }`. `skillId` (facultatif) ajoute la valeur (bonus) d'une compétence. `display` : `"roll"` (jet calculé, par défaut), `"counter"` (valeur suivie actuel/max avec − et +) ou `"boxes"` (cases). En compteur ou en cases, une sauvegarde reliée (`statId` ou `skillId`) a pour maximum le **total de son jet** ; sinon `defaultMax` donne le maximum de départ (3 par défaut), modifiable par le joueur. |
 | `hp` | non | objet | Points de vie : `{ "show", "name", "display" }`. `show: false` = jeu sans PV ; `display` : `"bar"` (barre, par défaut), `"counter"` (− / +) ou `"boxes"` (cases). Absent = PV affichés en barre. |
 | `gauges` | oui | liste | Jauges en plus des PV : `{ "id", "name", "defaultMax", "display", "placement" }`. `display` : `"counter"` (par défaut) ou `"boxes"` (une case par point, 30 au plus, sinon compteur). `placement` : `"header"` (en-tête de la fiche, par défaut) ou `"home"` (accueil, sous l’en-tête). Le joueur peut changer le maximum sur sa fiche. |
 | `combat` | oui | liste | Valeurs de défense ou de combat : `{ "id", "name", "statId" }` (base + modificateur). |
@@ -144,7 +143,6 @@ Chacune a une valeur maximale, une valeur actuelle et, en option, une réserve d
       { "id": "esprit", "name": "Esprit", "short": "ESP", "showMod": false }
     ],
     "proficiency": false,
-    "skillRanks": true,
     "skills": [
       { "id": "courir", "name": "Courir", "statId": "corps" },
       { "id": "volonte", "name": "Volonté", "statId": "esprit" }

@@ -678,7 +678,6 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         {cat.skills && <Pf1Collapsible title={`Compétences (${s.skills.length})`}>
           <div className="space-y-2">
             {check(s.proficiency, v => set('proficiency', v), 'Case de maîtrise sur les compétences et sauvegardes')}
-            {check(!!s.skillRanks, v => set('skillRanks', v), 'Compétences notées (le joueur saisit un rang, ajouté au jet)')}
             {s.skills.length === 0 && (
               <button type="button" onClick={() => edit(prefillDnd(s, 'skills'))} className={`w-full py-2 rounded-xl border ${t.accentBorder} ${t.accentBg} ${t.accent} text-[11px] font-bold`}>
                 Ajouter les 18 compétences de D&D
@@ -709,9 +708,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             renderExtra={(item, update) => (
               <>
                 {statSelect(item.statId, v => update({ statId: v }))}
-                {s.skillRanks && cat.skills && s.skills.length > 0 && (
+                {cat.skills && s.skills.length > 0 && (
                   <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                    + rang de
+                    + bonus de
                     <HbSelect value={item.skillId ?? ''} onChange={e => update({ skillId: e.target.value || null })} className="max-w-32">
                       <option value="">Aucune</option>
                       {s.skills.map(sk => <option key={sk.id} value={sk.id}>{sk.name || 'Sans nom'}</option>)}

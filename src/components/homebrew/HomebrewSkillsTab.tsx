@@ -52,10 +52,6 @@ export function HomebrewSkillsTab({ data, onChange }: Props) {
         <div className={`${card} tab-full`}>
           <h4 className={title}>Compétences</h4>
           {structure.proficiency && <p className={`text-[10px] ${t.textMuted} -mt-2 mb-2.5`}>Coche une compétence maîtrisée : le bonus de maîtrise s’ajoute.</p>}
-          {structure.skillRanks && (() => {
-            const spent = structure.skills.reduce((sum, sk) => sum + (values.skills[sk.id]?.rank ?? 0), 0);
-            return <p className={`text-[10px] ${t.textMuted} -mt-2 mb-2.5`}>Total des rangs : <span className="font-mono font-bold">{spent}</span></p>;
-          })()}
           <div className="space-y-1.5 tablet:space-y-0 tablet:grid tablet:grid-cols-2 tablet:gap-1.5">
             {structure.skills.map(sk => {
               const v = values.skills[sk.id] ?? { bonus: 0, prof: false };
@@ -71,16 +67,7 @@ export function HomebrewSkillsTab({ data, onChange }: Props) {
                     {stat && <span className={`ml-1.5 text-[9px] font-mono ${t.textMuted}`}>{stat.short || stat.name}</span>}
                     <span className="block"><HbBreakdownText breakdown={bd} /></span>
                   </span>
-                  {structure.skillRanks && (
-                    <label className={`flex flex-col items-center text-[8px] ${t.textMuted} uppercase font-bold`}>
-                      Rang
-                      <MiniNum label={`Rang ${sk.name}`} min={0} value={v.rank ?? 0} onChange={r => onChange(setValue(data, 'skills', sk.id, { ...v, rank: r }))} className="w-11" />
-                    </label>
-                  )}
-                  <label className={`flex flex-col items-center text-[8px] ${t.textMuted} uppercase font-bold`}>
-                    {structure.skillRanks && 'Divers'}
-                    <MiniNum label={`Divers ${sk.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'skills', sk.id, { ...v, bonus: b }))} className={structure.skillRanks ? 'w-11' : 'w-12'} />
-                  </label>
+                  <MiniNum label={`Bonus ${sk.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'skills', sk.id, { ...v, bonus: b }))} className="w-12" />
                   <span className="w-8 text-right text-xs font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
                 </div>
               );
