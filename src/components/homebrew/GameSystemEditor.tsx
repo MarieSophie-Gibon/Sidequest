@@ -631,16 +631,6 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         {resourcesEnabled(s) && <Pf1Collapsible title={`Ressources (${(s.resources ?? []).length})`}>
           <div className="space-y-2">
             <p className={hint}>Ressources présentes d’office sur chaque nouvelle fiche (Ki, Rage…). Le joueur coche une puce quand il l’utilise, et peut ajouter ses propres ressources.</p>
-            <label className={`block text-[10px] ${t.textMuted}`}>
-              Nom du bloc sur la fiche
-              <input
-                value={s.resourcesTitle ?? ''}
-                maxLength={40}
-                placeholder="Ressources"
-                onChange={e => set('resourcesTitle', e.target.value || undefined)}
-                className={`${input} mt-0.5`}
-              />
-            </label>
             <ListEditor
               items={s.resources ?? []}
               onChange={v => set('resources', v)}

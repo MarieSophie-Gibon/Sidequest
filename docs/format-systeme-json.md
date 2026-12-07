@@ -71,7 +71,6 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `featureTypes` | non | liste | Groupes de l'onglet Capacités : `{ "id", "name" }`. |
 | `featureFields` | non | liste | Champs ajoutés à chaque capacité, voir [Champs des capacités](#champs-des-capacités). |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
-| `resourcesTitle` | non | texte | Nom du bloc Ressources sur la fiche (ex. « Réserve ») ; absent = « Ressources ». |
 | `homeBlocks` | non | objet | Blocs affichés sur l’accueil de la fiche : `combat`, `specials`, `saves`, `currencies`, `help` (booléens). Absent = tout sauf `combat` ; sans onglet Capacités, `combat` est toujours sur l’accueil. |
 | `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges, sauvegardes suivies et valeurs suivies des capacités au maximum. |
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |

@@ -217,8 +217,6 @@ export interface HomebrewStructure {
   featureFields?: HbFeatureField[];
   /** Ressources pré-remplies sur les nouvelles fiches. */
   resources?: HbResource[];
-  /** Nom du bloc Ressources sur la fiche (ex. « Réserve ») ; absent = « Ressources ». */
-  resourcesTitle?: string;
   /** Blocs affichés sur l'accueil de la fiche ; absent = réglage par défaut (voir homeBlocksOf). */
   homeBlocks?: Partial<Record<HbHomeBlock, boolean>>;
   /** Repos du système ; absent = un seul « Repos » automatique. */

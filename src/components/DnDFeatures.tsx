@@ -29,8 +29,6 @@ interface DnDFeaturesProps {
   simpleFamiliars?: boolean;
   showFeatures?: boolean;
   showResources?: boolean;
-  /** Homebrew : nom du bloc Ressources choisi par le MJ. */
-  resourcesTitle?: string;
   /** Contenu affiché en haut de l'onglet (homebrew : valeurs de combat placées ici par le MJ). */
   top?: ReactNode;
   /** Homebrew : familiers activés par le MJ. */
@@ -65,7 +63,6 @@ export function DnDFeatures({
   simpleFamiliars = false,
   showFeatures = true,
   showResources = true,
-  resourcesTitle,
   top,
   showFamiliars = true,
   customFields = [],
@@ -350,7 +347,7 @@ export function DnDFeatures({
 
       {showResources && <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
         <div className={`flex justify-between items-center ${resources.length > 0 && !collapsed['ressources'] ? 'mb-3' : ''}`}>
-          {sectionTitle('ressources', resources.length > 0, <><Zap size={14} /> {resourcesTitle?.trim() || 'Ressources'}</>)}
+          {sectionTitle('ressources', resources.length > 0, <><Zap size={14} /> Ressources</>)}
           <button onClick={onOpenAddResource} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>
         </div>
         {!collapsed['ressources'] && resources.length > 0 && (

@@ -117,8 +117,6 @@ export function parseSystemFile(text: string): ParseResult {
   } else {
     delete structure.homeBlocks;
   }
-  if (typeof structure.resourcesTitle === 'string' && structure.resourcesTitle.trim()) structure.resourcesTitle = structure.resourcesTitle.trim().slice(0, 40);
-  else delete structure.resourcesTitle;
   structure.saves = structure.saves.map(sv => (sv.skillId === undefined
     ? linkStat(sv)
     : { ...linkStat(sv), skillId: sv.skillId && skillIds.has(sv.skillId) ? sv.skillId : null }));
