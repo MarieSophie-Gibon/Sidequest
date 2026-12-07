@@ -107,7 +107,12 @@ export function parseSystemFile(text: string): ParseResult {
   const linkStat = <T extends { statId?: string | null }>(item: T): T => ({ ...item, statId: item.statId && statIds.has(item.statId) ? item.statId : null });
   structure.stats = structure.stats.map(st => ({ ...st, short: st.short ?? '', showMod: st.showMod ?? true }));
   structure.skills = structure.skills.map(linkStat);
-  structure.combat = structure.combat.map(linkStat);
+  structure.combat = structure.combat.map(c => {
+    const { placement, ...rest } = linkStat(c);
+    return placement === 'features' ? { ...rest, placement } : rest;
+  });
+  if (typeof structure.resourcesTitle === 'string' && structure.resourcesTitle.trim()) structure.resourcesTitle = structure.resourcesTitle.trim().slice(0, 40);
+  else delete structure.resourcesTitle;
   structure.saves = structure.saves.map(sv => (sv.skillId === undefined
     ? linkStat(sv)
     : { ...linkStat(sv), skillId: sv.skillId && skillIds.has(sv.skillId) ? sv.skillId : null }));

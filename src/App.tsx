@@ -23,7 +23,7 @@ import { CharacterShareCard } from './components/CharacterShareCard';
 import { GameSystemEditor } from './components/homebrew/GameSystemEditor';
 import { useGameSystems } from './hooks/useGameSystems';
 import { HomebrewCombatHUD } from './components/homebrew/HomebrewCombatHUD';
-import { HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections';
+import { HomebrewCombatValues, HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections';
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
 import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
@@ -744,6 +744,8 @@ export default function App() {
                     onOpenEditFamiliar={(fam: Familiar) => { data.setNewFamiliar({ id: fam.id, name: fam.name, species: fam.species || '', description: fam.description || '', hp_current: fam.hp_current, hp_max: fam.hp_max, ac: fam.ac ?? 10, speed: fam.speed || '', str: fam.str ?? 10, dex: fam.dex ?? 10, con: fam.con ?? 10, int: fam.int ?? 10, wis: fam.wis ?? 10, cha: fam.cha ?? 10, passive_perception: fam.passive_perception ?? 10, senses: fam.senses || '', abilities: fam.abilities || '', resistances: fam.resistances || '', darkvision: fam.darkvision || '', actions: fam.actions || '', avatar_url: fam.avatar_url || '', status: fam.status }); setModalType('add_familiar'); }}
                     onUpdateFamiliarHp={data.handleUpdateFamiliarHp}
                     featureGroups={hbData ? featureTypesOf(hbData.structure) : undefined}
+                    resourcesTitle={hbData?.structure.resourcesTitle}
+                    top={hbData ? <HomebrewCombatValues data={hbData} onChange={saveHb} placement="features" /> : undefined}
                     simpleFamiliars={!!hbData}
                     showFeatures={hbData ? hbData.structure.sections.features : true}
                     showFamiliars={hbData ? !!hbData.structure.sections.familiars : true}

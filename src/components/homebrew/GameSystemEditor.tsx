@@ -609,6 +609,16 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         {resourcesEnabled(s) && <Pf1Collapsible title={`Ressources (${(s.resources ?? []).length})`}>
           <div className="space-y-2">
             <p className={hint}>Ressources présentes d’office sur chaque nouvelle fiche (Ki, Rage…). Le joueur coche une puce quand il l’utilise, et peut ajouter ses propres ressources.</p>
+            <label className={`block text-[10px] ${t.textMuted}`}>
+              Nom du bloc sur la fiche
+              <input
+                value={s.resourcesTitle ?? ''}
+                maxLength={40}
+                placeholder="Ressources"
+                onChange={e => set('resourcesTitle', e.target.value || undefined)}
+                className={`${input} mt-0.5`}
+              />
+            </label>
             <ListEditor
               items={s.resources ?? []}
               onChange={v => set('resources', v)}
@@ -836,7 +846,17 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               onChange={v => set('combat', v)}
               createItem={() => ({ id: newId(), name: '', statId: null })}
               addLabel="Ajouter une valeur"
-              renderExtra={(item, update) => statSelect(item.statId, v => update({ statId: v }))}
+              renderExtra={(item, update) => (
+                <>
+                  {statSelect(item.statId, v => update({ statId: v }))}
+                  {(s.sections.features || resourcesEnabled(s)) && check(
+                    item.placement === 'features',
+                    v => update({ placement: v ? 'features' : undefined }),
+                    'En haut de l’onglet Capacités',
+                    `placement-${item.id}`,
+                  )}
+                </>
+              )}
             />
           </div>
         </Pf1Collapsible>}

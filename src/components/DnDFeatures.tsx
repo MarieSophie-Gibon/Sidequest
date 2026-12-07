@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Feature, Resource, Familiar } from '../types/rpg.types';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { ResourceTracker } from './ResourceTracker';
@@ -29,6 +29,10 @@ interface DnDFeaturesProps {
   simpleFamiliars?: boolean;
   showFeatures?: boolean;
   showResources?: boolean;
+  /** Homebrew : nom du bloc Ressources choisi par le MJ. */
+  resourcesTitle?: string;
+  /** Contenu affiché en haut de l'onglet (homebrew : valeurs de combat placées ici par le MJ). */
+  top?: ReactNode;
   /** Homebrew : familiers activés par le MJ. */
   showFamiliars?: boolean;
   /** Homebrew : champs propres aux capacités (valeur, texte). */
@@ -61,6 +65,8 @@ export function DnDFeatures({
   simpleFamiliars = false,
   showFeatures = true,
   showResources = true,
+  resourcesTitle,
+  top,
   showFamiliars = true,
   customFields = [],
   onSetFeatureCustom,
@@ -325,6 +331,7 @@ export function DnDFeatures({
 
   return (
     <div className="space-y-2 tab-grid">
+      {top}
 
       {showFamiliars && familiars.length > 0 && familiarSection}
 
@@ -332,7 +339,7 @@ export function DnDFeatures({
         <div className={`flex justify-between items-center ${!collapsed['ressources'] ? 'mb-3' : ''}`}>
           <button type="button" onClick={() => toggle('ressources')} className="flex items-center gap-1.5 flex-1 min-w-0">
             <ChevronDown size={12} className={`${t.textMuted} transition-transform shrink-0 ${collapsed['ressources'] ? '-rotate-90' : 'rotate-0'}`} />
-            <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider flex items-center gap-1.5`}><Zap size={14} /> Ressources</h4>
+            <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider flex items-center gap-1.5`}><Zap size={14} /> {resourcesTitle?.trim() || 'Ressources'}</h4>
           </button>
           <button onClick={onOpenAddResource} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>
         </div>

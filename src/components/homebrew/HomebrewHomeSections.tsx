@@ -14,10 +14,60 @@ interface Props {
   helpPdf?: { path: string; name: string };
 }
 
+/**
+ * Valeurs de défense et combat : celles de l'accueil, ou celles que le MJ place en haut de l'onglet
+ * Capacités (ex. une puissance). Rien n'est affiché s'il n'y en a aucune à cet endroit.
+ */
+export function HomebrewCombatValues({ data, onChange, placement }: Omit<Props, 'helpPdf'> & { placement: 'home' | 'features' }) {
+  const t = useThemeClasses();
+  const [openCombat, setOpenCombat] = useState<string | null>(null);
+  const { values } = data;
+  const items = data.structure.combat.filter(c => (c.placement === 'features') === (placement === 'features'));
+  if (items.length === 0) return null;
+  const title = placement === 'features' ? items.map(c => c.name).filter(Boolean).join(' · ') || 'Combat' : 'Défense et combat';
+
+  return (
+    <section className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} border-sky-400/22 bg-sky-500/4`}>
+      <h4 className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`}>
+        <Shield size={12} /> {title}
+      </h4>
+      <div className="grid grid-cols-3 gap-1.5">
+        {items.map(c => {
+          const bd = combatTotal(data, c);
+          const open = openCombat === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setOpenCombat(open ? null : c.id)}
+              className={`rounded-xl border py-1.5 text-center transition-all ${open ? `${t.accentBg} ${t.accentBorder}` : `${t.inputBg} ${t.cardBorder}`}`}
+            >
+              <span className={`text-[9px] ${t.textMuted} font-extrabold block uppercase leading-none truncate px-1`}>{c.name}</span>
+              <span className="text-sm font-extrabold font-mono text-emerald-500 block mt-1 leading-none">{bd.total}</span>
+            </button>
+          );
+        })}
+      </div>
+      {openCombat && (() => {
+        const c = items.find(x => x.id === openCombat);
+        if (!c) return null;
+        return (
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <HbBreakdownText breakdown={combatTotal(data, c)} />
+            <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted} shrink-0`}>
+              Base
+              <MiniNum label={`Base ${c.name}`} value={values.combat[c.id] ?? 0} onChange={v => onChange(setValue(data, 'combat', c.id, v))} />
+            </label>
+          </div>
+        );
+      })()}
+    </section>
+  );
+}
+
 /** Accueil d'une fiche homebrew : défense et combat, valeurs spéciales, sauvegardes, bourse. */
 export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
   const t = useThemeClasses();
-  const [openCombat, setOpenCombat] = useState<string | null>(null);
   const [editingSave, setEditingSave] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [openArticle, setOpenArticle] = useState<string | null>(null);
@@ -88,42 +138,7 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
       )}
       {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
 
-
-      {structure.combat.length > 0 && (
-        <section className={`${card} border-sky-400/22 bg-sky-500/4`}>
-          <h4 className={heading}><Shield size={12} /> Défense et combat</h4>
-          <div className="grid grid-cols-3 gap-1.5">
-            {structure.combat.map(c => {
-              const bd = combatTotal(data, c);
-              const open = openCombat === c.id;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setOpenCombat(open ? null : c.id)}
-                  className={`rounded-xl border py-1.5 text-center transition-all ${open ? `${t.accentBg} ${t.accentBorder}` : `${t.inputBg} ${t.cardBorder}`}`}
-                >
-                  <span className={`text-[9px] ${t.textMuted} font-extrabold block uppercase leading-none truncate px-1`}>{c.name}</span>
-                  <span className="text-sm font-extrabold font-mono text-emerald-500 block mt-1 leading-none">{bd.total}</span>
-                </button>
-              );
-            })}
-          </div>
-          {openCombat && (() => {
-            const c = structure.combat.find(x => x.id === openCombat);
-            if (!c) return null;
-            return (
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <HbBreakdownText breakdown={combatTotal(data, c)} />
-                <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted} shrink-0`}>
-                  Base
-                  <MiniNum label={`Base ${c.name}`} value={values.combat[c.id] ?? 0} onChange={v => onChange(setValue(data, 'combat', c.id, v))} />
-                </label>
-              </div>
-            );
-          })()}
-        </section>
-      )}
+      <HomebrewCombatValues data={data} onChange={onChange} placement="home" />
 
       {(numberSpecials.length > 0 || checkSpecials.length > 0) && (
         <section className={`${card} border-amber-400/22 bg-amber-500/4`}>

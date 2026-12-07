@@ -53,8 +53,8 @@ export interface HbGauge { id: string; name: string; defaultMax: number; display
  * (barre comme en D&D, compteur ou cases). Absent = PV affichés en barre.
  */
 export interface HbHpConfig { show: boolean; name: string; display: 'bar' | HbGaugeDisplay }
-/** Valeur de défense ou de combat, éventuellement reliée à une caractéristique (base + modificateur). */
-export interface HbCombatValue { id: string; name: string; statId: string | null }
+/** Valeur de défense / combat ; `placement: 'features'` = affichée en haut de l'onglet Capacités au lieu de l'accueil. */
+export interface HbCombatValue { id: string; name: string; statId: string | null; placement?: 'features' }
 
 export type HbSpecialKind = 'inspiration' | 'proficiency' | 'bab' | 'cmb' | 'cmd' | 'passive_perception' | 'custom';
 /** Valeur spéciale cochée par le MJ (Inspiration, Bonus de maîtrise, BBA…). */
@@ -214,6 +214,8 @@ export interface HomebrewStructure {
   featureFields?: HbFeatureField[];
   /** Ressources pré-remplies sur les nouvelles fiches. */
   resources?: HbResource[];
+  /** Nom du bloc Ressources sur la fiche (ex. « Réserve ») ; absent = « Ressources ». */
+  resourcesTitle?: string;
   /** Repos du système ; absent = un seul « Repos » automatique. */
   rests?: HbRest[];
   /** Catégories d'inventaire ; absent = Armes / Armures / Équipement. */
