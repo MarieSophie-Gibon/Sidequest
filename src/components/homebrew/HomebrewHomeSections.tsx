@@ -27,28 +27,42 @@ export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>)
   const items = data.structure.combat;
   if (items.length === 0) return null;
   const open = items.find(c => c.id === openCombat);
+  const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl shadow-sm ${t.cardShadow} border-sky-400/22 bg-sky-500/4`;
+
+  // 1 à 3 valeurs : affichage minimal, sans titre ; une seule valeur tient sur une ligne.
+  const compact = items.length <= 3;
+  const content = items.length === 1 ? (
+    <button type="button" onClick={() => setOpenCombat(items[0].id)} className="w-full flex items-center gap-2 px-3 py-2.5 text-left active:scale-[0.99] transition-all">
+      <Shield size={13} className="text-sky-400 shrink-0" />
+      <span className={`flex-1 min-w-0 text-xs font-bold uppercase tracking-wider ${t.textPrimary} truncate`}>{items[0].name}</span>
+      <span className="text-base font-extrabold font-mono text-emerald-500 leading-none">{combatTotal(data, items[0]).total}</span>
+    </button>
+  ) : (
+    <div className={compact ? 'flex items-stretch divide-x divide-sky-400/20' : 'grid grid-cols-3 gap-1.5'}>
+      {items.map(c => (
+        <button
+          key={c.id}
+          type="button"
+          onClick={() => setOpenCombat(c.id)}
+          className={compact
+            ? 'flex-1 min-w-0 flex items-center justify-center gap-2 px-2 py-2.5 active:scale-95 transition-all'
+            : `rounded-xl border py-1.5 text-center transition-all active:scale-95 ${t.inputBg} ${t.cardBorder}`}
+        >
+          <span className={`text-[9px] ${t.textMuted} font-extrabold uppercase leading-none truncate ${compact ? '' : 'block px-1'}`}>{c.name}</span>
+          <span className={`font-extrabold font-mono text-emerald-500 leading-none ${compact ? 'text-sm' : 'text-sm block mt-1'}`}>{combatTotal(data, c).total}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <section className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} border-sky-400/22 bg-sky-500/4`}>
-      <h4 className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`}>
-        <Shield size={12} /> Défense et combat
-      </h4>
-      <div className="grid grid-cols-3 gap-1.5">
-        {items.map(c => {
-          const bd = combatTotal(data, c);
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setOpenCombat(c.id)}
-              className={`rounded-xl border py-1.5 text-center transition-all active:scale-95 ${t.inputBg} ${t.cardBorder}`}
-            >
-              <span className={`text-[9px] ${t.textMuted} font-extrabold block uppercase leading-none truncate px-1`}>{c.name}</span>
-              <span className="text-sm font-extrabold font-mono text-emerald-500 block mt-1 leading-none">{bd.total}</span>
-            </button>
-          );
-        })}
-      </div>
+    <section className={`${card} ${compact ? '' : 'p-3'}`}>
+      {!compact && (
+        <h4 className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`}>
+          <Shield size={12} /> Défense et combat
+        </h4>
+      )}
+      {content}
       {open && (
         <HomebrewDetailModal title={open.name || 'Valeur'} breakdown={combatTotal(data, open)} onClose={() => setOpenCombat(null)}>
           <DetailRow label="Base">
