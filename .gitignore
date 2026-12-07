@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Contenus privés (JDR homebrew non publics) : jamais poussés sur GitHub
+private/
+docs/bastion.md

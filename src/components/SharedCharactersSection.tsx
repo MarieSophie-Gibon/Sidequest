@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Eye, Folder, FolderInput, FolderPlus, Pencil, Trash2, User, X } from 'lucide-react';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
-import { GAME_SYSTEM_LABELS, type GameSystem } from '../types/rpg.types';
+import type { GameSystem } from '../types/rpg.types';
+import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
 
 const SYSTEM_BADGE: Record<GameSystem, string> = {
   dnd5e: 'text-rose-300 bg-rose-500/12 border-rose-400/35',
@@ -62,11 +63,11 @@ export function SharedCharactersSection({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`text-xs font-bold ${t.textPrimary} truncate`}>{char.name}</span>
-            <span className={`shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none ${SYSTEM_BADGE[char.system ?? 'dnd5e']}`}>
-              {GAME_SYSTEM_LABELS[char.system ?? 'dnd5e']}
+            <span title={characterSystemLabel(char)} className={`shrink-0 max-w-28 truncate text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none ${SYSTEM_BADGE[char.system ?? 'dnd5e']}`}>
+              {characterSystemLabel(char)}
             </span>
           </div>
-          <p className={`text-[10px] ${t.textMuted} truncate`}>Fiche de {shared.ownerName} · Niv. {char.level} · PV {char.hp_current}/{char.hp_max}</p>
+          <p className={`text-[10px] ${t.textMuted} truncate`}>Fiche de {shared.ownerName} · Niv. {char.level}{characterShowsHp(char) && ` · PV ${char.hp_current}/${char.hp_max}`}</p>
         </div>
         <button
           type="button"

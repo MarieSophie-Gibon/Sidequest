@@ -1,5 +1,7 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
-import type { HbCategoryKey, HbFeatureType, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
+import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
+import { applyStructure, normalizeHomebrewData, type HomebrewData } from './sheet';
+import type { HbCategoryKey, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
 export function newId(): string {
@@ -96,6 +98,36 @@ export function restsEnabled(structure: HomebrewStructure): boolean {
 export function resourcesEnabled(structure: HomebrewStructure): boolean {
   return structure.sections.resources ?? structure.sections.features;
 }
+
+/** PV par défaut : affichés en barre, comme en D&D. */
+export const DEFAULT_HP: HbHpConfig = { show: true, name: 'PV', display: 'bar' };
+
+export function hpConfigOf(structure: HomebrewStructure | null | undefined): HbHpConfig {
+  return { ...DEFAULT_HP, ...(structure?.hp ?? {}) };
+}
+
+/**
+ * Libellé du système d'une fiche (badge des cartes) : D&D 5e, Pathfinder 1e, ou pour un homebrew le nom
+ * du système, lu sur la fiche puis dans les modèles connus ; « Homebrew » si introuvable.
+ */
+export function characterSystemLabel(
+  char: { system?: GameSystem | null; system_data?: unknown; game_system_id?: string | null },
+  systems: { id: string; name: string }[] = [],
+): string {
+  const system = char.system ?? 'dnd5e';
+  if (system !== 'homebrew') return GAME_SYSTEM_LABELS[system];
+  const stored = (char.system_data as { systemName?: unknown } | null)?.systemName;
+  if (typeof stored === 'string' && stored.trim()) return stored;
+  return systems.find(s => s.id === char.game_system_id)?.name || GAME_SYSTEM_LABELS.homebrew;
+}
+
+/** Une fiche (n'importe quel système) affiche-t-elle des PV ? Seul un système homebrew peut les masquer. */
+export function characterShowsHp(char: { system?: string | null; system_data?: unknown }): boolean {
+  if (char.system !== 'homebrew') return true;
+  const structure = (char.system_data as { structure?: HomebrewStructure } | null)?.structure;
+  return hpConfigOf(structure).show;
+}
+
 const PO_PA_PC = [{ id: 'po', name: 'po' }, { id: 'pa', name: 'pa' }, { id: 'pc', name: 'pc' }];
 
 const DND_SKILLS: [string, keyof typeof STAT_ID][] = [
@@ -334,4 +366,24 @@ export function setBaseBonus(structure: HomebrewStructure, id: string | null): H
     };
   }
   return { ...next, attacks: { ...next.attacks, baseBonusId: id } };
+}
+
+/**
+ * Fiche à mettre à jour d'après son modèle : renvoie la fiche avec la structure du modèle (valeurs du joueur
+ * gardées), ou null si elle est déjà à jour (ou illisible). Le modèle est la référence pour les fiches de son
+ * propriétaire, y compris celles créées ou modifiées avant que la mise à jour automatique existe.
+ */
+export function sheetUpdateFor(systemData: unknown, model: { name: string; structure: HomebrewStructure }): HomebrewData | null {
+  const current = normalizeHomebrewData(systemData);
+  if (!current) return null;
+  const structure = sheetStructure(model.structure);
+  const upToDate = stableJson(current.structure) === stableJson(structure) && current.systemName === model.name;
+  return upToDate ? null : applyStructure(systemData, structure, model.name);
+}
+
+/** JSON aux clés triées : la base (jsonb) ne garde pas l'ordre des clés, il ne doit pas compter. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+    : v));
 }

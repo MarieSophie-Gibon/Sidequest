@@ -4,6 +4,9 @@ import type { Character } from '../../types/rpg.types';
 import { useThemeClasses, useAppSettings, intStatColor } from '../../contexts/AppSettingsContext';
 import { DND_CONDITIONS } from '../modals/EditConditionsModal';
 import { setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
+import { hpConfigOf } from '../../systems/homebrew/presets';
+import { GaugeTrack } from './ui';
+import { HomebrewGauge } from './HomebrewGauge';
 
 
 interface Props {
@@ -12,6 +15,8 @@ interface Props {
   hpPercent: number;
   activeConditions: string[];
   onChange: (next: HomebrewData) => void;
+  /** PV actuels (affichage compteur ou cases). */
+  onSetHp: (current: number) => void;
   onOpenAvatar: () => void;
   onOpenProfile: () => void;
   onOpenHealth: () => void;
@@ -24,7 +29,7 @@ const STAT_COLORS = ['text-rose-400', 'text-cyan-400', 'text-emerald-400', 'text
 
 /** En-tête d'une fiche homebrew : identité, PV, jauges du système et caractéristiques. */
 export function HomebrewCombatHUD({
-  activeChar, data, hpPercent, activeConditions, onChange,
+  activeChar, data, hpPercent, activeConditions, onChange, onSetHp,
   onOpenAvatar, onOpenProfile, onOpenHealth, onOpenConditions, onOpenStats, renderAvatar,
 }: Props) {
   const t = useThemeClasses();
@@ -32,7 +37,7 @@ export function HomebrewCombatHUD({
   const { structure } = data;
   const identity = [activeChar.class, activeChar.race].filter(Boolean).join(' • ');
   const inspiration = structure.specials.find(sp => sp.type === 'checkbox');
-  const stepBtn = `w-5 h-5 flex items-center justify-center rounded-md ${t.btnSecondaryBg} border ${t.btnSecondaryBorder} ${t.textSecondary} text-xs font-bold active:scale-90`;
+  const hp = hpConfigOf(structure);
 
   return (
     <header className={`relative ${t.cardBg} border ${t.cardBorder} rounded-2xl mb-2 shadow-md ${t.cardShadow} overflow-hidden shrink-0`}>
@@ -52,11 +57,24 @@ export function HomebrewCombatHUD({
         </div>
 
         <div className="flex-1 flex flex-col gap-2 p-3 min-w-0">
-          <div onClick={onOpenHealth} className={`${t.inputBg} border ${t.cardBorder} px-3 py-2 rounded-xl cursor-pointer hover:opacity-80 active:scale-98 transition-all shadow-sm`}>
+          {hp.show && hp.display !== 'bar' && (
+            <GaugeTrack
+              label={hp.name || 'PV'}
+              icon={<Heart size={12} className="text-rose-500" />}
+              current={activeChar.hp_current}
+              max={activeChar.hp_max}
+              display={hp.display}
+              onSetCurrent={onSetHp}
+              onLabelClick={onOpenHealth}
+              valueClass="text-emerald-400"
+              extra={activeChar.hp_temp > 0 && <span className="text-cyan-400 text-[10px] font-extrabold">+{activeChar.hp_temp}</span>}
+            />
+          )}
+          {hp.show && hp.display === 'bar' && <div onClick={onOpenHealth} className={`${t.inputBg} border ${t.cardBorder} px-3 py-2 rounded-xl cursor-pointer hover:opacity-80 active:scale-98 transition-all shadow-sm`}>
             <div className="flex items-center justify-between gap-1.5 mb-1.5 leading-none">
               <div className="flex items-center gap-1">
                 <Heart size={12} className="text-rose-500 animate-pulse" />
-                <span className={`text-[10px] ${t.textMuted} font-extrabold uppercase tracking-wide`}>PV</span>
+                <span className={`text-[10px] ${t.textMuted} font-extrabold uppercase tracking-wide`}>{hp.name || 'PV'}</span>
               </div>
               <div className="flex items-baseline gap-0.5 font-mono">
                 <span className={`text-sm font-extrabold ${activeChar.hp_current < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>{activeChar.hp_current}</span>
@@ -67,23 +85,12 @@ export function HomebrewCombatHUD({
             <div className="w-full bg-slate-900/60 h-2 rounded-full overflow-hidden">
               <div className={`h-full transition-all duration-500 ease-out bg-linear-to-r ${t.hpBar}`} style={{ width: `${Math.max(0, hpPercent)}%` }} />
             </div>
-          </div>
+          </div>}
 
-          {/* Jauges du système (Mana, Stress…) */}
-          {structure.gauges.map(g => {
-            const v = data.values.gauges[g.id] ?? { current: g.defaultMax, max: g.defaultMax };
-            const set = (current: number) => onChange(setValue(data, 'gauges', g.id, { ...v, current: Math.max(0, Math.min(v.max, current)) }));
-            return (
-              <div key={g.id} className={`${t.inputBg} border ${t.cardBorder} px-3 py-1.5 rounded-xl flex items-center justify-between gap-2`}>
-                <span className={`text-[10px] ${t.textMuted} font-extrabold uppercase tracking-wide truncate`}>{g.name}</span>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button type="button" className={stepBtn} onClick={() => set(v.current - 1)}>−</button>
-                  <span className="text-xs font-mono font-bold text-sky-300">{v.current}<span className={`${t.textMuted} font-normal`}>/{v.max}</span></span>
-                  <button type="button" className={stepBtn} onClick={() => set(v.current + 1)}>+</button>
-                </div>
-              </div>
-            );
-          })}
+          {/* Jauges du système placées dans l'en-tête (les autres sont sur l'accueil). */}
+          {structure.gauges.filter(g => (g.placement ?? 'header') === 'header').map(g => (
+            <HomebrewGauge key={g.id} data={data} gauge={g} onChange={onChange} />
+          ))}
 
           <div className="grid grid-cols-2 gap-1.5">
             <button
@@ -105,6 +112,7 @@ export function HomebrewCombatHUD({
             {inspiration ? (
               <button
                 type="button"
+                title={inspiration.description || undefined}
                 onClick={() => onChange(setValue(data, 'specials', inspiration.id, !data.values.specials[inspiration.id]))}
                 className={`flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-all active:scale-95 leading-none ${
                   data.values.specials[inspiration.id] ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : `${t.btnSecondaryBg} ${t.btnSecondaryText} ${t.btnSecondaryBorder}`

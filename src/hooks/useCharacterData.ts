@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { Pf1ItemStats } from '../systems/pf1e/types';
 import { applyPf1Equipment, formatPf1Crit, pf1StatsForCategory } from '../systems/pf1e/equipment';
 import { supabase } from '../supabaseClient';
+import { PUBLIC_URL } from '../config';
 import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
-import { createHomebrewData, normalizeHomebrewData } from '../systems/homebrew/sheet';
+import { createHomebrewData, normalizeHomebrewData, recoverPowers, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
 import { resourcesEnabled, restsOf, sheetStructure } from '../systems/homebrew/presets';
 import type { HomebrewStructure } from '../systems/homebrew/types';
 import { computePf1Sheet } from '../systems/pf1e/rules';
@@ -298,7 +299,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       showAlert('Erreur', getNetworkAwareMessage(error?.message, 'Impossible de créer le lien de partage.'));
       return null;
     }
-    return `${window.location.origin}/?share=${data.token}`;
+    return `${PUBLIC_URL}/?share=${data.token}`;
   }
 
   async function fetchCharacterViewers(characterId: string): Promise<CharacterViewer[]> {
@@ -622,7 +623,15 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       { ...v, current: rest.auto ? v.max : Math.min(v.max, v.current + gain(rest.gauges?.[gid])) },
     ]));
     const prepared = rest.auto ? hb.values.prepared?.map(p => ({ ...p, cast: false })) : hb.values.prepared;
-    const systemData = { ...hb, values: { ...hb.values, gauges, ...(prepared && { prepared }) } };
+    // Repos automatique : récupération complète des capacités notées (valeur actuelle au max, réserve pleine).
+    let rested = rest.auto && hb.values.powers ? recoverPowers(hb) : hb;
+    // Repos automatique : sauvegardes suivies (compteur / cases) remises au maximum.
+    if (rest.auto) {
+      for (const sv of hb.structure.saves) {
+        if ((sv.display ?? 'roll') !== 'roll') rested = setSaveTrack(rested, sv, { current: saveTrack(rested, sv).max });
+      }
+    }
+    const systemData = { ...rested, values: { ...rested.values, gauges, ...(prepared && { prepared }) } };
     setActiveChar(prev => (prev ? { ...prev, hp_current: hpNext, system_data: systemData } : prev));
     await supabase.from('characters').update({ hp_current: hpNext, system_data: systemData }).eq('id', activeChar.id);
 
@@ -1108,7 +1117,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     heroRace: string,
     system: GameSystem = 'dnd5e',
     /** Fiche homebrew : modèle choisi (sa structure est copiée dans la fiche). */
-    homebrew?: { systemId: string; structure: HomebrewStructure },
+    homebrew?: { systemId: string; structure: HomebrewStructure; systemName?: string },
   ) {
     if (!user) return;
     if (!heroName.trim()) {
@@ -1156,7 +1165,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       ...(system === 'homebrew' && homebrew && {
         system,
         game_system_id: homebrew.systemId,
-        system_data: createHomebrewData(sheetStructure(homebrew.structure)),
+        system_data: createHomebrewData(sheetStructure(homebrew.structure), homebrew.systemName),
         class: '',
         subclass: '',
         hp_max: 10,

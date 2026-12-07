@@ -318,3 +318,62 @@ d’un objet homebrew stocke l’id de sa catégorie.
 | **5a** | Repos (éditeur + boutons sur la fiche) et ressources (puces, puces avec valeur, recharge par repos) |
 | **5b** | Sorts : champs à cocher et mode de gestion (emplacements / préparés / libre) |
 | **5c** | Familiers et inventaire (catégories et champs à cocher) |
+
+## 11. Lot 6 — systèmes « à score », pouvoirs, partage et fichier (demandé le 2026-12-07)
+
+Besoin : faire tourner un JDR maison non public (caractéristiques et compétences de 0 à 6, pouvoirs à réserve
+de dés) sans l'inscrire dans le code ni le rendre visible à tous.
+
+1. **Moteur** (options génériques de l'éditeur, aucun JDR nommé dans le code) :
+   - règle de modificateur **« score »** : la valeur s'ajoute telle quelle (départ à 0) ;
+   - **compétences notées** (`skillRanks`) : un rang par compétence, ajouté au jet ;
+   - **sauvegarde reliée à une compétence** (`skillId`) : caractéristique + rang de la compétence ;
+   - **bloc de capacités notées** (section `powers`, libellés au choix du MJ) : valeur max / actuelle, réserve de dés, relance (valeur −1, réserve
+     reconstituée), dés gagnés par le MJ (max − actuelle), utilisations maîtrisées. Un repos automatique
+     remet tout au maximum.
+2. **Fichier JSON** : export depuis l'éditeur, import depuis « Forger un nouveau héros ».
+   Format : [format-systeme-json.md](format-systeme-json.md).
+3. **Partage par lien** (`?system=<share_token>`) : la fonction `import_shared_system` crée une **copie**
+   dans le compte de la personne qui ouvre le lien (colonne `copied_from`, une seule copie par personne et
+   par original). La copie se modifie et se repartage ; les changements de l'original ne sont pas reportés.
+   « Régénérer le lien » révoque l'ancien. Le partage des fiches vers le MJ reste celui de `share_invites`.
+
+Choix : copie plutôt qu'accès partagé, car la fiche garde déjà une copie figée de la structure et la RLS
+« propriétaire seul » de `game_systems` reste inchangée.
+
+### 11.1 Points de vie et affichage des jauges (2026-12-07)
+
+- `structure.hp` : PV affichés ou masqués (jeux sans PV : état physique, cases de blessure…), nom affiché et
+  forme (barre, compteur − / +, cases). PV masqués : pas de jets contre la mort, PV retirés des cartes de
+  personnage et des gains de repos.
+- `gauge.display` : compteur (par défaut) ou cases à cocher (toucher une case remplit jusqu'à elle, toucher la
+  dernière cochée la décoche). Le joueur change le maximum d'une jauge en touchant son nom.
+- `save.display` : une sauvegarde peut être un **jet** (par défaut) ou une **valeur suivie** actuel/max en
+  compteur ou en cases (`defaultMax`, maximum modifiable par le joueur en touchant le nom). Si elle est reliée
+  à une caractéristique ou une compétence, le jet calculé reste affiché dessous. Un repos automatique la remet
+  au maximum.
+
+### 11.2 Modèle modifié : fiches existantes mises à jour (2026-12-07)
+
+Remplace la décision 10.5 (« les fiches déjà créées gardent leur structure ») : quand le MJ enregistre son
+modèle, ses propres fiches rattachées (`game_system_id`) reçoivent la nouvelle structure (`applyStructure`).
+Les valeurs du joueur sont gardées, y compris celles d'éléments retirés ; une jauge ajoutée démarre pleine.
+Les fiches des autres joueurs dépendent de leur propre copie du système et ne sont pas touchées.
+- Sauvegarde suivie **reliée** à une caractéristique (ou au rang d'une compétence) : son maximum est le total
+  de son jet et suit les changements de la fiche ; pas de « Max par défaut ». Non reliée : maximum fixé par le
+  MJ, modifiable par le joueur.
+
+### 11.3 PDF d'aide-mémoire (2026-12-07)
+
+- Un PDF par système (20 Mo au plus), joint depuis l'éditeur ; bouton « Aide-mémoire » sur l'accueil des
+  fiches du propriétaire, qui l'ouvre dans l'app (lien de lecture temporaire, 1 h) ou dans un onglet.
+- Stockage : bucket privé `system-files`, fichiers rangés par propriétaire (`<user_id>/<uuid>.pdf`) ;
+  colonnes `game_systems.help_pdf_path` et `help_pdf_name`. Lecture : son dossier, ou un fichier référencé
+  par un de ses systèmes ; écriture et suppression : son dossier uniquement.
+- Partage par lien : la copie référence d'abord le PDF de l'original, puis le client le copie dans le dossier
+  de la personne. Chacun garde ainsi son PDF même si l'auteur remplace ou retire le sien.
+- Un MJ qui consulte la fiche partagée d'un joueur ne voit pas l'aide-mémoire du système du joueur : il a le
+  sien, dans sa propre copie du système.
+- Non inclus dans l'export JSON.
+- `gauge.placement` : jauge dans l'en-tête de la fiche (par défaut) ou dans un encart « Jauges » en haut de
+  l'accueil, sous l'en-tête.

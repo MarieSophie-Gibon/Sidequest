@@ -13,17 +13,46 @@ export interface HbIdentityField {
   /** Champ stocké dans la colonne du personnage (race, classe) plutôt qu'en texte libre. */
   column?: 'race' | 'class';
 }
-/** Calcul du modificateur : D&D (10 = 0, 12 = +1…) ou libre (saisi par le joueur). */
-export type HbModifierRule = 'dnd' | 'libre';
+/**
+ * Calcul du modificateur : D&D (10 = 0, 12 = +1…), libre (saisi par le joueur)
+ * ou score (la valeur s'ajoute telle quelle, ex. caractéristique de 0 à 6).
+ */
+export type HbModifierRule = 'dnd' | 'libre' | 'score';
 export interface HbSkill { id: string; name: string; statId: string | null }
-export interface HbSave { id: string; name: string; statId: string | null }
-export interface HbGauge { id: string; name: string; defaultMax: number }
+/** Affichage d'une jauge : compteur « actuel/max » avec − et +, ou cases à cocher (une par point). */
+export type HbGaugeDisplay = 'counter' | 'boxes';
+/** Affichage d'une sauvegarde : jet calculé (par défaut) ou valeur suivie « actuel/max » (compteur ou cases). */
+export type HbSaveDisplay = 'roll' | HbGaugeDisplay;
+/**
+ * skillId : compétence dont le rang s'ajoute au jet (si les compétences ont un rang).
+ * display / defaultMax : sauvegarde suivie comme une jauge (maximum de départ, modifiable par le joueur).
+ */
+export interface HbSave {
+  id: string;
+  name: string;
+  statId: string | null;
+  skillId?: string | null;
+  display?: HbSaveDisplay;
+  defaultMax?: number;
+}
+/** Emplacement d'une jauge sur la fiche : en-tête (par défaut) ou accueil, sous l'en-tête. */
+export type HbGaugePlacement = 'header' | 'home';
+export interface HbGauge { id: string; name: string; defaultMax: number; display?: HbGaugeDisplay; placement?: HbGaugePlacement }
+/**
+ * Points de vie de la fiche : affichés ou non (jeu sans PV), nom affiché et forme
+ * (barre comme en D&D, compteur ou cases). Absent = PV affichés en barre.
+ */
+export interface HbHpConfig { show: boolean; name: string; display: 'bar' | HbGaugeDisplay }
 /** Valeur de défense ou de combat, éventuellement reliée à une caractéristique (base + modificateur). */
 export interface HbCombatValue { id: string; name: string; statId: string | null }
 
 export type HbSpecialKind = 'inspiration' | 'proficiency' | 'bab' | 'cmb' | 'cmd' | 'passive_perception' | 'custom';
 /** Valeur spéciale cochée par le MJ (Inspiration, Bonus de maîtrise, BBA…). */
-export interface HbSpecial { id: string; kind: HbSpecialKind; name: string; type: 'number' | 'checkbox' }
+export interface HbSpecial {
+  id: string; kind: HbSpecialKind; name: string; type: 'number' | 'checkbox';
+  /** Explication affichée sous le nom sur la fiche (facultatif). */
+  description?: string;
+}
 
 export type HbAttackType = 'contact' | 'distance' | 'sort';
 
@@ -33,6 +62,34 @@ export type HbSpellField = 'damage' | 'save' | 'cost' | 'duration' | 'school' | 
 export type HbItemField = 'bonus' | 'dm';
 /** Catégorie d'inventaire définie par le MJ (Armes, Armures, Équipement…). */
 export interface HbItemCategory { id: string; name: string; fields: HbItemField[] }
+
+/**
+ * Bloc de capacités notées (section « powers ») : capacités qui ont une valeur avec une réserve de dés qui se vide à l'usage
+ * et des utilisations maîtrisées. Les libellés sont choisis par le MJ.
+ */
+export interface HbPowersConfig {
+  /** Titre du bloc sur la fiche (ex. « Capacités spéciales »). */
+  title: string;
+  /** Types proposés au joueur (ex. « Inné », « Appris ») ; vide = pas de type. */
+  kinds: string[];
+  /** Nom de la valeur (ex. « Niveau »). */
+  ratingLabel: string;
+  ratingMin: number;
+  ratingMax: number;
+  /** Réserve : autant de dés que la valeur actuelle, de ce type (« d6 ») ; vide = pas de réserve. */
+  reserveDie: string;
+  /**
+   * Nom de la relance (« Relance ») : réserve vide → valeur actuelle −1 et réserve reconstituée.
+   * Vide = pas de relance.
+   */
+  relaunchLabel: string;
+  /** Nom des dés gagnés par le MJ (écart valeur max − actuelle, ex. « Contrecoup ») ; vide = non affiché. */
+  backlashLabel: string;
+  /** Nom des utilisations maîtrisées ; vide = aucune. */
+  masteryLabel: string;
+  /** Bonus d'une utilisation maîtrisée (« +1d8 »). */
+  masteryBonus: string;
+}
 
 /** Gestion des sorts : emplacements (D&D), sorts préparés (Pathfinder) ou liste libre. */
 export type HbSpellMode = 'slots' | 'prepared' | 'free';
@@ -85,6 +142,8 @@ export interface HbSections {
   familiars: boolean;
   biography: boolean;
   notes: boolean;
+  /** Bloc de capacités notées sur l'accueil de la fiche ; absent = non. */
+  powers?: boolean;
 }
 
 /** Catégories de données que le MJ coche ou décoche (le contenu est conservé si décoché). */
@@ -104,6 +163,8 @@ export interface HomebrewStructure {
   stats: HbStat[];
   /** Case de maîtrise sur chaque compétence et sauvegarde. */
   proficiency: boolean;
+  /** Chaque compétence a un rang saisi par le joueur, ajouté au jet ; absent = non. */
+  skillRanks?: boolean;
   skills: HbSkill[];
   saves: HbSave[];
   gauges: HbGauge[];
@@ -129,7 +190,16 @@ export interface HomebrewStructure {
   itemCategories?: HbItemCategory[];
   /** Familiers : champ « Capacités / attaque » en plus de nom, description, image et PV. */
   familiarAbilities?: boolean;
+  /** Réglages du bloc de capacités notées (si la section est cochée) ; absent = réglages par défaut. */
+  powers?: HbPowersConfig;
+  /** Points de vie (affichage, nom) ; absent = PV affichés en barre. */
+  hp?: HbHpConfig;
+  /** Articles de l'aide-mémoire (règles résumées), affichés sur chaque fiche ; voyagent avec le système. */
+  helpArticles?: HbHelpArticle[];
 }
+
+/** Article de l'aide-mémoire : `name` = titre, `body` = texte. */
+export interface HbHelpArticle { id: string; name: string; body: string }
 
 /** Système tel que stocké en base (table game_systems). */
 export interface GameSystemRecord {
@@ -140,6 +210,11 @@ export interface GameSystemRecord {
   base: HomebrewBase;
   structure: HomebrewStructure;
   share_token: string;
+  /** PDF d'aide-mémoire (bucket « system-files ») et son nom d'origine ; null = aucun. */
+  help_pdf_path?: string | null;
+  help_pdf_name?: string | null;
+  /** Système d'origine si celui-ci a été reçu par un lien de partage. */
+  copied_from?: string | null;
   created_at: string;
   updated_at: string;
 }
