@@ -25,6 +25,7 @@ import { useGameSystems } from './hooks/useGameSystems';
 import { HomebrewCombatHUD } from './components/homebrew/HomebrewCombatHUD';
 import { HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections';
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
+import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
 import { normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
 import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
@@ -109,7 +110,8 @@ export default function App() {
     ...(hbData.structure.sections.inventory ? [] : ['inventory']),
     ...(hbData.structure.sections.biography ? [] : ['biography']),
     ...(hbData.structure.sections.notes ? [] : ['notes']),
-    ...(hbData.structure.stats.length || hbData.structure.skills.length ? [] : ['attributes']),
+    // Les caractéristiques sont dans l'en-tête : l'onglet Compétences n'existe que s'il y a des compétences.
+    ...(hbData.structure.skills.length ? [] : ['attributes']),
   ] : []);
 
   const requestTabChange = (tab: 'home' | 'spells' | 'features' | 'attributes' | 'inventory' | 'biography' | 'notes' | 'settings') => {
@@ -567,7 +569,7 @@ export default function App() {
                   onOpenProfile={() => setModalType('edit_profile')}
                   onOpenHealth={() => setModalType('edit_hp')}
                   onOpenConditions={() => setModalType('edit_conditions')}
-                  onOpenStats={() => requestTabChange('attributes')}
+                  onOpenStats={() => setModalType('hb_stats')}
                   renderAvatar={() => renderActiveAvatar(data.activeChar!)}
                 />
               ) : pf1Data && pf1Sheet ? (
@@ -886,6 +888,9 @@ export default function App() {
           )}
           {modalType === 'edit_hp' && data.activeChar && (
             <EditHpModal activeChar={data.activeChar} syncCharacterField={data.syncCharacterField} applyDamage={data.applyDamage} applyHealing={data.applyHealing} onClose={() => setModalType(null)} />
+          )}
+          {modalType === 'hb_stats' && hbData && (
+            <HomebrewStatsModal data={hbData} onChange={saveHb} onClose={() => setModalType(null)} />
           )}
           {modalType === 'edit_conditions' && (
             <EditConditionsModal activeConditions={data.activeConditions} setActiveConditions={data.setActiveConditions} homebrew={data.activeChar?.system === 'homebrew'} onClose={() => setModalType(null)} />

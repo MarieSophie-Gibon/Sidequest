@@ -1,5 +1,5 @@
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { rollTotal, setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
+import { rollTotal, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { HbBreakdownText, MiniNum } from './ui';
 
 interface Props {
@@ -7,47 +7,19 @@ interface Props {
   onChange: (next: HomebrewData) => void;
 }
 
-/** Onglet Compétences d'une fiche homebrew : valeurs des caractéristiques, puis compétences. */
+/** Onglet Compétences d'une fiche homebrew (les caractéristiques sont dans l'en-tête). */
 export function HomebrewSkillsTab({ data, onChange }: Props) {
   const t = useThemeClasses();
   const { structure, values } = data;
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const title = `text-xs font-semibold ${t.textPrimary} uppercase tracking-wider mb-3`;
 
-  if (structure.stats.length === 0 && structure.skills.length === 0) {
-    return <p className={`text-xs ${t.textMuted} italic text-center py-6`}>Ce système n’a ni caractéristiques ni compétences.</p>;
+  if (structure.skills.length === 0) {
+    return <p className={`text-xs ${t.textMuted} italic text-center py-6`}>Ce système n’a pas de compétences.</p>;
   }
 
   return (
     <div className="space-y-2 tab-grid">
-      {structure.stats.length > 0 && (
-        <div className={card}>
-          <h4 className={title}>Caractéristiques</h4>
-          {structure.modifierRule === 'score' && (
-            <p className={`text-[10px] ${t.textMuted} -mt-2 mb-2.5`}>
-              Total : <span className="font-mono font-bold">{structure.stats.reduce((sum, s) => sum + statValue(data, s.id), 0)}</span>
-            </p>
-          )}
-          <div className="grid grid-cols-3 gap-2">
-            {structure.stats.map(s => {
-              const value = statValue(data, s.id);
-              return (
-                <div key={s.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl p-2 text-center space-y-1`}>
-                  <span className={`block text-[10px] font-bold ${t.textMuted} uppercase truncate`}>{s.name}</span>
-                  <MiniNum label={s.name} value={value} onChange={v => onChange(setValue(data, 'stats', s.id, v))} className="w-full" />
-                  {structure.modifierRule === 'libre' ? (
-                    <label className={`flex items-center justify-center gap-1 text-[9px] ${t.textMuted}`}>
-                      Mod.
-                      <MiniNum label={`Modificateur ${s.name}`} value={values.statMods[s.id] ?? 0} onChange={v => onChange(setValue(data, 'statMods', s.id, v))} className="w-11" />
-                    </label>
-                  ) : s.showMod && structure.modifierRule !== 'score' && <span className="block text-xs font-bold font-mono text-emerald-500">{signed(statModifier(data, s.id))}</span>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {structure.skills.length > 0 && (
         <div className={`${card} tab-full`}>
           <h4 className={title}>Compétences</h4>
