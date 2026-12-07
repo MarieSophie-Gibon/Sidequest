@@ -4,7 +4,7 @@ import type { Character } from '../../types/rpg.types';
 import { useThemeClasses, useAppSettings, intStatColor } from '../../contexts/AppSettingsContext';
 import { conditionInfo } from '../../utils/conditions';
 import { setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
-import { hpConfigOf } from '../../systems/homebrew/presets';
+import { hpConfigOf, identityFieldsOf } from '../../systems/homebrew/presets';
 import { GaugeTrack } from './ui';
 import { HomebrewGauge } from './HomebrewGauge';
 
@@ -35,7 +35,10 @@ export function HomebrewCombatHUD({
   const t = useThemeClasses();
   const { themeName } = useAppSettings();
   const { structure } = data;
-  const identity = [activeChar.class, activeChar.race].filter(Boolean).join(' • ');
+  // Éléments d'identité remplis (race, classe et champs du MJ), affichés en badges en haut de l'en-tête.
+  const identityBadges = identityFieldsOf(structure)
+    .map(f => ({ id: f.id, name: f.name, value: (f.column === 'race' ? activeChar.race : f.column === 'class' ? activeChar.class : data.values.identity[f.id]) ?? '' }))
+    .filter(b => b.value.trim());
   const inspiration = structure.specials.find(sp => sp.type === 'checkbox');
   const hp = hpConfigOf(structure);
 
@@ -52,11 +55,19 @@ export function HomebrewCombatHUD({
           )}
           <div className="absolute bottom-0 left-0 right-0 p-2 z-10" onClick={(e) => { e.stopPropagation(); onOpenProfile(); }}>
             <p className="text-[11px] font-extrabold text-white truncate leading-tight drop-shadow-md">{activeChar.name}</p>
-            {identity && <p className="text-[9px] text-white/80 font-medium truncate leading-tight mt-0.5">{identity}</p>}
           </div>
         </div>
 
         <div className="flex-1 flex flex-col gap-2 p-3 min-w-0">
+          {identityBadges.length > 0 && (
+            <button type="button" onClick={onOpenProfile} aria-label="Identité du personnage" className="flex flex-wrap gap-1 text-left">
+              {identityBadges.map(b => (
+                <span key={b.id} title={b.name} className={`max-w-full truncate px-2 py-0.5 rounded-full border text-[10px] font-bold leading-tight ${t.badge}`}>
+                  {b.value}
+                </span>
+              ))}
+            </button>
+          )}
           {hp.show && hp.display !== 'bar' && (
             <GaugeTrack
               label={hp.name || 'PV'}

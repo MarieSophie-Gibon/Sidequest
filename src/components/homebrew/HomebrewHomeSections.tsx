@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, Coins, FileText, Gauge, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
+import { BookOpen, ChevronDown, Coins, FileText, Gauge, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
@@ -40,7 +40,6 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
   // Jauges placées sur l'accueil (les autres sont dans l'en-tête).
   const homeGauges = structure.gauges.filter(g => g.placement === 'home');
 
-  const identityFields = (structure.identity.extra ?? []).filter(f => (values.identity[f.id] ?? '').trim());
 
   return (
     <>
@@ -91,20 +90,6 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
       {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
 
       {structure.sections.powers && <HomebrewPowers data={data} onChange={onChange} />}
-
-      {identityFields.length > 0 && (
-        <section className={card}>
-          <h4 className={heading}><IdCard size={12} /> Identité</h4>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-            {identityFields.map(f => (
-              <div key={f.id} className="min-w-0">
-                <dt className={`text-[9px] ${t.textMuted} uppercase font-bold truncate`}>{f.name}</dt>
-                <dd className={`text-xs ${t.textPrimary} truncate`}>{values.identity[f.id]}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
 
       {structure.combat.length > 0 && (
         <section className={`${card} border-sky-400/22 bg-sky-500/4`}>
