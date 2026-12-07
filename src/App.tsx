@@ -27,7 +27,7 @@ import { HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
-import { characterShowsHp, featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
+import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
 import { DnDNotes } from './components/DnDNotes';
@@ -140,6 +140,19 @@ export default function App() {
   const gameSystems = useGameSystems(auth.user?.id, showAlert);
   const editingSystem = gameSystems.systems.find(s => s.id === editingSystemId) ?? null;
   const [pf1AttackTarget, setPf1AttackTarget] = useState<Pf1Attack | null>(null);
+
+  // Fiche homebrew ouverte par son propriétaire : si son modèle a changé depuis, la fiche reprend
+  // la structure du modèle (valeurs du joueur gardées). Ne dépend volontairement que de la fiche ouverte
+  // et de la date du modèle, pour ne jamais boucler.
+  const sheetModel = data.activeChar?.system === 'homebrew' && !data.readOnly
+    ? gameSystems.systems.find(s => s.id === data.activeChar?.game_system_id) ?? null
+    : null;
+  useEffect(() => {
+    if (!sheetModel || !data.activeChar) return;
+    const updated = sheetUpdateFor(data.activeChar.system_data, sheetModel);
+    if (updated) data.syncCharacterField('system_data', updated);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.activeChar?.id, sheetModel?.id, sheetModel?.updated_at]);
 
   // Liens de partage (?share=<jeton> : fiche pour le MJ ; ?system=<jeton> : système de jeu) :
   // mis de côté jusqu'à la connexion, puis acceptés.

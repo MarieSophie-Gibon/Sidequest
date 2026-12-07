@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterShowsHp, characterSystemLabel, hpConfigOf, presetStructure } from './presets';
+import { characterShowsHp, characterSystemLabel, hpConfigOf, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
 import {
   applyStructure, backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
   rollTotal, saveTrack, setPowers, setSaveTrack, setValue, spendReserve, statModifier,
@@ -197,5 +197,38 @@ describe('badge du système', () => {
     const data = createHomebrewData(scoreStructure(), 'Ancien nom');
     expect(applyStructure(data, scoreStructure(), 'Nouveau nom')?.systemName).toBe('Nouveau nom');
     expect(normalizeHomebrewData(JSON.parse(JSON.stringify(data)))?.systemName).toBe('Ancien nom');
+  });
+});
+
+describe('fiche ouverte : mise à jour depuis son modèle', () => {
+  const model = () => {
+    const s = scoreStructure();
+    return { name: 'Mon JDR', structure: { ...s, saves: [{ ...s.saves[0], display: 'boxes' as const, defaultMax: 3 }] } };
+  };
+
+  it('fiche restée sur un ancien réglage (compteur) : reprend les cases du modèle, valeurs gardées', () => {
+    const m = model();
+    const old = { ...m.structure, saves: [{ ...m.structure.saves[0], display: 'counter' as const }] };
+    let sheet = createHomebrewData(sheetStructure(old), 'Mon JDR');
+    sheet = setValue(sheet, 'stats', 'for', 4);
+    const updated = sheetUpdateFor(sheet, m)!;
+    expect(updated.structure.saves[0].display).toBe('boxes');
+    expect(updated.values.stats.for).toBe(4);
+  });
+
+  it('fiche à jour : rien à écrire, même si la base a réordonné les clés', () => {
+    const m = model();
+    const sheet = createHomebrewData(sheetStructure(m.structure), 'Mon JDR');
+    expect(sheetUpdateFor(sheet, m)).toBeNull();
+    const reorder = (v: unknown): unknown => (v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reorder(x)]))
+      : Array.isArray(v) ? v.map(reorder) : v);
+    expect(sheetUpdateFor(reorder(sheet), m)).toBeNull();
+  });
+
+  it('modèle renommé : la fiche prend le nouveau nom', () => {
+    const m = model();
+    const sheet = createHomebrewData(sheetStructure(m.structure), 'Ancien');
+    expect(sheetUpdateFor(sheet, m)?.systemName).toBe('Mon JDR');
   });
 });

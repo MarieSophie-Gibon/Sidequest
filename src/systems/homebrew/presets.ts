@@ -1,5 +1,6 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
 import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
+import { applyStructure, normalizeHomebrewData, type HomebrewData } from './sheet';
 import type { HbCategoryKey, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
@@ -365,4 +366,24 @@ export function setBaseBonus(structure: HomebrewStructure, id: string | null): H
     };
   }
   return { ...next, attacks: { ...next.attacks, baseBonusId: id } };
+}
+
+/**
+ * Fiche à mettre à jour d'après son modèle : renvoie la fiche avec la structure du modèle (valeurs du joueur
+ * gardées), ou null si elle est déjà à jour (ou illisible). Le modèle est la référence pour les fiches de son
+ * propriétaire, y compris celles créées ou modifiées avant que la mise à jour automatique existe.
+ */
+export function sheetUpdateFor(systemData: unknown, model: { name: string; structure: HomebrewStructure }): HomebrewData | null {
+  const current = normalizeHomebrewData(systemData);
+  if (!current) return null;
+  const structure = sheetStructure(model.structure);
+  const upToDate = stableJson(current.structure) === stableJson(structure) && current.systemName === model.name;
+  return upToDate ? null : applyStructure(systemData, structure, model.name);
+}
+
+/** JSON aux clés triées : la base (jsonb) ne garde pas l'ordre des clés, il ne doit pas compter. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+    : v));
 }
