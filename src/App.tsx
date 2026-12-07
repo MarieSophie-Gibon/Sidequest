@@ -888,7 +888,7 @@ export default function App() {
             <EditHpModal activeChar={data.activeChar} syncCharacterField={data.syncCharacterField} applyDamage={data.applyDamage} applyHealing={data.applyHealing} onClose={() => setModalType(null)} />
           )}
           {modalType === 'edit_conditions' && (
-            <EditConditionsModal activeConditions={data.activeConditions} setActiveConditions={data.setActiveConditions} onClose={() => setModalType(null)} />
+            <EditConditionsModal activeConditions={data.activeConditions} setActiveConditions={data.setActiveConditions} homebrew={data.activeChar?.system === 'homebrew'} onClose={() => setModalType(null)} />
           )}
           {modalType === 'add_feature' && (
             <AddFeatureModal perDayOnly={!!pf1Data} typeOptions={hbData ? featureTypesOf(hbData.structure) : undefined} newFeature={data.newFeature} setNewFeature={data.setNewFeature} resources={data.resources} onSubmit={(e) => { data.handleSaveFeature(e); setModalType(null); }} onDelete={data.handleDeleteFeature} onClose={() => setModalType(null)} />

@@ -1,36 +1,30 @@
+import { useState } from 'react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Plus } from 'lucide-react';
 import { ModalActions, ModalHeader } from './ModalControls';
-
-export const DND_CONDITIONS = [
-  { key: 'avantage', label: 'Avantage', icon: '🎯' },
-  { key: 'desavantage', label: 'Désavantage', icon: '⬇️' },
-  { key: 'inspi_bardique', label: 'Inspiration Bardique', icon: '🎶' },
-  { key: 'aveugle', label: 'Aveuglé', icon: '🙈' },
-  { key: 'charme', label: 'Charmé', icon: '💕' },
-  { key: 'assourdi', label: 'Assourdi', icon: '🔇' },
-  { key: 'effraye', label: 'Effrayé', icon: '😨' },
-  { key: 'empoigne', label: 'Empoigné', icon: '🤜' },
-  { key: 'incapable', label: 'Incapable', icon: '🚫' },
-  { key: 'invisible', label: 'Invisible', icon: '👻' },
-  { key: 'paralyse', label: 'Paralysé', icon: '⚡' },
-  { key: 'petrifie', label: 'Pétrifié', icon: '🪨' },
-  { key: 'empoisonne', label: 'Empoisonné', icon: '🤢' },
-  { key: 'a_terre', label: 'À terre', icon: '🛌' },
-  { key: 'entrave', label: 'Entravé', icon: '⛓️' },
-  { key: 'etourdi', label: 'Étourdi', icon: '💫' },
-  { key: 'inconscient', label: 'Inconscient', icon: '💀' },
-  { key: 'epuise', label: 'Épuisé', icon: '😩' },
-];
+import { conditionInfo, CUSTOM_CONDITION_MAX, customConditionKey, DND_CONDITIONS, HOMEBREW_CONDITIONS, isCustomCondition } from '../../utils/conditions';
 
 interface Props {
   activeConditions: string[];
   setActiveConditions: (conditions: string[]) => void;
   onClose: () => void;
+  /** Système homebrew : Avantage / Désavantage, plus des états libres saisis par le joueur. */
+  homebrew?: boolean;
 }
 
-export function EditConditionsModal({ activeConditions, setActiveConditions, onClose }: Props) {
+export function EditConditionsModal({ activeConditions, setActiveConditions, onClose, homebrew = false }: Props) {
   const t = useThemeClasses();
+  const [other, setOther] = useState('');
+  const presets = homebrew ? HOMEBREW_CONDITIONS : DND_CONDITIONS;
+  // États libres actifs, plus les états prédéfinis d'un autre système restés actifs (ex. fiche passée en homebrew).
+  const extras = activeConditions.filter(key => !presets.some(p => p.key === key)).map(conditionInfo).filter(c => c !== null);
+
+  const addOther = () => {
+    const key = customConditionKey(other);
+    if (!key) return;
+    if (!activeConditions.includes(key)) setActiveConditions([...activeConditions, key]);
+    setOther('');
+  };
 
   const toggleCondition = (key: string) => {
     if (activeConditions.includes(key)) {
@@ -48,7 +42,7 @@ export function EditConditionsModal({ activeConditions, setActiveConditions, onC
         </div>
 
         <div className="overflow-y-auto flex-1 space-y-1.5 pr-1">
-          {DND_CONDITIONS.map(cond => {
+          {[...presets, ...extras].map(cond => {
             const isActive = activeConditions.includes(cond.key);
             return (
               <button
@@ -63,10 +57,30 @@ export function EditConditionsModal({ activeConditions, setActiveConditions, onC
               >
                 <span className="text-base">{cond.icon}</span>
                 <span className={`text-xs font-bold ${isActive ? 'text-rose-400' : t.textPrimary}`}>{cond.label}</span>
-                {isActive && <span className="ml-auto text-[9px] font-bold text-rose-400 uppercase">Actif</span>}
+                {isActive && <span className="ml-auto text-[9px] font-bold text-rose-400 uppercase">{isCustomCondition(cond.key) ? 'Retirer' : 'Actif'}</span>}
               </button>
             );
           })}
+          {homebrew && (
+            <form className="flex items-center gap-1.5 pt-1" onSubmit={e => { e.preventDefault(); addOther(); }}>
+              <input
+                value={other}
+                maxLength={CUSTOM_CONDITION_MAX}
+                placeholder="Autre : Brûlé, Saignement…"
+                aria-label="Autre état"
+                onChange={e => setOther(e.target.value)}
+                className={`flex-1 min-w-0 ${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl px-3 py-2 text-xs focus:outline-none`}
+              />
+              <button
+                type="submit"
+                disabled={!other.trim()}
+                aria-label="Ajouter l’état"
+                className={`shrink-0 p-2 rounded-xl border ${t.accentBg} ${t.accentBorder} ${t.accent} active:scale-90 disabled:opacity-40`}
+              >
+                <Plus size={14} />
+              </button>
+            </form>
+          )}
         </div>
 
         <div className="shrink-0">

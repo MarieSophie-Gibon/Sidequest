@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { Character, CoreAttribute } from '../types/rpg.types';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
-import { DND_CONDITIONS } from './modals/EditConditionsModal';
+import { conditionInfo } from '../utils/conditions';
 import { Heart, Sparkles, Star, AlertTriangle, HeartPlus, Shield } from 'lucide-react';
 
 interface DnDCombatHUDProps {
@@ -152,7 +152,7 @@ export function DnDCombatHUD({
               {activeConditions.length > 0 ? (
                 <span className="flex items-center gap-0.5 truncate">
                   {activeConditions.slice(0, 2).map(key => {
-                    const cond = DND_CONDITIONS.find(c => c.key === key);
+                    const cond = conditionInfo(key);
                     return <span key={key} className="text-[10px]">{cond?.icon} {cond?.label}</span>;
                   })}
                   {activeConditions.length > 2 && <span>+{activeConditions.length - 2}</span>}

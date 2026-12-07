@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Character } from '../../types/rpg.types';
 import { useThemeClasses, useAppSettings, intStatColor } from '../../contexts/AppSettingsContext';
-import { DND_CONDITIONS } from '../modals/EditConditionsModal';
+import { conditionInfo } from '../../utils/conditions';
 import { Heart, AlertTriangle, BookOpen, Shield } from 'lucide-react';
 import type { Pf1Sheet } from '../../systems/pf1e/types';
 import { signed, STAT_KEYS } from '../../systems/pf1e/rules';
@@ -95,7 +95,7 @@ export function Pf1CombatHUD({
               {activeConditions.length > 0 ? (
                 <span className="flex items-center gap-0.5 truncate">
                   {activeConditions.slice(0, 2).map(key => {
-                    const cond = DND_CONDITIONS.find(c => c.key === key);
+                    const cond = conditionInfo(key);
                     return <span key={key} className="text-[10px]">{cond?.icon} {cond?.label}</span>;
                   })}
                   {activeConditions.length > 2 && <span>+{activeConditions.length - 2}</span>}

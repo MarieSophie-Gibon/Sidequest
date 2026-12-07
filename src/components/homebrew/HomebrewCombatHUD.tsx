@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { AlertTriangle, Heart, Sparkles } from 'lucide-react';
 import type { Character } from '../../types/rpg.types';
 import { useThemeClasses, useAppSettings, intStatColor } from '../../contexts/AppSettingsContext';
-import { DND_CONDITIONS } from '../modals/EditConditionsModal';
+import { conditionInfo } from '../../utils/conditions';
 import { setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
 import { hpConfigOf } from '../../systems/homebrew/presets';
 import { GaugeTrack } from './ui';
@@ -102,7 +102,7 @@ export function HomebrewCombatHUD({
               {activeConditions.length > 0 ? (
                 <span className="flex items-center gap-0.5 truncate">
                   {activeConditions.slice(0, 1).map(key => {
-                    const cond = DND_CONDITIONS.find(c => c.key === key);
+                    const cond = conditionInfo(key);
                     return <span key={key}>{cond?.icon} {cond?.label}</span>;
                   })}
                   {activeConditions.length > 1 && <span>+{activeConditions.length - 1}</span>}
