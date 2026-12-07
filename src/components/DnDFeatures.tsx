@@ -107,16 +107,19 @@ export function DnDFeatures({
         </div>
         {/* Homebrew : définition du MJ (description, calcul, ressource), commune aux capacités du groupe. */}
         {hasInfo && (
-          <div className={`mb-3 space-y-1 text-[11px] ${t.textSecondary}`}>
-            {group.description?.trim() && <p className="leading-snug whitespace-pre-line">{group.description}</p>}
-            {group.roll && (
+          <div className={`mb-2 space-y-0.5 text-[10px] ${t.textMuted} opacity-80`}>
+            {group.description?.trim() && <p className="leading-snug whitespace-pre-line italic">{group.description}</p>}
+            {(group.roll || group.resourceName) && (
               <p className="flex flex-wrap items-center gap-x-1.5">
-                <span className={t.textMuted}>{group.roll.formula}</span>
-                <span className="font-mono font-bold text-emerald-500">= {group.roll.result}</span>
+                {group.roll && (
+                  <span title={group.roll.formula}>
+                    <span className="font-mono">{group.roll.result}</span>
+                    {group.roll.formula !== group.roll.result && <span className="opacity-60"> ({group.roll.formula})</span>}
+                  </span>
+                )}
+                {group.roll && group.resourceName && <span aria-hidden>·</span>}
+                {group.resourceName && <span className="inline-flex items-center gap-0.5"><Zap size={9} />{group.resourceName}</span>}
               </p>
-            )}
-            {group.resourceName && (
-              <p className={`flex items-center gap-1 ${t.textMuted}`}><Zap size={10} /> {group.resourceName}</p>
             )}
           </div>
         )}
