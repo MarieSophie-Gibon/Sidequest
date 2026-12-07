@@ -622,7 +622,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       { ...v, current: rest.auto ? v.max : Math.min(v.max, v.current + gain(rest.gauges?.[gid])) },
     ]));
     const prepared = rest.auto ? hb.values.prepared?.map(p => ({ ...p, cast: false })) : hb.values.prepared;
-    // Repos automatique : récupération complète des pouvoirs (valeur actuelle au max, réserve pleine).
+    // Repos automatique : récupération complète des capacités notées (valeur actuelle au max, réserve pleine).
     let rested = rest.auto && hb.values.powers ? recoverPowers(hb) : hb;
     // Repos automatique : sauvegardes suivies (compteur / cases) remises au maximum.
     if (rest.auto) {

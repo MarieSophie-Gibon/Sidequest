@@ -28,14 +28,14 @@ export interface HomebrewValues {
   statMods: Record<string, number>;
   /** Sorts préparés (gestion « sorts préparés ») : un même sort peut être préparé plusieurs fois. */
   prepared?: HbPreparedSpell[];
-  /** Pouvoirs du personnage (bloc Pouvoirs). */
+  /** Capacités notées du personnage (bloc « powers »). */
   powers?: HbPower[];
 }
 
 export interface HbPreparedSpell { id: string; spellId: string; cast: boolean }
 
 /**
- * Pouvoir du joueur : valeur maximale (Puissance), valeur actuelle (baisse à chaque relance),
+ * Capacité notée du joueur : valeur maximale, valeur actuelle (baisse à chaque relance),
  * dés restants dans la réserve, utilisations maîtrisées.
  */
 export interface HbPower {
@@ -216,20 +216,20 @@ export function signed(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }
 
-// ── Pouvoirs ────────────────────────────────────────────────────────────────
+// ── Capacités notées (bloc « powers ») ────────────────────────────────────────────────────────────────
 
-/** Réglages par défaut du bloc Pouvoirs (tout est renommable par le MJ). */
+/** Réglages par défaut du bloc de capacités notées : neutres, tout est renommable par le MJ. */
 export const DEFAULT_POWERS_CONFIG: HbPowersConfig = {
-  title: 'Pouvoirs',
+  title: 'Capacités spéciales',
   kinds: [],
-  ratingLabel: 'Puissance',
+  ratingLabel: 'Niveau',
   ratingMin: 1,
   ratingMax: 10,
   reserveDie: 'd6',
   relaunchLabel: '',
   backlashLabel: '',
-  masteryLabel: 'Utilisations maîtrisées',
-  masteryBonus: '+1d8',
+  masteryLabel: '',
+  masteryBonus: '',
 };
 
 export function powersConfigOf(structure: HomebrewStructure): HbPowersConfig {
@@ -244,7 +244,7 @@ function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.trunc(n)));
 }
 
-/** Remplace la liste des pouvoirs (valeurs et réserve ramenées dans leurs bornes). */
+/** Remplace la liste des capacités notées (valeurs et réserve ramenées dans leurs bornes). */
 export function setPowers(data: HomebrewData, powers: HbPower[]): HomebrewData {
   const cfg = powersConfigOf(data.structure);
   const fixed = powers.map(p => {
@@ -256,7 +256,7 @@ export function setPowers(data: HomebrewData, powers: HbPower[]): HomebrewData {
   return { ...data, values: { ...data.values, powers: fixed } };
 }
 
-/** Nouveau pouvoir : valeur minimale, réserve pleine. */
+/** Nouvelle capacité notée : valeur minimale, réserve pleine. */
 export function newPower(data: HomebrewData, id: string): HbPower {
   const cfg = powersConfigOf(data.structure);
   const r = cfg.ratingMin;
@@ -280,12 +280,12 @@ export function relaunchPower(data: HomebrewData, powerId: string): HomebrewData
   });
 }
 
-/** Dés gagnés par le MJ pour ce pouvoir : écart entre valeur maximale et actuelle. */
+/** Dés gagnés par le MJ pour cette capacité : écart entre valeur maximale et actuelle. */
 export function backlashDice(power: HbPower): number {
   return Math.max(0, power.rating - power.current);
 }
 
-/** Récupération complète d'un pouvoir (ou de tous) : valeur actuelle au maximum, réserve pleine. */
+/** Récupération complète d'une capacité (ou de toutes) : valeur actuelle au maximum, réserve pleine. */
 export function recoverPowers(data: HomebrewData, powerId?: string): HomebrewData {
   return setPowers(data, powersOf(data).map(p => (!powerId || p.id === powerId ? { ...p, current: p.rating, reserve: p.rating } : p)));
 }

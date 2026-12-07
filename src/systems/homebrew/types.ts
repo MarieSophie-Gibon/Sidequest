@@ -58,15 +58,15 @@ export type HbItemField = 'bonus' | 'dm';
 export interface HbItemCategory { id: string; name: string; fields: HbItemField[] }
 
 /**
- * Bloc « Pouvoirs » : capacités notées (ex. Puissance) avec une réserve de dés qui se vide à l'usage
+ * Bloc de capacités notées (section « powers ») : capacités qui ont une valeur avec une réserve de dés qui se vide à l'usage
  * et des utilisations maîtrisées. Les libellés sont choisis par le MJ.
  */
 export interface HbPowersConfig {
-  /** Titre du bloc (« Pouvoirs et Gadgets »). */
+  /** Titre du bloc sur la fiche (ex. « Capacités spéciales »). */
   title: string;
-  /** Types proposés au joueur (« Pouvoir », « Gadget ») ; vide = pas de type. */
+  /** Types proposés au joueur (ex. « Inné », « Appris ») ; vide = pas de type. */
   kinds: string[];
-  /** Nom de la valeur (« Puissance »). */
+  /** Nom de la valeur (ex. « Niveau »). */
   ratingLabel: string;
   ratingMin: number;
   ratingMax: number;
@@ -136,7 +136,7 @@ export interface HbSections {
   familiars: boolean;
   biography: boolean;
   notes: boolean;
-  /** Bloc Pouvoirs sur l'accueil de la fiche ; absent = non. */
+  /** Bloc de capacités notées sur l'accueil de la fiche ; absent = non. */
   powers?: boolean;
 }
 
@@ -184,7 +184,7 @@ export interface HomebrewStructure {
   itemCategories?: HbItemCategory[];
   /** Familiers : champ « Capacités / attaque » en plus de nom, description, image et PV. */
   familiarAbilities?: boolean;
-  /** Réglages du bloc Pouvoirs (si la section est cochée) ; absent = réglages par défaut. */
+  /** Réglages du bloc de capacités notées (si la section est cochée) ; absent = réglages par défaut. */
   powers?: HbPowersConfig;
   /** Points de vie (affichage, nom) ; absent = PV affichés en barre. */
   hp?: HbHpConfig;

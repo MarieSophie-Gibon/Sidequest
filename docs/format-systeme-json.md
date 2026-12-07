@@ -70,10 +70,10 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `sections` | oui | objet | Onglets et blocs : `features`, `resources`, `rests`, `spells`, `inventory`, `familiars`, `biography`, `notes`, `powers` (booléens). |
 | `featureTypes` | non | liste | Groupes de l'onglet Capacités : `{ "id", "name" }`. |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
-| `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges et pouvoirs au maximum. |
+| `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges, sauvegardes suivies et capacités notées au maximum. |
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |
-| `powers` | non | objet | Réglages du bloc Pouvoirs, voir [Pouvoirs](#pouvoirs). |
+| `powers` | non | objet | Réglages du bloc de capacités notées, voir [Capacités notées](#capacités-notées). |
 
 ### Identité
 
@@ -93,22 +93,23 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 - `race` / `class` : libellé du champ correspondant (`""` si absent de `fields`).
 - `extra` : les champs de `fields` sans `column` (gardé pour les anciennes fiches).
 
-### Pouvoirs
+### Capacités notées
 
-Si `sections.powers` vaut `true`, l'accueil de la fiche affiche un bloc où le joueur ajoute ses pouvoirs.
-Chaque pouvoir a une valeur maximale, une valeur actuelle, une réserve de dés et des utilisations maîtrisées.
+Si `sections.powers` vaut `true`, l'accueil de la fiche affiche un bloc où le joueur ajoute ses capacités notées
+(pouvoirs, techniques, implants… selon ton jeu : tous les libellés sont à toi).
+Chacune a une valeur maximale, une valeur actuelle et, en option, une réserve de dés et des maîtrises.
 
 ```json
 "powers": {
-  "title": "Pouvoirs",
-  "kinds": ["Pouvoir", "Gadget"],
-  "ratingLabel": "Puissance",
+  "title": "Techniques",
+  "kinds": ["Innée", "Apprise"],
+  "ratingLabel": "Niveau",
   "ratingMin": 1,
-  "ratingMax": 10,
+  "ratingMax": 5,
   "reserveDie": "d6",
-  "relaunchLabel": "Relance",
-  "backlashLabel": "Contrecoup",
-  "masteryLabel": "Utilisations maîtrisées",
+  "relaunchLabel": "Second souffle",
+  "backlashLabel": "Fatigue",
+  "masteryLabel": "Spécialités",
   "masteryBonus": "+1d8"
 }
 ```
@@ -121,7 +122,7 @@ Chaque pouvoir a une valeur maximale, une valeur actuelle, une réserve de dés 
 | `reserveDie` | La réserve contient autant de dés de ce type que la valeur actuelle ; `""` = pas de réserve. |
 | `relaunchLabel` | Quand la réserve est vide : valeur actuelle −1 et réserve reconstituée ; `""` = pas de relance. |
 | `backlashLabel` | Affiche les dés gagnés par le MJ (valeur max − valeur actuelle) ; `""` = masqué. |
-| `masteryLabel`, `masteryBonus` | Nom et bonus des utilisations maîtrisées ; `masteryLabel: ""` = aucune. |
+| `masteryLabel`, `masteryBonus` | Nom et bonus des maîtrises ; `masteryLabel: ""` = aucune. |
 
 ## Exemple minimal
 

@@ -50,7 +50,7 @@ const SECTION_LABELS: Record<keyof HbSections, string> = {
   familiars: 'Familiers',
   biography: 'Biographie',
   notes: 'Notes',
-  powers: 'Pouvoirs (accueil)',
+  powers: 'Capacités notées (accueil)',
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
@@ -501,22 +501,22 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             </label>
           );
           return (
-            <Pf1Collapsible title={`Pouvoirs : ${pc.title || 'réglages'}`}>
+            <Pf1Collapsible title="Capacités notées : réglages">
               <div className="space-y-2">
                 <p className={hint}>
-                  Le joueur ajoute ses pouvoirs sur l’accueil de sa fiche. Chacun a une valeur (max et actuelle),
-                  une réserve d’autant de dés que la valeur actuelle, et des utilisations maîtrisées.
+                  Capacités qui ont une valeur (niveau, puissance…), affichées dans un bloc sur l’accueil de la fiche, où le joueur ajoute les siennes. Chacune a une valeur (max et actuelle),
+                  et en option une réserve d’autant de dés que la valeur actuelle et des maîtrises. Renomme tout selon ton jeu.
                   Un repos « recharge automatique » remet tout au maximum.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  {text('Titre du bloc', pc.title, v => setPc({ title: v }), 'Pouvoirs')}
-                  {text('Nom de la valeur', pc.ratingLabel, v => setPc({ ratingLabel: v }), 'Puissance')}
+                  {text('Titre du bloc sur la fiche', pc.title, v => setPc({ title: v }), 'Capacités spéciales')}
+                  {text('Nom de la valeur', pc.ratingLabel, v => setPc({ ratingLabel: v }), 'Niveau, Rang…')}
                 </div>
                 <label className={`block text-[10px] ${t.textMuted}`}>
                   Types, séparés par des virgules (vide = aucun)
                   <input
                     value={pc.kinds.join(', ')}
-                    placeholder="Pouvoir, Gadget"
+                    placeholder="Ex. Inné, Appris"
                     onChange={e => setPc({ kinds: e.target.value.split(',').map(k => k.trim()) })}
                     className={`${input} mt-0.5`}
                   />
@@ -533,10 +533,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {text('Dé de réserve (vide = pas de réserve)', pc.reserveDie, v => setPc({ reserveDie: v }), 'd6')}
-                  {text('Relance (vide = aucune)', pc.relaunchLabel, v => setPc({ relaunchLabel: v }), 'Relance')}
-                  {text('Dés gagnés par le MJ (vide = masqué)', pc.backlashLabel, v => setPc({ backlashLabel: v }), 'Contrecoup')}
-                  {text('Utilisations maîtrisées (vide = aucune)', pc.masteryLabel, v => setPc({ masteryLabel: v }), 'Utilisations maîtrisées')}
-                  {text('Bonus d’une utilisation maîtrisée', pc.masteryBonus, v => setPc({ masteryBonus: v }), '+1d8')}
+                  {text('Relance quand la réserve est vide (vide = aucune)', pc.relaunchLabel, v => setPc({ relaunchLabel: v }), 'Relance')}
+                  {text('Dés gagnés par le MJ (vide = masqué)', pc.backlashLabel, v => setPc({ backlashLabel: v }), 'Ex. Fatigue')}
+                  {text('Maîtrises (vide = aucune)', pc.masteryLabel, v => setPc({ masteryLabel: v }), 'Maîtrises')}
+                  {text('Bonus d’une maîtrise', pc.masteryBonus, v => setPc({ masteryBonus: v }), 'Ex. +1d8')}
                 </div>
                 {pc.relaunchLabel && (
                   <p className={hint}>{pc.relaunchLabel} : quand la réserve est vide, la valeur actuelle baisse de 1 et la réserve est reconstituée.{pc.backlashLabel && ` Les dés de ${pc.backlashLabel} affichés = valeur max − valeur actuelle.`}</p>

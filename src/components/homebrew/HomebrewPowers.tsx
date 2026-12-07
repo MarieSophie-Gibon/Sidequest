@@ -13,12 +13,12 @@ interface Props {
   onChange: (next: HomebrewData) => void;
 }
 
-/** Bloc Pouvoirs de l'accueil : valeur, réserve de dés, relance et utilisations maîtrisées. */
+/** Bloc de capacités notées de l'accueil : valeur, réserve de dés, relance et utilisations maîtrisées. */
 export function HomebrewPowers({ data, onChange }: Props) {
   const t = useThemeClasses();
   const cfg = powersConfigOf(data.structure);
   const powers = powersOf(data);
-  // Pouvoir en cours d'édition (brouillon local : les textes ne sont enregistrés qu'au clic).
+  // Capacité en cours d'édition (brouillon local : les textes ne sont enregistrés qu'au clic).
   const [draft, setDraft] = useState<HbPower | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
@@ -82,7 +82,7 @@ export function HomebrewPowers({ data, onChange }: Props) {
 
   return (
     <section className={card}>
-      <h4 className={heading}><Zap size={12} /> {cfg.title || 'Pouvoirs'}</h4>
+      <h4 className={heading}><Zap size={12} /> {cfg.title || 'Capacités spéciales'}</h4>
       <div className="space-y-2">
         {powers.length === 0 && !draft && <p className={`text-[11px] ${t.textMuted} italic`}>Aucun pour l’instant.</p>}
         {powers.map(p => {
@@ -160,7 +160,7 @@ export function HomebrewPowers({ data, onChange }: Props) {
         {draft && !powers.some(p => p.id === draft.id) && editor(draft)}
         {!draft && (
           <button type="button" onClick={() => setDraft(newPower(data, newId()))} className={`w-full py-1.5 rounded-xl border border-dashed ${t.cardBorder} text-[11px] font-semibold ${t.textSecondary}`}>
-            + Ajouter {kinds.length ? kinds.join(' / ').toLowerCase() : 'un pouvoir'}
+            + Ajouter {kinds.length ? kinds.join(' / ').toLowerCase() : 'une capacité'}
           </button>
         )}
       </div>

@@ -328,7 +328,7 @@ de dés) sans l'inscrire dans le code ni le rendre visible à tous.
    - règle de modificateur **« score »** : la valeur s'ajoute telle quelle (départ à 0) ;
    - **compétences notées** (`skillRanks`) : un rang par compétence, ajouté au jet ;
    - **sauvegarde reliée à une compétence** (`skillId`) : caractéristique + rang de la compétence ;
-   - **bloc Pouvoirs** (section `powers`) : valeur max / actuelle, réserve de dés, relance (valeur −1, réserve
+   - **bloc de capacités notées** (section `powers`, libellés au choix du MJ) : valeur max / actuelle, réserve de dés, relance (valeur −1, réserve
      reconstituée), dés gagnés par le MJ (max − actuelle), utilisations maîtrisées. Un repos automatique
      remet tout au maximum.
 2. **Fichier JSON** : export depuis l'éditeur, import depuis « Forger un nouveau héros ».
