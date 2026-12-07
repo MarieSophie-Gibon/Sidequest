@@ -10,7 +10,7 @@ import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureTerm, HbFeatu
 import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
-import { HbSelect } from './ui';
+import { HbSelect, MiniNum } from './ui';
 
 interface Props {
   system: GameSystemRecord;
@@ -560,70 +560,91 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                   ...s.combat.map(c => ({ id: c.id, name: c.name || 'Valeur de combat' })),
                 ];
                 const setTerms = (next: HbFeatureTerm[]) => update({ terms: next.length > 0 ? next : undefined });
+                const sourceName = (ref: string) => sources.find(src => src.id === ref)?.name ?? '?';
+                // Aperçu lisible du jet : « 2 × Puissance + 1d8 ».
+                const preview = [
+                  ...terms.map(term => (term.factor === 1 ? sourceName(term.ref) : `${term.factor} × ${sourceName(term.ref)}`)),
+                  ...(item.bonus?.trim() ? [item.bonus.trim().replace(/^\+\s*/, '')] : []),
+                ].join(' + ');
+                const showResources = resourcesEnabled(s) && (s.resources ?? []).length > 0;
                 return (
-                  <div className="w-full space-y-2">
-                    <textarea
-                      value={item.description ?? ''}
-                      placeholder="Description (facultative)"
-                      rows={2}
-                      onChange={e => update({ description: e.target.value || undefined })}
-                      className={`${input} resize-y`}
-                    />
-                    <div className="space-y-1">
-                      <span className={hint}>Calcul</span>
-                      {terms.map((term, i) => (
-                        <div key={i} className="flex items-center gap-1.5">
+                  <div className="w-full space-y-3 pt-1">
+                    <div>
+                      <span className={label}>Description</span>
+                      <textarea
+                        value={item.description ?? ''}
+                        placeholder="Facultative : ce que fait la capacité, affiché en tête du groupe."
+                        rows={2}
+                        onChange={e => update({ description: e.target.value || undefined })}
+                        className={`${input} resize-y`}
+                      />
+                    </div>
+
+                    <div>
+                      <span className={label}>Jet de la capacité</span>
+                      <div className={`rounded-lg border ${t.cardBorder} p-2 space-y-1.5`}>
+                        {terms.map((term, i) => (
+                          <div key={i} className="flex items-center gap-1.5">
+                            <span className={`w-3 text-center text-xs ${t.textMuted}`}>{i > 0 ? '+' : ''}</span>
+                            <MiniNum
+                              value={term.factor}
+                              label="Multiplicateur"
+                              className="w-12"
+                              onChange={v => setTerms(terms.map((x, j) => (j === i ? { ...x, factor: v } : x)))}
+                            />
+                            <span className={`text-xs ${t.textMuted}`}>×</span>
+                            <HbSelect className="flex-1" value={term.ref} onChange={e => setTerms(terms.map((x, j) => (j === i ? { ...x, ref: e.target.value } : x)))} aria-label="Valeur reliée">
+                              {sources.map(src => <option key={src.id} value={src.id}>{src.name}</option>)}
+                            </HbSelect>
+                            <button type="button" onClick={() => setTerms(terms.filter((_, j) => j !== i))} className={`p-1 ${t.textMuted} hover:text-rose-300`} aria-label="Retirer cette valeur"><Trash2 size={12} /></button>
+                          </div>
+                        ))}
+                        {sources.length > 0 ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className={`w-3 text-center text-xs ${t.textMuted}`}>{terms.length > 0 ? '+' : ''}</span>
+                            <HbSelect className="flex-1" value="" onChange={e => { if (e.target.value) setTerms([...terms, { ref: e.target.value, factor: 1 }]); }} aria-label="Ajouter une valeur au jet">
+                              <option value="">{terms.length > 0 ? 'Ajouter une autre valeur…' : 'Ajouter une caractéristique ou une valeur de combat…'}</option>
+                              {s.stats.length > 0 && (
+                                <optgroup label="Caractéristiques">
+                                  {s.stats.map(st => <option key={st.id} value={st.id}>{st.name || st.short || 'Caractéristique'}</option>)}
+                                </optgroup>
+                              )}
+                              {s.combat.length > 0 && (
+                                <optgroup label="Défense et combat">
+                                  {s.combat.map(c => <option key={c.id} value={c.id}>{c.name || 'Valeur de combat'}</option>)}
+                                </optgroup>
+                              )}
+                            </HbSelect>
+                          </div>
+                        ) : (
+                          <p className={hint}>Crée d’abord des caractéristiques ou des valeurs de combat pour les utiliser ici.</p>
+                        )}
+                        <div className="flex items-center gap-1.5">
+                          <span className={`w-3 text-center text-xs ${t.textMuted}`}>+</span>
                           <input
-                            type="number"
-                            value={term.factor}
-                            aria-label="Facteur"
-                            onChange={e => setTerms(terms.map((x, j) => (j === i ? { ...x, factor: Number(e.target.value) || 0 } : x)))}
-                            className={`${smallInput} w-12 font-mono`}
+                            value={item.bonus ?? ''}
+                            placeholder="Bonus fixe ou dés (ex. 1d8)"
+                            maxLength={30}
+                            aria-label="Bonus"
+                            onChange={e => update({ bonus: e.target.value || undefined })}
+                            className={`${smallInput} flex-1 font-mono`}
                           />
-                          <span className={hint}>×</span>
-                          <HbSelect value={term.ref} onChange={e => setTerms(terms.map((x, j) => (j === i ? { ...x, ref: e.target.value } : x)))} aria-label="Valeur reliée">
-                            {sources.map(src => <option key={src.id} value={src.id}>{src.name}</option>)}
-                          </HbSelect>
-                          <button type="button" onClick={() => setTerms(terms.filter((_, j) => j !== i))} className={`p-1 ${t.textMuted} hover:text-rose-300`} aria-label="Retirer"><Trash2 size={12} /></button>
                         </div>
-                      ))}
-                      {sources.length > 0 ? (
-                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                          Relier
-                          {/* Choisir une valeur l'ajoute au calcul (facteur 1, modifiable ensuite). */}
-                          <HbSelect value="" onChange={e => { if (e.target.value) setTerms([...terms, { ref: e.target.value, factor: 1 }]); }} aria-label="Relier une valeur au calcul">
-                            <option value="">Choisir…</option>
-                            {s.stats.length > 0 && (
-                              <optgroup label="Caractéristiques">
-                                {s.stats.map(st => <option key={st.id} value={st.id}>{st.name || st.short || 'Caractéristique'}</option>)}
-                              </optgroup>
-                            )}
-                            {s.combat.length > 0 && (
-                              <optgroup label="Défense et combat">
-                                {s.combat.map(c => <option key={c.id} value={c.id}>{c.name || 'Valeur de combat'}</option>)}
-                              </optgroup>
-                            )}
-                          </HbSelect>
-                        </label>
-                      ) : (
-                        <p className={hint}>Ajoute des caractéristiques ou des valeurs de combat pour les relier.</p>
-                      )}
+                        <p className={`${hint} pt-1 border-t ${t.cardBorder}`}>
+                          {preview ? <>Sur la fiche : <span className="font-mono font-semibold text-emerald-300">{preview}</span>, calculé avec les valeurs du personnage.</> : 'Facultatif : sans valeur ni bonus, aucun jet n’est affiché.'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                        Bonus
-                        <input value={item.bonus ?? ''} placeholder="+1d8" maxLength={30} onChange={e => update({ bonus: e.target.value || undefined })} className={`${smallInput} w-20 font-mono`} />
-                      </label>
-                      {resourcesEnabled(s) && (s.resources ?? []).length > 0 && (
-                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                          Ressource
-                          <HbSelect value={item.resourceId ?? ''} onChange={e => update({ resourceId: e.target.value || undefined })}>
-                            <option value="">Aucune</option>
-                            {(s.resources ?? []).map(r => <option key={r.id} value={r.id}>{r.name || 'Ressource'}</option>)}
-                          </HbSelect>
-                        </label>
-                      )}
-                    </div>
+
+                    {showResources && (
+                      <div>
+                        <span className={label}>Ressource dépensée</span>
+                        <HbSelect className="w-full" value={item.resourceId ?? ''} onChange={e => update({ resourceId: e.target.value || undefined })}>
+                          <option value="">Aucune</option>
+                          {(s.resources ?? []).map(r => <option key={r.id} value={r.id}>{r.name || 'Ressource'}</option>)}
+                        </HbSelect>
+                      </div>
+                    )}
                   </div>
                 );
               }}
