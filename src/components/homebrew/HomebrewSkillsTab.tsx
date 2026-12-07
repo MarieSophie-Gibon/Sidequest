@@ -1,5 +1,5 @@
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { rollTotal, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
+import { rollTotal, setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
 import { HbBreakdownText, MiniNum } from './ui';
 
 interface Props {
@@ -7,7 +7,10 @@ interface Props {
   onChange: (next: HomebrewData) => void;
 }
 
-/** Onglet Compétences d'une fiche homebrew (les caractéristiques sont dans l'en-tête). */
+/**
+ * Onglet Compétences d'une fiche homebrew, rangées par caractéristique (les valeurs des
+ * caractéristiques se modifient depuis l'en-tête).
+ */
 export function HomebrewSkillsTab({ data, onChange }: Props) {
   const t = useThemeClasses();
   const { structure, values } = data;
@@ -18,26 +21,39 @@ export function HomebrewSkillsTab({ data, onChange }: Props) {
     return <p className={`text-xs ${t.textMuted} italic text-center py-6`}>Ce système n’a pas de compétences.</p>;
   }
 
+  // Une carte par caractéristique (dans l'ordre du système), puis les compétences sans caractéristique.
+  const groups = [
+    ...structure.stats.map(st => ({ id: st.id, stat: st, skills: structure.skills.filter(sk => sk.statId === st.id) })),
+    { id: '__none__', stat: null, skills: structure.skills.filter(sk => !sk.statId || !structure.stats.some(st => st.id === sk.statId)) },
+  ].filter(g => g.skills.length > 0);
+
   return (
     <div className="space-y-2 tab-grid">
-      {structure.skills.length > 0 && (
-        <div className={`${card} tab-full`}>
-          <h4 className={title}>Compétences</h4>
-          {structure.proficiency && <p className={`text-[10px] ${t.textMuted} -mt-2 mb-2.5`}>Coche une compétence maîtrisée : le bonus de maîtrise s’ajoute.</p>}
-          <div className="space-y-1.5 tablet:space-y-0 tablet:grid tablet:grid-cols-2 tablet:gap-1.5">
-            {structure.skills.map(sk => {
+      {structure.proficiency && (
+        <p className={`tab-full text-[10px] ${t.textMuted} px-1`}>Coche une compétence maîtrisée : le bonus de maîtrise s’ajoute.</p>
+      )}
+      {groups.map(g => (
+        <div key={g.id} className={card}>
+          <h4 className={`${title} flex items-center justify-between gap-2`}>
+            <span className="truncate">{g.stat ? g.stat.name : 'Autres compétences'}</span>
+            {g.stat && (
+              <span className="shrink-0 font-mono font-bold text-emerald-500">
+                {g.stat.showMod && structure.modifierRule !== 'score' ? signed(statModifier(data, g.stat.id)) : statValue(data, g.stat.id)}
+              </span>
+            )}
+          </h4>
+          <div className="space-y-1.5">
+            {g.skills.map(sk => {
               const v = values.skills[sk.id] ?? { bonus: 0, prof: false };
               const bd = rollTotal(data, sk, 'skills');
-              const stat = structure.stats.find(s => s.id === sk.statId);
               return (
                 <div key={sk.id} className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border ${v.prof ? `${t.accentBg} ${t.accentBorder}` : `${t.inputBg} ${t.cardBorder}`}`}>
                   {structure.proficiency && (
                     <input type="checkbox" aria-label={`Maîtrise ${sk.name}`} checked={v.prof} onChange={e => onChange(setValue(data, 'skills', sk.id, { ...v, prof: e.target.checked }))} />
                   )}
                   <span className="flex-1 min-w-0">
-                    <span className={`text-xs font-bold ${v.prof ? t.accent : t.textPrimary} truncate`}>{sk.name}</span>
-                    {stat && <span className={`ml-1.5 text-[9px] font-mono ${t.textMuted}`}>{stat.short || stat.name}</span>}
-                    <span className="block"><HbBreakdownText breakdown={bd} /></span>
+                    <span className={`block text-xs font-bold ${v.prof ? t.accent : t.textPrimary} truncate`}>{sk.name}</span>
+                    <HbBreakdownText breakdown={bd} />
                   </span>
                   <MiniNum label={`Bonus ${sk.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'skills', sk.id, { ...v, bonus: b }))} className="w-12" />
                   <span className="w-8 text-right text-xs font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
@@ -46,7 +62,7 @@ export function HomebrewSkillsTab({ data, onChange }: Props) {
             })}
           </div>
         </div>
-      )}
+      ))}
     </div>
   );
 }
