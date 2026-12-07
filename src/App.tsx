@@ -503,7 +503,10 @@ export default function App() {
               onSave={async (fields) => {
                 const ok = await gameSystems.saveSystem(editingSystem.id, fields);
                 // Les fiches rattachées au modèle viennent d'être mises à jour : cartes de l'accueil à jour.
-                if (ok) await data.fetchCharactersList();
+                if (ok) {
+                  await data.fetchCharactersList();
+                  showAlert('Système enregistré', `« ${fields.name.trim()} » est à jour, ainsi que les fiches qui l’utilisent.`);
+                }
                 return ok;
               }}
               onDelete={() => gameSystems.deleteSystem(editingSystem.id)}

@@ -66,6 +66,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const [s, setS] = useState<HomebrewStructure>(() => migrateLegacyPowers(system.structure));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingHero, setSavingHero] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -151,10 +152,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   /** Création d'un héros : enregistre le modèle, puis crée la fiche avec cette structure. */
   const createHero = async () => {
     if (!onCreateHero || !name.trim()) return;
-    setSaving(true);
+    setSaving(true); setSavingHero(true);
     const ok = dirty ? await onSave({ name, description: description || null, structure: s }) : true;
     if (ok) { setDirty(false); await onCreateHero(s); }
-    setSaving(false);
+    setSaving(false); setSavingHero(false);
   };
 
   const statSelect = (value: string | null, onChange: (v: string | null) => void) => (
@@ -191,7 +192,11 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
     setSaving(true);
     const ok = await onSave({ name, description: description || null, structure: s });
     setSaving(false);
-    if (ok) setDirty(false);
+    if (ok) {
+      // Enregistré : retour à l'accueil (le message de réussite est affiché par l'appelant).
+      setDirty(false);
+      onClose();
+    }
   };
 
   const leave = () => (dirty ? setConfirmLeave(true) : onClose());
@@ -217,15 +222,16 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
           <h2 className={`text-sm font-bold ${t.textPrimary} truncate`}>{name || 'Système sans nom'}</h2>
           {dirty && <p className={hint}>Modifications non enregistrées</p>}
         </div>
-        <button
-          type="button"
-          onClick={save}
-          disabled={!dirty || saving || !name.trim()}
-          className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px] font-bold uppercase tracking-wider transition-all active:scale-95 disabled:opacity-40 bg-linear-to-b ${t.btnPrimaryFrom} ${t.btnPrimaryTo} ${t.btnPrimaryText} ${t.btnPrimaryBorder}`}
-        >
-          <Save size={13} /> {saving ? '…' : 'Enregistrer'}
-        </button>
       </div>
+
+      {saving && (
+        // Écran de chargement pendant l'enregistrement (modèle + fiches rattachées).
+        <div role="status" aria-live="polite" className={`fixed inset-0 z-60 ${t.pageBg} flex flex-col items-center justify-center gap-4`}>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full blur-3xl pointer-events-none" style={{ background: t.glow }} />
+          <img src="/sidequest.svg" alt="" className="relative w-40 h-40 object-contain animate-loaderBlink" />
+          <p className={`relative text-xs font-semibold ${t.textSecondary}`}>{savingHero ? 'Création du héros…' : 'Enregistrement du système…'}</p>
+        </div>
+      )}
 
       {onCreateHero && (
         <div className={`mb-2 rounded-xl border ${t.accentBorder} ${t.accentBg} px-3 py-2.5 space-y-2 shrink-0`}>
@@ -935,6 +941,18 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             </button>
           )}
         </div>
+      </div>
+
+      {/* Barre du bas, toujours visible : enregistrer le système. */}
+      <div className={`shrink-0 pt-2 border-t ${t.cardBorder}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <button
+          type="button"
+          onClick={save}
+          disabled={!dirty || saving || !name.trim()}
+          className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl border text-xs font-bold uppercase tracking-wider transition-all active:scale-95 disabled:opacity-40 bg-linear-to-b ${t.btnPrimaryFrom} ${t.btnPrimaryTo} ${t.btnPrimaryText} ${t.btnPrimaryBorder}`}
+        >
+          <Save size={14} /> {!name.trim() ? 'Nom du système requis' : dirty ? 'Enregistrer' : 'Aucune modification'}
+        </button>
       </div>
     </div>
   );
