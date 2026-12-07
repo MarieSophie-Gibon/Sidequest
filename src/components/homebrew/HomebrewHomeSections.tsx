@@ -170,49 +170,58 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
               const v = values.saves[sv.id] ?? { bonus: 0, prof: false };
               const bd = rollTotal(data, sv, 'saves');
               const display = sv.display ?? 'roll';
+              const open = editingSave === sv.id;
+              const toggle = () => setEditingSave(open ? null : sv.id);
+              // Détail ouvert en touchant la sauvegarde : calcul du total et bonus ajouté par le joueur.
+              const details = open && (
+                <div className={`px-3 py-1.5 space-y-1.5 text-[10px] ${t.textMuted}`}>
+                  {bd.parts.length > 0 && (
+                    <p className="flex items-center justify-between gap-2">
+                      <HbBreakdownText breakdown={bd} />
+                      <span className="text-[11px] font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
+                    </p>
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <span>Bonus</span>
+                    <MiniNum label={`Bonus ${sv.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'saves', sv.id, { ...v, bonus: b }))} />
+                  </div>
+                  {display !== 'roll' && !saveIsComputed(structure, sv) && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Maximum</span>
+                      <MiniNum label={`Maximum ${sv.name}`} min={0} max={30} value={saveTrack(data, sv).max} onChange={max => onChange(setSaveTrack(data, sv, { max }))} />
+                    </div>
+                  )}
+                </div>
+              );
               if (display !== 'roll') {
                 const track = saveTrack(data, sv);
-                const editing = editingSave === sv.id;
                 return (
-                  <div key={sv.id} className="space-y-1">
+                  <div key={sv.id}>
                     <GaugeTrack
                       label={sv.name}
                       current={track.current}
                       max={track.max}
                       display={display}
                       onSetCurrent={current => onChange(setSaveTrack(data, sv, { current }))}
-                      onLabelClick={saveIsComputed(structure, sv) ? undefined : () => setEditingSave(editing ? null : sv.id)}
+                      onLabelClick={toggle}
                     />
-                    {/* Sauvegarde reliée : détail du total, qui donne aussi le maximum. */}
-                    {bd.parts.length > 0 && (
-                      <p className="px-3 flex items-center justify-between gap-2">
-                        <HbBreakdownText breakdown={bd} />
-                        <span className="text-[11px] font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
-                      </p>
-                    )}
-                    {editing && (
-                      <div className={`flex items-center justify-between gap-2 px-3 text-[10px] ${t.textMuted}`}>
-                        <span>Maximum de {sv.name}</span>
-                        <span className="flex items-center gap-2">
-                          <MiniNum label={`Maximum ${sv.name}`} min={0} max={30} value={track.max} onChange={max => onChange(setSaveTrack(data, sv, { max }))} />
-                          <button type="button" onClick={() => setEditingSave(null)} className={`font-semibold ${t.accent}`}>OK</button>
-                        </span>
-                      </div>
-                    )}
+                    {details}
                   </div>
                 );
               }
               return (
-                <div key={sv.id} className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-1.5`}>
-                  {structure.proficiency && (
-                    <input type="checkbox" aria-label={`Maîtrise ${sv.name}`} checked={v.prof} onChange={e => onChange(setValue(data, 'saves', sv.id, { ...v, prof: e.target.checked }))} />
-                  )}
-                  <span className="flex-1 min-w-0">
-                    <span className={`block text-xs font-bold ${t.textPrimary} truncate`}>{sv.name}</span>
-                    <HbBreakdownText breakdown={bd} />
-                  </span>
-                  <MiniNum label={`Divers ${sv.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'saves', sv.id, { ...v, bonus: b }))} className="w-12" />
-                  <span className="w-8 text-right text-xs font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
+                <div key={sv.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl`}>
+                  <div className="flex items-center gap-2 px-3 py-1.5">
+                    {structure.proficiency && (
+                      <input type="checkbox" aria-label={`Maîtrise ${sv.name}`} checked={v.prof} onChange={e => onChange(setValue(data, 'saves', sv.id, { ...v, prof: e.target.checked }))} />
+                    )}
+                    <button type="button" aria-expanded={open} onClick={toggle} className="flex-1 min-w-0 flex items-center gap-2 text-left">
+                      <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{sv.name}</span>
+                      <span className="text-xs font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
+                      <ChevronDown size={12} className={`${t.textMuted} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                  {details}
                 </div>
               );
             })}

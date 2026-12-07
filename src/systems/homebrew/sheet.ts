@@ -200,7 +200,7 @@ export function rollTotal(data: HomebrewData, item: HbSkill | HbSave, kind: 'ski
     if (skill) parts.push([skill.name, skillBonus(data, skill.id)]);
   }
   if (data.structure.proficiency && value.prof) parts.push(['Maîtrise', proficiencyBonus(data)]);
-  if (value.bonus) parts.push([kind === 'skills' ? 'Bonus' : 'Divers', value.bonus]);
+  if (value.bonus) parts.push(['Bonus', value.bonus]);
   return { total: parts.reduce((s, [, n]) => s + n, 0), parts };
 }
 
