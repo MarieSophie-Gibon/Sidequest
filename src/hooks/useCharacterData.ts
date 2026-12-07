@@ -1677,11 +1677,12 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     reader.onloadend = async () => {
       if (!reader.result || !activeChar) return;
       const dataUrl = reader.result as string;
-      setActiveChar({ ...activeChar, avatar_url: dataUrl, avatar_key: '' });
+      // Nouvelle image : l'ancien cadrage ne s'applique plus.
+      setActiveChar({ ...activeChar, avatar_url: dataUrl, avatar_key: '', avatar_frame: null });
 
       const { error } = await supabase
         .from('characters')
-        .update({ avatar_url: dataUrl, avatar_key: '' })
+        .update({ avatar_url: dataUrl, avatar_key: '', avatar_frame: null })
         .eq('id', activeChar.id);
 
       if (error) {

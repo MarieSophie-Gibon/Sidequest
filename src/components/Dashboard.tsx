@@ -17,6 +17,7 @@ import { SharedCharactersSection } from './SharedCharactersSection';
 import { ContactAdminModal } from './modals/ContactAdminModal';
 import { KOFI_URL } from '../config';
 import { KofiModal } from './modals/KofiModal';
+import { avatarImageStyle } from '../utils/avatarFrame';
 
 interface Props {
   characters: Character[];
@@ -79,14 +80,14 @@ export function Dashboard({
 
               {/* Avatar : toute la hauteur, collé à gauche, fondu vers la droite dans le verre de la carte */}
               <div
-                className="relative w-28 shrink-0 self-stretch"
+                className="relative w-28 shrink-0 self-stretch overflow-hidden"
                 style={{
                   maskImage: 'linear-gradient(to right, black 45%, transparent 100%)',
                   WebkitMaskImage: 'linear-gradient(to right, black 45%, transparent 100%)',
                 }}
               >
                 {char.avatar_url ? (
-                  <img src={char.avatar_url} alt={char.name} className="absolute inset-0 w-full h-full object-cover object-top" />
+                  <img src={char.avatar_url} alt={char.name} className="absolute inset-0 w-full h-full object-cover" style={avatarImageStyle(char.avatar_frame, 0)} />
                 ) : (
                   <div className={`absolute inset-0 w-full h-full ${t.inputBg} flex items-center justify-start pl-6`}>
                     <User size={28} className={t.textMuted} />

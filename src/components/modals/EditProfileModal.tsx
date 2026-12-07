@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Camera, User } from 'lucide-react';
+import { Camera, Crop, User } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { Character } from '../../types/rpg.types';
 import { ModalActions, ModalHeader } from './ModalControls';
@@ -7,6 +7,8 @@ import { normalizeHomebrewData, setValue } from '../../systems/homebrew/sheet';
 import type { Pf1Data } from '../../systems/pf1e/types';
 import { Pf1ClassAndSizeFields } from '../pf1e/Pf1Modals';
 import { ClassesEditor } from './ClassesEditor';
+import { AvatarFrameEditor } from './AvatarFrameEditor';
+import { avatarImageStyle, isDefaultAvatarFrame } from '../../utils/avatarFrame';
 
 interface Props {
   activeChar: Character;
@@ -31,6 +33,7 @@ export function EditProfileModal({ activeChar, syncCharacterField, onClose, onAv
   const showLevel = hb ? hb.structure.identity.showLevel : true;
   const [levelInput, setLevelInput] = useState(String(activeChar.level));
   const [profInput, setProfInput] = useState(String(activeChar.proficiency_bonus ?? 2));
+  const [framing, setFraming] = useState(false);
 
   useEffect(() => {
     setLevelInput(String(activeChar.level));
@@ -49,7 +52,7 @@ export function EditProfileModal({ activeChar, syncCharacterField, onClose, onAv
           <div className="flex gap-3 items-center">
             <div className={`relative w-20 h-20 shrink-0 rounded-2xl border ${t.cardBorder} ${t.inputBg} overflow-hidden flex items-center justify-center cursor-pointer`}>
               {activeChar.avatar_url ? (
-                <img src={activeChar.avatar_url} alt="Portrait" className="w-full h-full object-cover" />
+                <img src={activeChar.avatar_url} alt="Portrait" className="w-full h-full object-cover" style={avatarImageStyle(activeChar.avatar_frame)} />
               ) : (
                 <User size={32} className={t.textMuted} />
               )}
@@ -62,12 +65,28 @@ export function EditProfileModal({ activeChar, syncCharacterField, onClose, onAv
                 <input type="text" value={activeChar.name} onChange={(e) => syncCharacterField('name', e.target.value)} className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-sm focus:outline-none`} />
               </div>
               {activeChar.avatar_url && (
-                <button type="button" onClick={onRemoveAvatar} className="text-[10px] font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300">
-                  Retirer le portrait
-                </button>
+                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                  <button type="button" onClick={() => setFraming(f => !f)} className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${t.accent} hover:opacity-80`}>
+                    <Crop size={11} /> Cadrer
+                  </button>
+                  <button type="button" onClick={() => { setFraming(false); onRemoveAvatar(); }} className="text-[10px] font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300">
+                    Retirer le portrait
+                  </button>
+                </div>
               )}
             </div>
           </div>
+          {framing && activeChar.avatar_url && (
+            <AvatarFrameEditor
+              src={activeChar.avatar_url}
+              frame={activeChar.avatar_frame}
+              onCancel={() => setFraming(false)}
+              onSave={frame => {
+                syncCharacterField('avatar_frame', isDefaultAvatarFrame(frame) ? null : frame);
+                setFraming(false);
+              }}
+            />
+          )}
           {(raceLabel || classLabel) && <div className={`grid ${raceLabel && classLabel ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
             {raceLabel && <div>
               <label className={`text-[10px] ${t.textMuted} uppercase font-semibold block mb-1`}>{raceLabel}</label>
