@@ -878,6 +878,8 @@ export default function App() {
                 {activeTab === 'settings' && (
                   <SettingsTab
                     activeCharacterName={data.activeChar?.name}
+                    // Homebrew : l'accueil se règle dans l'éditeur du système, pas ici.
+                    showDashboardToggles={!hbData}
                     // Fiche d'un autre joueur : ni thème de fiche, ni suppression, ni partage.
                     characterTheme={data.readOnly ? undefined : data.activeChar.theme ?? null}
                     onChangeCharacterTheme={data.readOnly ? undefined : (theme) => data.syncCharacterField('theme', theme)}

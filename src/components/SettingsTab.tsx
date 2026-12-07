@@ -14,6 +14,8 @@ interface Props {
   onChangeCharacterTheme?: (theme: CharacterTheme | null) => void;
   /** Encart de partage avec le MJ (absent sur une fiche en lecture seule). */
   shareSection?: ReactNode;
+  /** Bloc « Éléments du Dashboard » (masqué sur une fiche homebrew). */
+  showDashboardToggles?: boolean;
 }
 
 /** Réduit l'image (côté max 1600 px, JPEG) pour qu'elle tienne en base et en localStorage. */
@@ -44,7 +46,7 @@ const THEME_OPTIONS: { name: ThemeName; label: string; color: string }[] = [
   { name: 'azure',   label: 'Azur',     color: '#60a5fa' },
 ];
 
-export function SettingsTab({ activeCharacterName, onDeleteCharacter, characterTheme, onChangeCharacterTheme, shareSection }: Props) {
+export function SettingsTab({ activeCharacterName, onDeleteCharacter, characterTheme, onChangeCharacterTheme, shareSection, showDashboardToggles = true }: Props) {
   const settings = useAppSettings();
   const { dashboardVisibility, setDashboardVisibility } = settings;
   const t = useThemeClasses();
@@ -232,7 +234,7 @@ export function SettingsTab({ activeCharacterName, onDeleteCharacter, characterT
       </div>
 
       {/* Dashboard visibility toggles */}
-      <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
+      {showDashboardToggles && <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
         <h4 className={`text-xs font-bold ${t.textSecondary} uppercase tracking-wider mb-3`}>Éléments du Dashboard</h4>
         <div className="space-y-2">
           {toggleItems.map(item => (
@@ -250,7 +252,7 @@ export function SettingsTab({ activeCharacterName, onDeleteCharacter, characterT
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       {shareSection}
 
