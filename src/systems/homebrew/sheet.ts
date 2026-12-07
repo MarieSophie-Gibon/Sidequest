@@ -153,7 +153,7 @@ export function statValue(data: HomebrewData, statId: string): number {
   return data.values.stats[statId] ?? defaultStatValue(data.structure);
 }
 
-function statPart(data: HomebrewData, statId: string | null): [string, number] | null {
+export function statPart(data: HomebrewData, statId: string | null): [string, number] | null {
   if (!statId) return null;
   const stat = data.structure.stats.find(s => s.id === statId);
   if (!stat) return null;

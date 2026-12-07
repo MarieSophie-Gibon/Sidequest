@@ -540,31 +540,36 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
           </div>
         </Pf1Collapsible>}
 
-        {s.sections.features && <Pf1Collapsible title={`Types de capacités (${featureTypesOf(s).length})`}>
-          <div className="space-y-2">
-            <p className={hint}>Chaque type devient un groupe de l’onglet Capacités (capacités de classe, de race, dons…). Le joueur y ajoute ses capacités.</p>
-            <ListEditor
-              items={featureTypesOf(s)}
-              onChange={v => set('featureTypes', v)}
-              createItem={() => ({ id: newId(), name: '' })}
-              addLabel="Ajouter un type de capacité"
-              emptyText="Aucun type : l’onglet Capacités n’aura pas de groupe."
-            />
-          </div>
-        </Pf1Collapsible>}
-
-        {s.sections.features && <Pf1Collapsible title={`Champs des capacités (${featureFieldsOf(s).length})`}>
-          <div className="space-y-2">
+        {s.sections.features && <Pf1Collapsible title="Capacités">
+          <div className="space-y-3">
             <p className={hint}>
-              Options ajoutées à chaque capacité : une valeur (niveau de puissance, rang…) ou un texte (bonus, malus si relance…).
+              Une capacité a un nom et une description (obligatoire). Le joueur peut la relier à une caractéristique
+              et/ou à une ressource, et remplit les options ci-dessous.
+            </p>
+            <div className="space-y-2">
+              <span className={label}>Types ({featureTypesOf(s).length})</span>
+              <p className={hint}>Chaque type devient un groupe de l’onglet Capacités (capacités de classe, de race, dons…).</p>
+              <ListEditor
+                items={featureTypesOf(s)}
+                onChange={v => set('featureTypes', v)}
+                createItem={() => ({ id: newId(), name: '' })}
+                addLabel="Ajouter un type de capacité"
+                emptyText="Aucun type : l’onglet Capacités n’aura pas de groupe."
+              />
+            </div>
+            <div className="space-y-2">
+            <span className={label}>Options ({featureFieldsOf(s).length})</span>
+            <p className={hint}>
+              Ajoutées à chaque capacité : une valeur (niveau de puissance, rang…) ou un texte (bonus, malus si relance…).
               Une valeur « suivie » a un actuel et un max, avec − / + sur la fiche ; un repos « recharge automatique » la remet au max.
             </p>
             <ListEditor<HbFeatureField>
               items={featureFieldsOf(s)}
               onChange={v => set('featureFields', v)}
               createItem={(): HbFeatureField => ({ id: newId(), name: '', kind: 'value' })}
-              addLabel="Ajouter un champ"
-              emptyText="Aucun champ : une capacité a un nom, une description et un coût."
+              addLabel="Ajouter une option"
+              placeholder="Nom de l’option"
+              emptyText="Aucune option."
               renderExtra={(item, update) => {
                 const bound = (v: string) => (v === '' ? undefined : Math.trunc(Number(v)) || 0);
                 return (
@@ -574,7 +579,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                       onChange={e => update(e.target.value === 'text'
                         ? { kind: 'text', min: undefined, max: undefined, tracked: undefined }
                         : { kind: 'value' })}
-                      aria-label="Type de champ"
+                      aria-label="Type d’option"
                     >
                       <option value="value">Valeur</option>
                       <option value="text">Texte</option>
@@ -596,6 +601,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 );
               }}
             />
+            </div>
           </div>
         </Pf1Collapsible>}
 

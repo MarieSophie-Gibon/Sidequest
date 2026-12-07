@@ -79,6 +79,8 @@ export interface Feature {
   resource_cost?: number;
   /** Homebrew : valeurs des champs de capacité du système (Puissance, Bonus…), par id de champ. */
   custom?: Record<string, HbFeatureFieldValue> | null;
+  /** Homebrew : caractéristique reliée (id). */
+  stat_id?: string | null;
 }
 
 export interface Resource {

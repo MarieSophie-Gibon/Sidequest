@@ -27,7 +27,7 @@ import { HomebrewCombatValues, HomebrewHomeSections } from './components/homebre
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
 import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
-import { normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
+import { normalizeHomebrewData, signed, statPart, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
 import { characterShowsHp, sheetUpdateFor, featureTypesOf, featureFieldsOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
@@ -392,20 +392,21 @@ export default function App() {
       resource_id: feat.resource_id || '',
       resource_cost: feat.resource_cost || 0,
       custom: feat.custom ?? null,
+      stat_id: feat.stat_id ?? null,
     });
     setModalType('add_feature');
   };
 
   const openCreateFeature = (type: Feature['type']) => {
     if (type === 'classe') {
-      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type: 'classe', resource_id: '', resource_cost: 0, custom: null });
+      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type: 'classe', resource_id: '', resource_cost: 0, custom: null, stat_id: null });
     } else if (type === 'espece') {
-      data.setNewFeature({ name: '', max: 2, recharge: 'PERMANENT', description: '', category: 'passive', type: 'espece', resource_id: '', resource_cost: 0, custom: null });
+      data.setNewFeature({ name: '', max: 2, recharge: 'PERMANENT', description: '', category: 'passive', type: 'espece', resource_id: '', resource_cost: 0, custom: null, stat_id: null });
     } else if (type === 'don') {
-      data.setNewFeature({ name: '', max: 3, recharge: 'LONG_REST', description: '', category: 'passive', type: 'don', resource_id: '', resource_cost: 0, custom: null });
+      data.setNewFeature({ name: '', max: 3, recharge: 'LONG_REST', description: '', category: 'passive', type: 'don', resource_id: '', resource_cost: 0, custom: null, stat_id: null });
     } else {
       // Homebrew : type de capacité défini par le MJ.
-      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type, resource_id: '', resource_cost: 0, custom: null });
+      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type, resource_id: '', resource_cost: 0, custom: null, stat_id: null });
     }
     setModalType('add_feature');
   };
@@ -749,6 +750,7 @@ export default function App() {
                     showFeatures={hbData ? hbData.structure.sections.features : true}
                     showFamiliars={hbData ? !!hbData.structure.sections.familiars : true}
                     customFields={hbData ? featureFieldsOf(hbData.structure) : undefined}
+                    statLabel={hbData ? (statId) => { const p = statPart(hbData, statId); return p ? `${p[0]} ${signed(p[1])}` : null; } : undefined}
                     onSetFeatureCustom={data.handleSetFeatureCustom}
                     showResources={hbData ? resourcesEnabled(hbData.structure) : true}
                   />
@@ -915,7 +917,7 @@ export default function App() {
             <EditConditionsModal activeConditions={data.activeConditions} setActiveConditions={data.setActiveConditions} homebrew={data.activeChar?.system === 'homebrew'} onClose={() => setModalType(null)} />
           )}
           {modalType === 'add_feature' && (
-            <AddFeatureModal perDayOnly={!!pf1Data} typeOptions={hbData ? featureTypesOf(hbData.structure) : undefined} customFields={hbData ? featureFieldsOf(hbData.structure) : undefined} newFeature={data.newFeature} setNewFeature={data.setNewFeature} resources={data.resources} onSubmit={(e) => { data.handleSaveFeature(e); setModalType(null); }} onDelete={data.handleDeleteFeature} onClose={() => setModalType(null)} />
+            <AddFeatureModal perDayOnly={!!pf1Data} typeOptions={hbData ? featureTypesOf(hbData.structure) : undefined} customFields={hbData ? featureFieldsOf(hbData.structure) : undefined} statOptions={hbData?.structure.stats} newFeature={data.newFeature} setNewFeature={data.setNewFeature} resources={data.resources} onSubmit={(e) => { data.handleSaveFeature(e); setModalType(null); }} onDelete={data.handleDeleteFeature} onClose={() => setModalType(null)} />
           )}
           {modalType === 'add_resource' && (
             <AddResourceModal perDayOnly={!!pf1Data} hbRests={hbData ? (restsEnabled(hbData.structure) ? restsOf(hbData.structure) : []) : undefined} newResource={data.newResource} setNewResource={data.setNewResource} onSubmit={async (e) => { const ok = await data.handleSaveResource(e); if (ok) setModalType(null); }} onDelete={async (id) => { await data.handleDeleteResource(id); setModalType(null); }} onClose={() => setModalType(null)} />

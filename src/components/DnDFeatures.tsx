@@ -31,6 +31,8 @@ interface DnDFeaturesProps {
   showResources?: boolean;
   /** Contenu affiché en haut de l'onglet (homebrew : valeurs de combat placées ici par le MJ). */
   top?: ReactNode;
+  /** Homebrew : libellé de la caractéristique reliée à une capacité (ex. « FOR +2 »), null si inconnue. */
+  statLabel?: (statId: string) => string | null;
   /** Homebrew : familiers activés par le MJ. */
   showFamiliars?: boolean;
   /** Homebrew : champs propres aux capacités (valeur, texte). */
@@ -64,6 +66,7 @@ export function DnDFeatures({
   showFeatures = true,
   showResources = true,
   top,
+  statLabel,
   showFamiliars = true,
   customFields = [],
   onSetFeatureCustom,
@@ -154,7 +157,13 @@ export function DnDFeatures({
             return (
               <div key={feat.id} onClick={() => onOpenEditFeature(feat)} className={`${t.inputBg} rounded-xl p-3.5 border ${t.cardBorder} hover:${t.accentBorder} cursor-pointer transition-all`}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs font-bold ${t.textPrimary}`}>{feat.name}</span>
+                  <span className={`text-xs font-bold ${t.textPrimary} flex items-center gap-1.5 min-w-0`}>
+                    <span className="truncate">{feat.name}</span>
+                    {/* Homebrew : caractéristique reliée, avec son modificateur. */}
+                    {feat.stat_id && statLabel?.(feat.stat_id) && (
+                      <span className="shrink-0 text-[9px] font-mono font-bold text-sky-200 bg-sky-500/20 border border-sky-400/40 rounded-md px-1.5 py-0.5">{statLabel(feat.stat_id)}</span>
+                    )}
+                  </span>
                   {linkedResource && feat.resource_cost ? (
                     <span className="text-[11px] font-mono font-bold text-violet-100 bg-violet-500/45 border border-violet-200/70 rounded-md px-2 py-0.5 shadow-[0_0_12px_rgba(167,139,250,0.35)]">
                       <Zap size={10} className="inline mr-0.5" />{feat.resource_cost}

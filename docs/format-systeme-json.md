@@ -69,7 +69,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `currencies` | oui | liste | Monnaies : `{ "id", "name" }`. |
 | `sections` | oui | objet | Onglets et blocs : `features`, `resources`, `rests`, `spells`, `inventory`, `familiars`, `biography`, `notes` (booléens). |
 | `featureTypes` | non | liste | Groupes de l'onglet Capacités : `{ "id", "name" }`. |
-| `featureFields` | non | liste | Champs ajoutés à chaque capacité, voir [Champs des capacités](#champs-des-capacités). |
+| `featureFields` | non | liste | Options ajoutées à chaque capacité, voir [Options des capacités](#options-des-capacités). |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
 | `homeBlocks` | non | objet | Blocs affichés sur l’accueil de la fiche : `combat`, `specials`, `saves`, `currencies`, `help` (booléens). Absent = tout sauf `combat` ; sans onglet Capacités, `combat` est toujours sur l’accueil. |
 | `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges, sauvegardes suivies et valeurs suivies des capacités au maximum. |
@@ -96,7 +96,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 - `race` / `class` : libellé du champ correspondant (`""` si absent de `fields`).
 - `extra` : les champs de `fields` sans `column` (gardé pour les anciennes fiches).
 
-### Champs des capacités
+### Options des capacités
 
 Chaque capacité a un nom, une description et un coût. `featureFields` ajoute des champs propres à ton jeu,
 que le joueur remplit sur chaque capacité (niveau de puissance, bonus, malus si relance…).

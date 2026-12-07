@@ -29,6 +29,8 @@ export interface NewFeatureState {
   resource_cost: number;
   /** Homebrew : valeurs des champs de capacité du système. */
   custom?: FeatureCustom | null;
+  /** Homebrew : caractéristique reliée (id) ou null. */
+  stat_id?: string | null;
 }
 
 export interface NewResourceState {
@@ -519,6 +521,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       resource_cost: usesResource ? (newFeature.resource_cost || 1) : 0,
       // Homebrew : champs de capacité du système (Puissance, Bonus…).
       ...(activeChar.system === 'homebrew' && {
+        stat_id: newFeature.stat_id || null,
         custom: cleanCustom(newFeature.custom, (() => {
           const hb = normalizeHomebrewData(activeChar.system_data);
           return hb ? featureFieldsOf(hb.structure) : [];
