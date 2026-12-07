@@ -249,7 +249,8 @@ export function combatTotal(data: HomebrewData, item: HbCombatValue): HbBreakdow
 export interface HbFeatureRoll { formula: string; result: string }
 
 /**
- * Calcul d'une capacité : somme des termes (facteur × caractéristique ou valeur de combat de la fiche), puis bonus.
+ * Calcul d'une capacité : somme des termes (facteur × caractéristique, valeur de combat ou total d'une
+ * compétence de la fiche), puis bonus.
  * Les termes qui ne pointent plus vers rien sont ignorés ; null s'il n'y a rien à calculer.
  */
 export function featureRoll(data: HomebrewData, type: HbFeatureType): HbFeatureRoll | null {
@@ -258,9 +259,13 @@ export function featureRoll(data: HomebrewData, type: HbFeatureType): HbFeatureR
     const factor = Number.isFinite(term.factor) ? term.factor : 1;
     const stat = data.structure.stats.find(s => s.id === term.ref);
     const combat = stat ? null : data.structure.combat.find(c => c.id === term.ref);
-    if (!stat && !combat) continue;
-    const name = stat ? stat.short || stat.name : combat!.name;
-    const value = stat ? statModifier(data, stat.id) : combatTotal(data, combat!).total;
+    const skill = stat || combat ? null : data.structure.skills.find(sk => sk.id === term.ref);
+    let name: string;
+    let value: number;
+    if (stat) { name = stat.short || stat.name; value = statModifier(data, stat.id); }
+    else if (combat) { name = combat.name; value = combatTotal(data, combat).total; }
+    else if (skill) { name = skill.name; value = rollTotal(data, skill, 'skills').total; }
+    else continue;
     parts.push({ label: factor === 1 ? name : `${factor} × ${name}`, value: factor * value });
   }
   const bonus = (type.bonus ?? '').trim().replace(/^\+\s*/, '');

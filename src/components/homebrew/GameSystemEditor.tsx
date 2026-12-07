@@ -615,6 +615,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 const sources = [
                   ...s.stats.map(st => ({ id: st.id, name: st.name || st.short || 'Caractéristique' })),
                   ...s.combat.map(c => ({ id: c.id, name: c.name || 'Valeur de combat' })),
+                  ...(cat.skills ? s.skills.map(sk => ({ id: sk.id, name: sk.name || 'Compétence' })) : []),
                 ];
                 const setTerms = (next: HbFeatureTerm[]) => update({ terms: next.length > 0 ? next : undefined });
                 const sourceName = (ref: string) => sources.find(src => src.id === ref)?.name ?? '?';
@@ -660,10 +661,15 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                           <div className="flex items-center gap-1.5">
                             <span className={`w-3 text-center text-xs ${t.textMuted}`}>{terms.length > 0 ? '+' : ''}</span>
                             <HbSelect className="flex-1" value="" onChange={e => { if (e.target.value) setTerms([...terms, { ref: e.target.value, factor: 1 }]); }} aria-label="Ajouter une valeur au jet">
-                              <option value="">{terms.length > 0 ? 'Ajouter une autre valeur…' : 'Ajouter une caractéristique ou une valeur de combat…'}</option>
+                              <option value="">{terms.length > 0 ? 'Ajouter une autre valeur…' : 'Ajouter une caractéristique, une compétence ou une valeur de combat…'}</option>
                               {s.stats.length > 0 && (
                                 <optgroup label="Caractéristiques">
                                   {s.stats.map(st => <option key={st.id} value={st.id}>{st.name || st.short || 'Caractéristique'}</option>)}
+                                </optgroup>
+                              )}
+                              {cat.skills && s.skills.length > 0 && (
+                                <optgroup label="Compétences (total)">
+                                  {s.skills.map(sk => <option key={sk.id} value={sk.id}>{sk.name || 'Compétence'}</option>)}
                                 </optgroup>
                               )}
                               {s.combat.length > 0 && (
@@ -674,7 +680,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                             </HbSelect>
                           </div>
                         ) : (
-                          <p className={hint}>Crée d’abord des caractéristiques ou des valeurs de combat pour les utiliser ici.</p>
+                          <p className={hint}>Crée d’abord des caractéristiques, des compétences ou des valeurs de combat pour les utiliser ici.</p>
                         )}
                         <div className="flex items-center gap-1.5">
                           <span className={`w-3 text-center text-xs ${t.textMuted}`}>+</span>

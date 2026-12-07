@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterShowsHp, characterSystemLabel, featureFromLegacyPower, featureTypesOf, homeBlocksOf, hpConfigOf, migrateLegacyPowers, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
+import { canAddResource, characterShowsHp, characterSystemLabel, featureFromLegacyPower, featureTypesOf, homeBlocksOf, hpConfigOf, migrateLegacyPowers, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
 import {
   applyStructure, boxValue, createHomebrewData, featureRoll, normalizeHomebrewData,
   rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, statModifier,
@@ -167,6 +167,12 @@ describe('calcul d’une capacité définie par le MJ', () => {
       .toEqual({ formula: 'FOR − 1', result: '3 − 1' });
   });
 
+  it('compétence : son total (caractéristique + bonus) s’ajoute', () => {
+    const data = setValue(setValue(withPower(), 'stats', 'for', 3), 'skills', 'endurance', { bonus: 2, prof: false });
+    expect(featureRoll(data, { id: 'x', name: 'X', terms: [{ ref: 'endurance', factor: 1 }], bonus: '+1d8' }))
+      .toEqual({ formula: 'Endurance physique + 1d8', result: '5 + 1d8' });
+  });
+
   it('rien à calculer, ou terme vers une valeur supprimée : ignoré', () => {
     const data = withPower();
     expect(featureRoll(data, { id: 'x', name: 'X' })).toBeNull();
@@ -208,6 +214,16 @@ describe('anciens réglages des capacités', () => {
     });
     expect(row).toMatchObject({ character_id: 'c1', name: 'Télékinésie', description: 'Déplace les objets\n\nMaîtrises : Lancer' });
     expect(featureTypesOf(migrateLegacyPowers(legacy())).find(ty => ty.id === row.type)?.name).toBe('Gadget');
+  });
+});
+
+describe('ajout de ressources par le joueur', () => {
+  it('libre sans ressource du MJ ; bloqué une fois les ressources du MJ présentes sur la fiche', () => {
+    const s = presetStructure('libre');
+    expect(canAddResource(s, 3)).toBe(true);
+    const planned = { ...s, resources: [{ id: 'ki', name: 'Ki', defaultMax: 3 }] };
+    expect(canAddResource(planned, 0)).toBe(true);
+    expect(canAddResource(planned, 1)).toBe(false);
   });
 });
 

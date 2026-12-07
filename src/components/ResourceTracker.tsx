@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Check, Pencil } from 'lucide-react';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import type { Resource } from '../types/rpg.types';
 
@@ -9,20 +11,44 @@ interface Props {
   onSetCurrent: (id: string, current: number) => void;
   /** Puces avec valeur : bascule utilisée / disponible. */
   onToggleBullet: (id: string, index: number) => void;
+  /** Puces avec valeur : nouvelles valeurs (crayon à côté des puces) ; absent = non modifiable ici. */
+  onSetBulletValues?: (id: string, values: string[]) => void;
 }
 
 /**
  * Affichage d'une ressource selon son type :
  * compteur −/+ (par défaut), puces cochées quand elles sont utilisées, ou puces portant chacune une valeur.
  */
-export function ResourceTracker({ resource: res, onDelta, onSetCurrent, onToggleBullet }: Props) {
+export function ResourceTracker({ resource: res, onDelta, onSetCurrent, onToggleBullet, onSetBulletValues }: Props) {
   const t = useThemeClasses();
+  /** Valeurs en cours de modification (null = affichage normal). */
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const smallBtn = `w-6 h-6 flex items-center justify-center rounded-lg border shrink-0 ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textMuted} active:scale-90 transition-all`;
   const stepBtn = `w-6 h-6 flex items-center justify-center rounded-lg ${t.btnSecondaryBg} border ${t.btnSecondaryBorder} ${t.textSecondary} text-sm font-bold hover:brightness-90 active:scale-90 transition-all`;
   const bulletBase = 'flex items-center justify-center rounded-full border transition-all active:scale-90';
 
   if (res.display === 'valued' && res.bullets && res.bullets.length > 0) {
+    if (draft && onSetBulletValues) {
+      const save = () => { onSetBulletValues(res.id, draft); setDraft(null); };
+      return (
+        <form className="flex flex-wrap items-center justify-end gap-1" onSubmit={e => { e.preventDefault(); save(); }}>
+          {draft.map((v, i) => (
+            <input
+              key={i}
+              value={v}
+              maxLength={20}
+              autoFocus={i === 0}
+              aria-label={`Valeur de la puce ${i + 1}`}
+              onChange={e => setDraft(draft.map((x, j) => (j === i ? e.target.value : x)))}
+              className={`w-11 h-7 rounded-lg border text-center text-[10px] font-mono font-bold focus:outline-none ${t.inputBg} ${t.inputBorder} ${t.inputText}`}
+            />
+          ))}
+          <button type="submit" aria-label="Valider les valeurs" className={`${smallBtn} ${t.accent}`}><Check size={13} /></button>
+        </form>
+      );
+    }
     return (
-      <div className="flex flex-wrap justify-end gap-1">
+      <div className="flex flex-wrap items-center justify-end gap-1">
         {res.bullets.map((b, i) => (
           <button
             key={i}
@@ -34,6 +60,11 @@ export function ResourceTracker({ resource: res, onDelta, onSetCurrent, onToggle
             {b.value || '•'}
           </button>
         ))}
+        {onSetBulletValues && (
+          <button type="button" aria-label={`Modifier les valeurs de ${res.name}`} onClick={() => setDraft(res.bullets!.map(b => b.value))} className={smallBtn}>
+            <Pencil size={11} />
+          </button>
+        )}
       </div>
     );
   }

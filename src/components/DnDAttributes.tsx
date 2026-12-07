@@ -53,6 +53,8 @@ interface DnDAttributesProps {
   /** Ressources en puces (homebrew). */
   onSetResourceCurrent: (id: string, current: number) => void;
   onToggleResourceBullet: (id: string, index: number) => void;
+  /** Puces avec valeur : modifier les valeurs depuis la fiche. */
+  onSetResourceBulletValues?: (id: string, values: string[]) => void;
   /** Homebrew : repos du MJ à la place de Court / Long (tableau vide = pas de barre de repos). */
   hbRests?: { id: string; name: string }[];
   onHbRest?: (restId: string) => void;
@@ -60,6 +62,8 @@ interface DnDAttributesProps {
   onNavigateTab?: (tab: TabKey) => void;
   /** Sections propres au système (ex. sauvegardes et défense Pathfinder), affichées sous le repos. */
   systemSections?: ReactNode;
+  /** Blocs du système affichés tout en bas de l'accueil (aide-mémoire homebrew). */
+  systemFooter?: ReactNode;
 }
 
 export function DnDAttributes({
@@ -77,11 +81,13 @@ export function DnDAttributes({
   onUpdateResourceCurrent,
   onSetResourceCurrent,
   onToggleResourceBullet,
+  onSetResourceBulletValues,
   hbRests,
   onHbRest,
   onUpdateFamiliarHp,
   onNavigateTab,
   systemSections,
+  systemFooter,
 }: DnDAttributesProps) {
   const t = useThemeClasses();
   // Capacités dépliées : leur description complète s'affiche sous la ligne.
@@ -484,6 +490,7 @@ export function DnDAttributes({
                         onDelta={onUpdateResourceCurrent}
                         onSetCurrent={onSetResourceCurrent}
                         onToggleBullet={onToggleResourceBullet}
+                        onSetBulletValues={onSetResourceBulletValues}
                       />
                     </div>
                   ))}
@@ -640,6 +647,8 @@ export function DnDAttributes({
             </div>
           </section>
         )}
+
+      {systemFooter}
     </div>
   );
 }

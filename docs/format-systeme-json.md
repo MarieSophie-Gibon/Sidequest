@@ -116,7 +116,7 @@ Le MJ définit les capacités ; le joueur ajoute les siennes dans leur groupe (n
 | Champ | Description |
 |---|---|
 | `description` | Texte affiché en tête du groupe (facultatif). |
-| `terms` | Calcul : `{ "ref", "factor" }`, `ref` = id d’une caractéristique (sa valeur ajoutée aux jets) ou d’une valeur de combat. |
+| `terms` | Calcul : `{ "ref", "factor" }`, `ref` = id d’une caractéristique (sa valeur ajoutée aux jets), d’une valeur de combat ou d’une compétence (son total). |
 | `bonus` | Ajouté au calcul, texte libre (ex. `+1d8`). La fiche affiche « 2 × Puissance + 1d8 = 12 + 1d8 ». |
 | `resourceId` | Id d’une ressource de `resources` : une nouvelle capacité du groupe l’utilise d’office. |
 

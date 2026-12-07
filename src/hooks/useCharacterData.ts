@@ -604,6 +604,16 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     await supabase.from('resources').update({ bullets, current }).eq('id', id);
   }
 
+  /** Puces avec valeur : nouvelles valeurs (« d8 »…), l'état utilisé de chaque puce est gardé. */
+  async function handleSetResourceBulletValues(id: string, values: string[]) {
+    const res = resources.find(r => r.id === id);
+    if (!res?.bullets) return;
+    const bullets = res.bullets.map((b, i) => ({ ...b, value: (values[i] ?? b.value).trim().slice(0, 20) }));
+    setResources(prev => prev.map(r => r.id === id ? { ...r, bullets } : r));
+    const { error } = await supabase.from('resources').update({ bullets }).eq('id', id);
+    if (error) showAlert('Erreur', getNetworkAwareMessage(error.message, 'Les valeurs n’ont pas pu être enregistrées.'));
+  }
+
   /**
    * Homebrew : repos défini par le MJ. Automatique = PV, jauges, capacités et ressources rattachées au max ;
    * sinon, gains indiqués par le MJ (× niveau éventuel) et ressources selon leur « récupère ».
@@ -1823,6 +1833,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     handleUpdateResourceCurrent: guard(handleUpdateResourceCurrent),
     handleSetResourceCurrent: guard(handleSetResourceCurrent),
     handleToggleResourceBullet: guard(handleToggleResourceBullet),
+    handleSetResourceBulletValues: guard(handleSetResourceBulletValues),
     handleHomebrewRest: guard(handleHomebrewRest),
     toggleFeatureUse: guard(toggleFeatureUse),
     convertLegacyPowers,

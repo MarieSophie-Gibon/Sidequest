@@ -138,8 +138,8 @@ export function parseSystemFile(text: string): ParseResult {
     });
   }
   if (structure.featureTypes) {
-    // Calcul : termes vers une caractéristique ou une valeur de combat existante, facteur numérique.
-    const refs = new Set([...structure.stats.map(st => st.id), ...structure.combat.map(c => c.id)]);
+    // Calcul : termes vers une caractéristique, une valeur de combat ou une compétence existante, facteur numérique.
+    const refs = new Set([...structure.stats.map(st => st.id), ...structure.combat.map(c => c.id), ...structure.skills.map(sk => sk.id)]);
     const resourceIds = new Set((structure.resources ?? []).map(r => r.id));
     structure.featureTypes = structure.featureTypes.map(ty => {
       const terms = (Array.isArray(ty.terms) ? ty.terms : [])

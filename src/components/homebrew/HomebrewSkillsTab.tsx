@@ -1,6 +1,6 @@
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { rollTotal, setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
-import { HbBreakdownText, MiniNum } from './ui';
+import { MiniNum } from './ui';
 
 interface Props {
   data: HomebrewData;
@@ -51,10 +51,7 @@ export function HomebrewSkillsTab({ data, onChange }: Props) {
                   {structure.proficiency && (
                     <input type="checkbox" aria-label={`Maîtrise ${sk.name}`} checked={v.prof} onChange={e => onChange(setValue(data, 'skills', sk.id, { ...v, prof: e.target.checked }))} />
                   )}
-                  <span className="flex-1 min-w-0">
-                    <span className={`block text-xs font-bold ${v.prof ? t.accent : t.textPrimary} truncate`}>{sk.name}</span>
-                    <HbBreakdownText breakdown={bd} />
-                  </span>
+                  <span className={`flex-1 min-w-0 text-xs font-bold ${v.prof ? t.accent : t.textPrimary} truncate`}>{sk.name}</span>
                   <MiniNum label={`Bonus ${sk.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'skills', sk.id, { ...v, bonus: b }))} className="w-12" />
                   <span className="w-8 text-right text-xs font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
                 </div>

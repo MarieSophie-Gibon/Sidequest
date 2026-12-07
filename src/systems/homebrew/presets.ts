@@ -157,6 +157,16 @@ export function resourcesEnabled(structure: HomebrewStructure): boolean {
   return structure.sections.resources ?? structure.sections.features;
 }
 
+/**
+ * Le joueur peut-il ajouter une ressource ? Non si le MJ a prévu les ressources du système et que la
+ * fiche les a déjà toutes (une fiche créée avant leur ajout par le MJ peut encore les recréer).
+ */
+export function canAddResource(structure: HomebrewStructure, sheetResourceCount: number): boolean {
+  if (!resourcesEnabled(structure)) return false;
+  const planned = (structure.resources ?? []).filter(r => r.name.trim()).length;
+  return planned === 0 || sheetResourceCount < planned;
+}
+
 /** L'onglet Capacités existe-t-il ? (capacités ou ressources). */
 export function featuresTabShown(structure: HomebrewStructure): boolean {
   return structure.sections.features || resourcesEnabled(structure);

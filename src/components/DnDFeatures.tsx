@@ -12,12 +12,15 @@ interface DnDFeaturesProps {
   onLongRest: () => void;
   onOpenEditFeature: (feature: Feature) => void;
   onOpenCreateFeature: (type: Feature['type']) => void;
-  onOpenAddResource: () => void;
+  /** Absent = pas d'ajout (homebrew : ressources prévues par le MJ). */
+  onOpenAddResource?: () => void;
   onOpenEditResource: (resource: Resource) => void;
   onUpdateResourceCurrent: (id: string, delta: number) => void;
   /** Ressources en puces (homebrew). */
   onSetResourceCurrent: (id: string, current: number) => void;
   onToggleResourceBullet: (id: string, index: number) => void;
+  /** Puces avec valeur : modifier les valeurs depuis la fiche. */
+  onSetResourceBulletValues?: (id: string, values: string[]) => void;
   onOpenAddFamiliar: () => void;
   onOpenEditFamiliar: (familiar: Familiar) => void;
   onUpdateFamiliarHp: (id: string, delta: number) => void;
@@ -60,6 +63,7 @@ export function DnDFeatures({
   onUpdateResourceCurrent,
   onSetResourceCurrent,
   onToggleResourceBullet,
+  onSetResourceBulletValues,
   onOpenAddFamiliar,
   onOpenEditFamiliar,
   onUpdateFamiliarHp,
@@ -319,17 +323,31 @@ export function DnDFeatures({
 
       {showFamiliars && familiars.length > 0 && familiarSection}
 
-      {showResources && <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
+      {/* Une seule ressource : un seul encart à son nom (nom cliquable pour la modifier), sans titre « Ressources ». */}
+      {showResources && resources.length === 1 && (() => {
+        const res = resources[0];
+        return (
+          <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl px-3 py-2.5 shadow-sm ${t.cardShadow} flex items-center gap-2`}>
+            <button type="button" onClick={() => onOpenEditResource(res)} className={`flex-1 min-w-0 flex items-center gap-1.5 text-left text-xs font-semibold ${t.textPrimary} uppercase tracking-wider`}>
+              <Zap size={14} className="shrink-0" /><span className="truncate">{res.name}</span>
+            </button>
+            <ResourceTracker resource={res} onDelta={onUpdateResourceCurrent} onSetCurrent={onSetResourceCurrent} onToggleBullet={onToggleResourceBullet} onSetBulletValues={onSetResourceBulletValues} />
+            {onOpenAddResource && <button onClick={onOpenAddResource} aria-label="Ajouter une ressource" className={`w-6 h-6 shrink-0 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
+          </div>
+        );
+      })()}
+
+      {showResources && resources.length !== 1 && <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
         <div className={`flex justify-between items-center ${resources.length > 0 && !collapsed['ressources'] ? 'mb-3' : ''}`}>
           {sectionTitle('ressources', resources.length > 0, <><Zap size={14} /> Ressources</>)}
-          <button onClick={onOpenAddResource} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>
+          {onOpenAddResource && <button onClick={onOpenAddResource} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
         </div>
         {!collapsed['ressources'] && resources.length > 0 && (
           <div className="space-y-2">
             {resources.map(res => (
               <div key={res.id} className={`${t.inputBg} rounded-xl px-3 py-2 border ${t.cardBorder} flex items-center justify-between gap-2`}>
                 <span onClick={() => onOpenEditResource(res)} className={`text-xs font-bold ${t.textPrimary} cursor-pointer`}>{res.name}</span>
-                <ResourceTracker resource={res} onDelta={onUpdateResourceCurrent} onSetCurrent={onSetResourceCurrent} onToggleBullet={onToggleResourceBullet} />
+                <ResourceTracker resource={res} onDelta={onUpdateResourceCurrent} onSetCurrent={onSetResourceCurrent} onToggleBullet={onToggleResourceBullet} onSetBulletValues={onSetResourceBulletValues} />
               </div>
             ))}
           </div>

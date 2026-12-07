@@ -23,13 +23,13 @@ import { CharacterShareCard } from './components/CharacterShareCard';
 import { GameSystemEditor } from './components/homebrew/GameSystemEditor';
 import { useGameSystems } from './hooks/useGameSystems';
 import { HomebrewCombatHUD } from './components/homebrew/HomebrewCombatHUD';
-import { HomebrewCombatValues, HomebrewHomeSections, HomebrewPurse } from './components/homebrew/HomebrewHomeSections';
+import { HomebrewCombatValues, HomebrewHelpSection, HomebrewHomeSections, HomebrewPurse } from './components/homebrew/HomebrewHomeSections';
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
 import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
 import { featureRoll, normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
-import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, purseCoinsOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
+import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, purseCoinsOf, resourcesEnabled, canAddResource, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
 import { DnDNotes } from './components/DnDNotes';
@@ -664,16 +664,19 @@ export default function App() {
                     onUpdateResourceCurrent={data.handleUpdateResourceCurrent}
                     onSetResourceCurrent={data.handleSetResourceCurrent}
                     onToggleResourceBullet={data.handleToggleResourceBullet}
+                    onSetResourceBulletValues={data.handleSetResourceBulletValues}
                     hbRests={hbData ? (restsEnabled(hbData.structure) ? restsOf(hbData.structure) : []) : undefined}
                     onHbRest={hbData ? data.handleHomebrewRest : undefined}
                     onUpdateFamiliarHp={data.handleUpdateFamiliarHp}
                     onNavigateTab={requestTabChange}
-                    systemSections={hbData ? (
-                      <HomebrewHomeSections
+                    systemFooter={hbData && (
+                      <HomebrewHelpSection
                         data={hbData}
-                        onChange={saveHb}
                         helpPdf={sheetModel?.help_pdf_path ? { path: sheetModel.help_pdf_path, name: sheetModel.help_pdf_name || 'Aide-mémoire' } : undefined}
                       />
+                    )}
+                    systemSections={hbData ? (
+                      <HomebrewHomeSections data={hbData} onChange={saveHb} />
                     ) : pf1Data && pf1Sheet && (
                       <Pf1DefenseSection data={pf1Data} sheet={pf1Sheet} onOpenDefense={() => setModalType('pf1_defense')} />
                     )}
@@ -740,7 +743,7 @@ export default function App() {
                     onLongRest={data.handleLongRest}
                     onOpenEditFeature={openEditFeature}
                     onOpenCreateFeature={openCreateFeature}
-                    onOpenAddResource={() => {
+                    onOpenAddResource={hbData && !canAddResource(hbData.structure, data.resources.length) ? undefined : () => {
                       // Homebrew : puces par défaut, rechargées par le premier repos du système.
                       data.setNewResource(hbData
                         ? { name: '', max: 3, current: 3, recharge: 'LONG_REST', display: 'bullets', bullets: null, rest_id: restsEnabled(hbData.structure) ? (restsOf(hbData.structure)[0]?.id ?? null) : null, rest_amount: null }
@@ -757,6 +760,7 @@ export default function App() {
                     onUpdateResourceCurrent={data.handleUpdateResourceCurrent}
                     onSetResourceCurrent={data.handleSetResourceCurrent}
                     onToggleResourceBullet={data.handleToggleResourceBullet}
+                    onSetResourceBulletValues={data.handleSetResourceBulletValues}
                     onOpenAddFamiliar={() => { data.setNewFamiliar({ name: '', species: '', description: '', hp_current: 1, hp_max: 1, ac: 10, speed: '', str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, passive_perception: 10, senses: '', abilities: '', resistances: '', darkvision: '', actions: '', avatar_url: '', status: 'present' }); setModalType('add_familiar'); }}
                     onOpenEditFamiliar={(fam: Familiar) => { data.setNewFamiliar({ id: fam.id, name: fam.name, species: fam.species || '', description: fam.description || '', hp_current: fam.hp_current, hp_max: fam.hp_max, ac: fam.ac ?? 10, speed: fam.speed || '', str: fam.str ?? 10, dex: fam.dex ?? 10, con: fam.con ?? 10, int: fam.int ?? 10, wis: fam.wis ?? 10, cha: fam.cha ?? 10, passive_perception: fam.passive_perception ?? 10, senses: fam.senses || '', abilities: fam.abilities || '', resistances: fam.resistances || '', darkvision: fam.darkvision || '', actions: fam.actions || '', avatar_url: fam.avatar_url || '', status: fam.status }); setModalType('add_familiar'); }}
                     onUpdateFamiliarHp={data.handleUpdateFamiliarHp}

@@ -207,44 +207,18 @@ export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>)
   );
 }
 
-/** Accueil d'une fiche homebrew : défense et combat, valeurs spéciales, sauvegardes, bourse. */
-export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
+/** Aide-mémoire du système (PDF et articles) : tout en bas de l'accueil de la fiche, si le MJ l'affiche. */
+export function HomebrewHelpSection({ data, helpPdf }: Pick<Props, 'data' | 'helpPdf'>) {
   const t = useThemeClasses();
-  const [editingSave, setEditingSave] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [openArticle, setOpenArticle] = useState<string | null>(null);
-  const { structure, values } = data;
-  const articles = structure.helpArticles ?? [];
+  const articles = data.structure.helpArticles ?? [];
+  const show = homeBlocksOf(data.structure);
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
-  // Blocs de l'accueil choisis par le MJ dans l'éditeur du système.
-  const show = homeBlocksOf(structure);
-  const numberSpecials = show.specials ? structure.specials.filter(sp => sp.type === 'number') : [];
-  const checkSpecials = show.specials ? structure.specials.filter(sp => sp.type === 'checkbox').slice(1) : []; // la 1re est dans l'en-tête
-
-  /** Nom d'une valeur spéciale, avec sa description en dessous si le système en donne une. */
-  const specialName = (sp: HbSpecial) => (
-    <span className="flex-1 min-w-0">
-      <span className={`block text-xs font-bold ${t.textPrimary} truncate`}>{sp.name}</span>
-      {sp.description?.trim() && <span className={`block text-[10px] ${t.textMuted} leading-snug`}>{sp.description}</span>}
-    </span>
-  );
-
-  // Jauges placées sur l'accueil (les autres sont dans l'en-tête).
-  const homeGauges = structure.gauges.filter(g => g.placement === 'home');
-
 
   return (
     <>
-      {homeGauges.length > 0 && (
-        <section className={`${card} border-sky-400/22 bg-sky-500/4`}>
-          <h4 className={heading}><Gauge size={12} /> Jauges</h4>
-          <div className="space-y-1.5">
-            {homeGauges.map(g => <HomebrewGauge key={g.id} data={data} gauge={g} onChange={onChange} />)}
-          </div>
-        </section>
-      )}
-
       {show.help && (helpPdf || articles.length > 0) && (
         <section className={`${card} border-rose-400/25 bg-rose-500/5`}>
           <h4 className={heading}><BookOpen size={12} /> Aide-mémoire</h4>
@@ -286,6 +260,44 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
         </section>
       )}
       {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
+    </>
+  );
+}
+
+/** Accueil d'une fiche homebrew : défense et combat, valeurs spéciales, sauvegardes, bourse. */
+export function HomebrewHomeSections({ data, onChange }: Omit<Props, 'helpPdf'>) {
+  const t = useThemeClasses();
+  const [editingSave, setEditingSave] = useState<string | null>(null);
+  const { structure, values } = data;
+  const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
+  const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
+  // Blocs de l'accueil choisis par le MJ dans l'éditeur du système.
+  const show = homeBlocksOf(structure);
+  const numberSpecials = show.specials ? structure.specials.filter(sp => sp.type === 'number') : [];
+  const checkSpecials = show.specials ? structure.specials.filter(sp => sp.type === 'checkbox').slice(1) : []; // la 1re est dans l'en-tête
+
+  /** Nom d'une valeur spéciale, avec sa description en dessous si le système en donne une. */
+  const specialName = (sp: HbSpecial) => (
+    <span className="flex-1 min-w-0">
+      <span className={`block text-xs font-bold ${t.textPrimary} truncate`}>{sp.name}</span>
+      {sp.description?.trim() && <span className={`block text-[10px] ${t.textMuted} leading-snug`}>{sp.description}</span>}
+    </span>
+  );
+
+  // Jauges placées sur l'accueil (les autres sont dans l'en-tête).
+  const homeGauges = structure.gauges.filter(g => g.placement === 'home');
+
+
+  return (
+    <>
+      {homeGauges.length > 0 && (
+        <section className={`${card} border-sky-400/22 bg-sky-500/4`}>
+          <h4 className={heading}><Gauge size={12} /> Jauges</h4>
+          <div className="space-y-1.5">
+            {homeGauges.map(g => <HomebrewGauge key={g.id} data={data} gauge={g} onChange={onChange} />)}
+          </div>
+        </section>
+      )}
 
       {show.combat && <HomebrewCombatValues data={data} onChange={onChange} />}
 
