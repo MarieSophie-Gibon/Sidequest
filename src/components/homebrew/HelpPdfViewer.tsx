@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { helpPdfUrl } from '../../hooks/useGameSystems';
+import { PdfReader } from '../PdfReader';
 
 interface Props {
   path: string;
@@ -45,7 +46,7 @@ export function HelpPdfViewer({ path, name, onClose }: Props) {
         <div className="flex-1 min-h-0 bg-black/20">
           {failed && <p className={`p-6 text-center text-xs ${t.textMuted}`}>Impossible d’ouvrir l’aide-mémoire (fichier retiré ou accès refusé).</p>}
           {!failed && !url && <p className={`p-6 text-center text-xs ${t.textMuted}`}>Chargement…</p>}
-          {url && <iframe src={url} title={name} className="w-full h-full border-0" />}
+          {url && <PdfReader url={url} dark={false} />}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, ExternalLink, Maximize, Minimize, Trash2, X } from 'lucide-react';
 import { wrapIndex } from '../../utils/photos';
+import { PdfReader } from '../PdfReader';
 
 /** Élément affiché : lien (null = en cours de création), PDF ou image, nom du fichier. */
 export interface ViewerItem { url: string | null; pdf: boolean; name: string | null }
@@ -109,10 +110,10 @@ export function PhotoViewer({ title, items, startIndex, onClose, onDelete }: Pro
         {!src
           ? <span className="text-white/60 text-sm">Chargement…</span>
           : item?.pdf
-            // PDF : lecteur intégré du navigateur (les flèches restent accessibles sur les côtés).
+            // PDF : lu dans la page (les flèches restent accessibles sur les côtés).
             ? (
-              <div className={`w-full h-full ${count > 1 ? 'px-14' : 'px-2'} pb-2`}>
-                <iframe key={src} src={src} title={item.name || 'PDF'} className="w-full h-full bg-white rounded-lg" />
+              <div className={`w-full h-full ${count > 1 ? 'px-12' : ''}`}>
+                <PdfReader key={src} url={src} />
               </div>
             )
             : <img src={src} alt={`Photo ${current + 1}`} draggable={false} className="max-w-full max-h-full object-contain" />}
