@@ -1,4 +1,5 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
+import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
 import type { HbCategoryKey, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
@@ -102,6 +103,21 @@ export const DEFAULT_HP: HbHpConfig = { show: true, name: 'PV', display: 'bar' }
 
 export function hpConfigOf(structure: HomebrewStructure | null | undefined): HbHpConfig {
   return { ...DEFAULT_HP, ...(structure?.hp ?? {}) };
+}
+
+/**
+ * Libellé du système d'une fiche (badge des cartes) : D&D 5e, Pathfinder 1e, ou pour un homebrew le nom
+ * du système, lu sur la fiche puis dans les modèles connus ; « Homebrew » si introuvable.
+ */
+export function characterSystemLabel(
+  char: { system?: GameSystem | null; system_data?: unknown; game_system_id?: string | null },
+  systems: { id: string; name: string }[] = [],
+): string {
+  const system = char.system ?? 'dnd5e';
+  if (system !== 'homebrew') return GAME_SYSTEM_LABELS[system];
+  const stored = (char.system_data as { systemName?: unknown } | null)?.systemName;
+  if (typeof stored === 'string' && stored.trim()) return stored;
+  return systems.find(s => s.id === char.game_system_id)?.name || GAME_SYSTEM_LABELS.homebrew;
 }
 
 /** Une fiche (n'importe quel système) affiche-t-elle des PV ? Seul un système homebrew peut les masquer. */

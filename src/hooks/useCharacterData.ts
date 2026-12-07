@@ -1116,7 +1116,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     heroRace: string,
     system: GameSystem = 'dnd5e',
     /** Fiche homebrew : modèle choisi (sa structure est copiée dans la fiche). */
-    homebrew?: { systemId: string; structure: HomebrewStructure },
+    homebrew?: { systemId: string; structure: HomebrewStructure; systemName?: string },
   ) {
     if (!user) return;
     if (!heroName.trim()) {
@@ -1164,7 +1164,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       ...(system === 'homebrew' && homebrew && {
         system,
         game_system_id: homebrew.systemId,
-        system_data: createHomebrewData(sheetStructure(homebrew.structure)),
+        system_data: createHomebrewData(sheetStructure(homebrew.structure), homebrew.systemName),
         class: '',
         subclass: '',
         hp_max: 10,

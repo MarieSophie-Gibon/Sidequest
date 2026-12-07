@@ -54,6 +54,8 @@ export interface HbPower {
 
 export interface HomebrewData {
   version: 1;
+  /** Nom du système (badge des cartes de personnage, lisible même par un MJ qui n'a pas le système). */
+  systemName?: string;
   structure: HomebrewStructure;
   values: HomebrewValues;
 }
@@ -70,9 +72,10 @@ export function defaultStatValue(structure: HomebrewStructure): number {
 }
 
 /** Nouvelle fiche vide à partir du modèle (caractéristiques à leur valeur de départ, jauges pleines). */
-export function createHomebrewData(structure: HomebrewStructure): HomebrewData {
+export function createHomebrewData(structure: HomebrewStructure, systemName?: string): HomebrewData {
   return {
     version: 1,
+    ...(systemName && { systemName }),
     structure: structuredClone(structure),
     values: {
       stats: Object.fromEntries(structure.stats.map(s => [s.id, defaultStatValue(structure)])),
@@ -93,12 +96,17 @@ export function createHomebrewData(structure: HomebrewStructure): HomebrewData {
  * gardées, même celles d'éléments retirés (elles reviennent si l'élément est remis) ; une jauge ajoutée
  * démarre pleine. `structure` doit déjà être la structure de fiche (sheetStructure du modèle).
  */
-export function applyStructure(raw: unknown, structure: HomebrewStructure): HomebrewData | null {
+export function applyStructure(raw: unknown, structure: HomebrewStructure, systemName?: string): HomebrewData | null {
   const data = normalizeHomebrewData(raw);
   if (!data) return null;
   const gauges = { ...data.values.gauges };
   for (const g of structure.gauges) gauges[g.id] ??= { current: g.defaultMax, max: g.defaultMax };
-  return { ...data, structure: structuredClone(structure), values: { ...data.values, gauges } };
+  return {
+    ...data,
+    ...(systemName && { systemName }),
+    structure: structuredClone(structure),
+    values: { ...data.values, gauges },
+  };
 }
 
 /** Relit system_data et complète les valeurs manquantes (fiche ancienne ou partielle). */
@@ -109,6 +117,7 @@ export function normalizeHomebrewData(raw: unknown): HomebrewData | null {
   const v = (r.values ?? {}) as Partial<HomebrewValues>;
   return {
     version: 1,
+    ...(typeof r.systemName === 'string' && r.systemName && { systemName: r.systemName }),
     structure: r.structure,
     values: {
       stats: { ...(v.stats ?? {}) },

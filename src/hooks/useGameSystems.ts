@@ -107,7 +107,7 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
       return false;
     }
     setSystems(prev => prev.map(s => (s.id === id ? data as GameSystemRecord : s)));
-    await syncCharacters(id, fields.structure);
+    await syncCharacters(id, fields.structure, fields.name.trim());
     return true;
   }
 
@@ -115,7 +115,7 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
    * Reporte la structure du modèle sur les fiches de l'utilisateur rattachées à ce modèle
    * (valeurs du joueur conservées). Les autres joueurs ont leur propre copie du système : pas touchés.
    */
-  async function syncCharacters(systemId: string, structure: HomebrewStructure) {
+  async function syncCharacters(systemId: string, structure: HomebrewStructure, systemName: string) {
     if (!userId) return;
     const { data: chars, error } = await supabase
       .from('characters')
@@ -125,7 +125,7 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     if (error || !chars?.length) return;
     const sheet = sheetStructure(structure);
     const results = await Promise.all(chars.map(c => {
-      const next = applyStructure(c.system_data, sheet);
+      const next = applyStructure(c.system_data, sheet, systemName);
       return next ? supabase.from('characters').update({ system_data: next }).eq('id', c.id) : null;
     }));
     if (results.some(r => r?.error)) {

@@ -12,7 +12,7 @@ import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { BookMarked, ChevronRight, Coffee, Mail, MessageSquare, Swords, Upload, User } from 'lucide-react';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystemRecord, HomebrewStructure } from '../systems/homebrew/types';
-import { characterShowsHp } from '../systems/homebrew/presets';
+import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
 import { SharedCharactersSection } from './SharedCharactersSection';
 import { ContactAdminModal } from './modals/ContactAdminModal';
 import { KOFI_URL } from '../config';
@@ -30,7 +30,7 @@ interface Props {
   onAssignCampaign: (characterId: string, campaignId: string | null) => void;
   emailConfirmed: boolean;
   onLoadCharacter: (charId: string) => void;
-  onCreateCharacter: (name: string, race: string, system: GameSystem, homebrew?: { systemId: string; structure: HomebrewStructure }) => Promise<Character | null | undefined>;
+  onCreateCharacter: (name: string, race: string, system: GameSystem, homebrew?: { systemId: string; structure: HomebrewStructure; systemName?: string }) => Promise<Character | null | undefined>;
   /** Modèles homebrew du joueur (onglet Systèmes), proposés à la création d'un héros. */
   gameSystems: GameSystemRecord[];
   /** Nouveau modèle depuis la création du héros : ouvre sa configuration, le héros est créé ensuite. */
@@ -98,8 +98,8 @@ export function Dashboard({
               <div className="relative z-10 flex-1 flex flex-col justify-center min-w-0 -ml-6 py-3">
                 <div className="flex items-center gap-2 min-w-0">
                   <h2 className={`text-sm font-bold ${t.textPrimary} group-hover:${t.accent} transition-colors truncate`}>{char.name}</h2>
-                  <span className={`shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none ${SYSTEM_BADGE[char.system ?? 'dnd5e']}`}>
-                    {GAME_SYSTEM_LABELS[char.system ?? 'dnd5e']}
+                  <span title={characterSystemLabel(char, gameSystems)} className={`shrink-0 max-w-28 truncate text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none ${SYSTEM_BADGE[char.system ?? 'dnd5e']}`}>
+                    {characterSystemLabel(char, gameSystems)}
                   </span>
                 </div>
                 <p className={`text-[10px] ${t.textSecondary} mt-0.5 font-medium truncate`}>
@@ -231,7 +231,7 @@ export function Dashboard({
                 newHeroNameInput,
                 newHeroRaceInput,
                 newHeroSystem,
-                newHeroSystem === 'homebrew' && selectedModel ? { systemId: selectedModel.id, structure: selectedModel.structure } : undefined,
+                newHeroSystem === 'homebrew' && selectedModel ? { systemId: selectedModel.id, structure: selectedModel.structure, systemName: selectedModel.name } : undefined,
               );
               if (created) {
                 setIsCreateHeroModalOpen(false);

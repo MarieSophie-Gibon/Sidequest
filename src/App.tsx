@@ -485,7 +485,7 @@ export default function App() {
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}
               heroName={pendingHero?.name}
               onCreateHero={pendingHero ? async (structure) => {
-                const created = await data.handleCreateCharacter(pendingHero.name, pendingHero.race, 'homebrew', { systemId: editingSystem.id, structure });
+                const created = await data.handleCreateCharacter(pendingHero.name, pendingHero.race, 'homebrew', { systemId: editingSystem.id, structure, systemName: editingSystem.name });
                 if (created) { setPendingHero(null); setEditingSystemId(null); }
               } : undefined}
             />

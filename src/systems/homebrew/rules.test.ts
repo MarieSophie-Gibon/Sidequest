@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterShowsHp, hpConfigOf, presetStructure } from './presets';
+import { characterShowsHp, characterSystemLabel, hpConfigOf, presetStructure } from './presets';
 import {
   applyStructure, backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
   rollTotal, saveTrack, setPowers, setSaveTrack, setValue, spendReserve, statModifier,
@@ -175,5 +175,27 @@ describe('modèle modifié après la création de la fiche', () => {
 
   it('données illisibles : rien n’est écrit', () => {
     expect(applyStructure(null, scoreStructure())).toBeNull();
+  });
+});
+
+describe('badge du système', () => {
+  it('D&D / Pathfinder : libellé du système', () => {
+    expect(characterSystemLabel({ system: 'dnd5e' })).toBe('D&D 5e');
+    expect(characterSystemLabel({ system: 'pf1e' })).toBe('Pathfinder 1e');
+  });
+
+  it('homebrew : nom enregistré sur la fiche, sinon nom du modèle, sinon « Homebrew »', () => {
+    const data = createHomebrewData(scoreStructure(), 'Mon JDR');
+    expect(characterSystemLabel({ system: 'homebrew', system_data: data })).toBe('Mon JDR');
+    const old = createHomebrewData(scoreStructure());
+    const systems = [{ id: 'sys1', name: 'Nom du modèle' }];
+    expect(characterSystemLabel({ system: 'homebrew', system_data: old, game_system_id: 'sys1' }, systems)).toBe('Nom du modèle');
+    expect(characterSystemLabel({ system: 'homebrew', system_data: old, game_system_id: 'autre' }, systems)).toBe('Homebrew');
+  });
+
+  it('le nom suit le modèle quand il est réenregistré', () => {
+    const data = createHomebrewData(scoreStructure(), 'Ancien nom');
+    expect(applyStructure(data, scoreStructure(), 'Nouveau nom')?.systemName).toBe('Nouveau nom');
+    expect(normalizeHomebrewData(JSON.parse(JSON.stringify(data)))?.systemName).toBe('Ancien nom');
   });
 });
