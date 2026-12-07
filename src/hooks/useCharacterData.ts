@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Pf1ItemStats } from '../systems/pf1e/types';
 import { applyPf1Equipment, formatPf1Crit, pf1StatsForCategory } from '../systems/pf1e/equipment';
 import { supabase } from '../supabaseClient';
+import { PUBLIC_URL } from '../config';
 import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
@@ -298,7 +299,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       showAlert('Erreur', getNetworkAwareMessage(error?.message, 'Impossible de créer le lien de partage.'));
       return null;
     }
-    return `${window.location.origin}/?share=${data.token}`;
+    return `${PUBLIC_URL}/?share=${data.token}`;
   }
 
   async function fetchCharacterViewers(characterId: string): Promise<CharacterViewer[]> {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
+import { PUBLIC_URL } from '../config';
 import type { GameSystemRecord, HomebrewBase, HomebrewStructure } from '../systems/homebrew/types';
 import { presetStructure, sheetStructure } from '../systems/homebrew/presets';
 import { applyStructure } from '../systems/homebrew/sheet';
@@ -7,7 +8,7 @@ import type { ImportedSystem } from '../systems/homebrew/exchange';
 
 /** Lien à envoyer pour partager un système : la personne qui l'ouvre en reçoit une copie. */
 export function systemShareLink(system: GameSystemRecord): string {
-  return `${window.location.origin}/?system=${system.share_token}`;
+  return `${PUBLIC_URL}/?system=${system.share_token}`;
 }
 
 /** Systèmes homebrew du MJ connecté (table game_systems). */
