@@ -495,6 +495,8 @@ export default function App() {
               }}
               onDelete={() => gameSystems.deleteSystem(editingSystem.id)}
               onRegenerateLink={() => gameSystems.regenerateShareLink(editingSystem.id)}
+              onSetHelpPdf={(file) => gameSystems.setHelpPdf(editingSystem.id, file)}
+              onRemoveHelpPdf={() => gameSystems.removeHelpPdf(editingSystem.id)}
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}
               heroName={pendingHero?.name}
               onCreateHero={pendingHero ? async (structure) => {
@@ -633,7 +635,13 @@ export default function App() {
                     onHbRest={hbData ? data.handleHomebrewRest : undefined}
                     onUpdateFamiliarHp={data.handleUpdateFamiliarHp}
                     onNavigateTab={requestTabChange}
-                    systemSections={hbData ? <HomebrewHomeSections data={hbData} onChange={saveHb} /> : pf1Data && pf1Sheet && (
+                    systemSections={hbData ? (
+                      <HomebrewHomeSections
+                        data={hbData}
+                        onChange={saveHb}
+                        helpPdf={sheetModel?.help_pdf_path ? { path: sheetModel.help_pdf_path, name: sheetModel.help_pdf_name || 'Aide-mémoire' } : undefined}
+                      />
+                    ) : pf1Data && pf1Sheet && (
                       <Pf1DefenseSection data={pf1Data} sheet={pf1Sheet} onOpenDefense={() => setModalType('pf1_defense')} />
                     )}
                   />

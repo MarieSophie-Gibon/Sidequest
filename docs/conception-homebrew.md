@@ -362,3 +362,16 @@ Les fiches des autres joueurs dépendent de leur propre copie du système et ne 
 - Sauvegarde suivie **reliée** à une caractéristique (ou au rang d'une compétence) : son maximum est le total
   de son jet et suit les changements de la fiche ; pas de « Max par défaut ». Non reliée : maximum fixé par le
   MJ, modifiable par le joueur.
+
+### 11.3 PDF d'aide-mémoire (2026-12-07)
+
+- Un PDF par système (20 Mo au plus), joint depuis l'éditeur ; bouton « Aide-mémoire » sur l'accueil des
+  fiches du propriétaire, qui l'ouvre dans l'app (lien de lecture temporaire, 1 h) ou dans un onglet.
+- Stockage : bucket privé `system-files`, fichiers rangés par propriétaire (`<user_id>/<uuid>.pdf`) ;
+  colonnes `game_systems.help_pdf_path` et `help_pdf_name`. Lecture : son dossier, ou un fichier référencé
+  par un de ses systèmes ; écriture et suppression : son dossier uniquement.
+- Partage par lien : la copie référence d'abord le PDF de l'original, puis le client le copie dans le dossier
+  de la personne. Chacun garde ainsi son PDF même si l'auteur remplace ou retire le sien.
+- Un MJ qui consulte la fiche partagée d'un joueur ne voit pas l'aide-mémoire du système du joueur : il a le
+  sien, dans sa propre copie du système.
+- Non inclus dans l'export JSON.

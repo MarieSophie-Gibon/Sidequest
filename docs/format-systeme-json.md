@@ -2,7 +2,7 @@
 
 Un système homebrew (modèle de fiche) peut être **exporté** dans un fichier `.json`, puis **importé** par
 quelqu'un d'autre. Ce fichier décrit seulement la structure de la fiche : il ne contient ni personnages, ni
-lien de partage.
+lien de partage, ni le PDF d'aide-mémoire (il voyage avec le lien de partage, pas avec le fichier).
 
 - **Exporter** : éditeur du modèle → « Partage et fichier » → « Exporter en fichier (.json) ».
 - **Importer** : « Créer un nouvel aventurier » → Homebrew → « Importer (.json) ». Le système importé

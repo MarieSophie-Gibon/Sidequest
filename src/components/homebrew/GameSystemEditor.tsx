@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, Download, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, FileText, RefreshCw, Save, Trash2, Upload } from 'lucide-react';
+import { HELP_PDF_MAX_BYTES } from '../../systems/homebrew/helpPdf';
+import { HelpPdfViewer } from './HelpPdfViewer';
 import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, powersConfigOf, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
@@ -15,6 +17,9 @@ interface Props {
   onDelete: () => Promise<boolean>;
   /** Nouveau lien de partage (l'ancien cesse de fonctionner). */
   onRegenerateLink: () => Promise<GameSystemRecord | null>;
+  /** Joint ou remplace le PDF d'aide-mémoire (enregistré tout de suite). */
+  onSetHelpPdf: (file: File) => Promise<boolean>;
+  onRemoveHelpPdf: () => Promise<boolean>;
   onClose: () => void;
   /** Création d'un héros en cours : nom du héros et création une fois le modèle configuré. */
   heroName?: string;
@@ -54,7 +59,7 @@ const SECTION_LABELS: Record<keyof HbSections, string> = {
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
-export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, onClose, heroName, onCreateHero }: Props) {
+export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, onSetHelpPdf, onRemoveHelpPdf, onClose, heroName, onCreateHero }: Props) {
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
@@ -65,6 +70,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [viewPdf, setViewPdf] = useState(false);
+  const [confirmRemovePdf, setConfirmRemovePdf] = useState(false);
 
   const copyLink = async () => {
     try {
@@ -272,6 +280,56 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             <p className={hint}>Le fichier se réimporte depuis « Créer un nouvel aventurier » → Homebrew → Importer.</p>
           </div>
         </Pf1Collapsible>
+
+        <Pf1Collapsible title={`Aide-mémoire (PDF)${system.help_pdf_path ? ' : 1 fichier' : ''}`}>
+          <div className="space-y-2">
+            <p className={hint}>
+              Joins les règles (PDF, {HELP_PDF_MAX_BYTES / 1024 / 1024} Mo au plus) : un bouton « Aide-mémoire » l’ouvre depuis chaque fiche
+              de ce système. Le fichier reste privé : seules les personnes qui ont reçu le système (par lien) y ont accès,
+              chacune avec sa propre copie. Il n’est pas inclus dans l’export JSON.
+            </p>
+            {system.help_pdf_path ? (
+              <div className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-2.5 py-2`}>
+                <FileText size={14} className="text-rose-300 shrink-0" />
+                <span className={`flex-1 min-w-0 text-[11px] ${t.textPrimary} truncate`}>{system.help_pdf_name || 'aide-memoire.pdf'}</span>
+                <button type="button" onClick={() => setViewPdf(true)} className={`text-[10px] font-semibold ${t.accent}`}>Voir</button>
+              </div>
+            ) : (
+              <p className={`text-[11px] ${t.textMuted} italic`}>Aucun PDF joint.</p>
+            )}
+            <div className="flex gap-2">
+              <label className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${pdfBusy ? 'opacity-40 pointer-events-none' : ''} ${t.accentBg} ${t.accentBorder} ${t.accent}`}>
+                <Upload size={11} /> {pdfBusy ? 'Envoi…' : system.help_pdf_path ? 'Remplacer' : 'Joindre un PDF'}
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!file) return;
+                    setPdfBusy(true);
+                    await onSetHelpPdf(file);
+                    setPdfBusy(false);
+                  }}
+                />
+              </label>
+              {system.help_pdf_path && (confirmRemovePdf ? (
+                <span className="flex items-center gap-3 px-2 text-[11px] font-semibold">
+                  <button type="button" onClick={() => setConfirmRemovePdf(false)} className={t.textMuted}>Annuler</button>
+                  <button type="button" onClick={async () => { setPdfBusy(true); await onRemoveHelpPdf(); setPdfBusy(false); setConfirmRemovePdf(false); }} className="text-rose-300">Retirer</button>
+                </span>
+              ) : (
+                <button type="button" disabled={pdfBusy} onClick={() => setConfirmRemovePdf(true)} className="px-3 py-1.5 rounded-xl border border-rose-400/40 bg-rose-500/10 text-rose-300 text-[11px] font-semibold disabled:opacity-40">
+                  Retirer
+                </button>
+              ))}
+            </div>
+          </div>
+        </Pf1Collapsible>
+        {viewPdf && system.help_pdf_path && (
+          <HelpPdfViewer path={system.help_pdf_path} name={system.help_pdf_name || 'Aide-mémoire'} onClose={() => setViewPdf(false)} />
+        )}
 
         <Pf1Collapsible title={`Identité (${identityFields.length})`}>
           <div className="space-y-2">

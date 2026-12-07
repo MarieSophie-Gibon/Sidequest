@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { Coins, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
+import { BookOpen, Coins, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
 import { HomebrewPowers } from './HomebrewPowers';
+import { HelpPdfViewer } from './HelpPdfViewer';
 
 interface Props {
   data: HomebrewData;
   onChange: (next: HomebrewData) => void;
+  /** PDF d'aide-mémoire du système (fiche de son propriétaire uniquement). */
+  helpPdf?: { path: string; name: string };
 }
 
 /** Accueil d'une fiche homebrew : défense et combat, valeurs spéciales, sauvegardes, bourse. */
-export function HomebrewHomeSections({ data, onChange }: Props) {
+export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
   const t = useThemeClasses();
   const [openCombat, setOpenCombat] = useState<string | null>(null);
   const [editingSave, setEditingSave] = useState<string | null>(null);
+  const [showHelp, setShowHelp] = useState(false);
   const { structure, values } = data;
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
@@ -25,6 +29,21 @@ export function HomebrewHomeSections({ data, onChange }: Props) {
 
   return (
     <>
+      {helpPdf && (
+        <button
+          type="button"
+          onClick={() => setShowHelp(true)}
+          className={`w-full flex items-center gap-2 ${t.cardBg} border border-rose-400/25 bg-rose-500/5 rounded-2xl px-3 py-2.5 text-left shadow-sm ${t.cardShadow} active:scale-[0.99] transition-all`}
+        >
+          <BookOpen size={14} className="text-rose-300 shrink-0" />
+          <span className="flex-1 min-w-0">
+            <span className={`block text-[10px] font-bold uppercase tracking-wider ${t.textPrimary}`}>Aide-mémoire</span>
+            <span className={`block text-[10px] ${t.textMuted} truncate`}>{helpPdf.name}</span>
+          </span>
+        </button>
+      )}
+      {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
+
       {structure.sections.powers && <HomebrewPowers data={data} onChange={onChange} />}
 
       {identityFields.length > 0 && (

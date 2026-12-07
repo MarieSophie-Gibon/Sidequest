@@ -199,6 +199,9 @@ export interface GameSystemRecord {
   base: HomebrewBase;
   structure: HomebrewStructure;
   share_token: string;
+  /** PDF d'aide-mémoire (bucket « system-files ») et son nom d'origine ; null = aucun. */
+  help_pdf_path?: string | null;
+  help_pdf_name?: string | null;
   /** Système d'origine si celui-ci a été reçu par un lien de partage. */
   copied_from?: string | null;
   created_at: string;
