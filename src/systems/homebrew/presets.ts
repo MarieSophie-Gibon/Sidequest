@@ -1,7 +1,7 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
 import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
 import { applyStructure, normalizeHomebrewData, powersConfigOf, type HomebrewData } from './sheet';
-import type { HbBioColumn, HbBioField, HbCategoryKey, HbFeatureField, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
+import type { HbBioColumn, HbBioField, HbCategoryKey, HbFeatureField, HbFeatureType, HbHomeBlock, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
 export function newId(): string {
@@ -149,6 +149,35 @@ export function restsEnabled(structure: HomebrewStructure): boolean {
 /** Le bloc Ressources est-il présent ? (anciens modèles : suit la section Capacités). */
 export function resourcesEnabled(structure: HomebrewStructure): boolean {
   return structure.sections.resources ?? structure.sections.features;
+}
+
+/** L'onglet Capacités existe-t-il ? (capacités ou ressources). */
+export function featuresTabShown(structure: HomebrewStructure): boolean {
+  return structure.sections.features || resourcesEnabled(structure);
+}
+
+export const HOME_BLOCK_KEYS: HbHomeBlock[] = ['combat', 'specials', 'saves', 'currencies', 'help'];
+export const HOME_BLOCK_LABELS: Record<HbHomeBlock, string> = {
+  combat: 'Défense et combat',
+  specials: 'Valeurs spéciales',
+  saves: 'Sauvegardes',
+  currencies: 'Bourse',
+  help: 'Aide-mémoire',
+};
+
+/**
+ * Blocs affichés sur l'accueil de la fiche (réglés par le MJ). Défense et combat est en haut de
+ * l'onglet Capacités : absent de l'accueil par défaut, sauf s'il n'y a pas d'onglet Capacités.
+ */
+export function homeBlocksOf(structure: HomebrewStructure): Record<HbHomeBlock, boolean> {
+  const set = structure.homeBlocks ?? {};
+  return {
+    combat: !featuresTabShown(structure) || (set.combat ?? false),
+    specials: set.specials ?? true,
+    saves: set.saves ?? true,
+    currencies: set.currencies ?? true,
+    help: set.help ?? true,
+  };
 }
 
 /** PV par défaut : affichés en barre, comme en D&D. */

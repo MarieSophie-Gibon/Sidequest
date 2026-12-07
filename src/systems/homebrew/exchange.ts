@@ -1,5 +1,5 @@
 import type { GameSystemRecord, HomebrewBase, HomebrewStructure } from './types';
-import { BIO_COLUMNS, migrateLegacyPowers } from './presets';
+import { BIO_COLUMNS, HOME_BLOCK_KEYS, migrateLegacyPowers } from './presets';
 
 /**
  * Import / export d'un système homebrew en fichier JSON (format décrit dans docs/format-systeme-json.md).
@@ -108,9 +108,15 @@ export function parseSystemFile(text: string): ParseResult {
   structure.stats = structure.stats.map(st => ({ ...st, short: st.short ?? '', showMod: st.showMod ?? true }));
   structure.skills = structure.skills.map(linkStat);
   structure.combat = structure.combat.map(c => {
-    const { placement, ...rest } = linkStat(c);
-    return placement === 'features' ? { ...rest, placement } : rest;
+    const { id, name, statId } = linkStat(c);
+    return { id, name, statId };
   });
+  if (isObject(s.homeBlocks)) {
+    const blocks = s.homeBlocks;
+    structure.homeBlocks = Object.fromEntries(HOME_BLOCK_KEYS.filter(k => typeof blocks[k] === 'boolean').map(k => [k, blocks[k] as boolean]));
+  } else {
+    delete structure.homeBlocks;
+  }
   if (typeof structure.resourcesTitle === 'string' && structure.resourcesTitle.trim()) structure.resourcesTitle = structure.resourcesTitle.trim().slice(0, 40);
   else delete structure.resourcesTitle;
   structure.saves = structure.saves.map(sv => (sv.skillId === undefined
@@ -118,11 +124,8 @@ export function parseSystemFile(text: string): ParseResult {
     : { ...linkStat(sv), skillId: sv.skillId && skillIds.has(sv.skillId) ? sv.skillId : null }));
   structure.gauges = structure.gauges.map(g => ({ ...g, defaultMax: Number.isFinite(g.defaultMax) ? g.defaultMax : 10 }));
   structure.specials = structure.specials.map(sp => {
-    const { description, placement, ...rest } = sp;
-    const clean = {
-      ...rest, kind: sp.kind ?? 'custom', type: sp.type === 'checkbox' ? 'checkbox' as const : 'number' as const,
-      ...(placement === 'features' && { placement }),
-    };
+    const { description, ...rest } = sp;
+    const clean = { ...rest, kind: sp.kind ?? 'custom', type: sp.type === 'checkbox' ? 'checkbox' as const : 'number' as const };
     return typeof description === 'string' && description.trim() ? { ...clean, description } : clean;
   });
   if (structure.biographyFields) {

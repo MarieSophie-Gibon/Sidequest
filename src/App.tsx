@@ -745,7 +745,7 @@ export default function App() {
                     onUpdateFamiliarHp={data.handleUpdateFamiliarHp}
                     featureGroups={hbData ? featureTypesOf(hbData.structure) : undefined}
                     resourcesTitle={hbData?.structure.resourcesTitle}
-                    top={hbData ? <HomebrewCombatValues data={hbData} onChange={saveHb} placement="features" /> : undefined}
+                    top={hbData ? <HomebrewCombatValues data={hbData} onChange={saveHb} /> : undefined}
                     simpleFamiliars={!!hbData}
                     showFeatures={hbData ? hbData.structure.sections.features : true}
                     showFamiliars={hbData ? !!hbData.structure.sections.familiars : true}

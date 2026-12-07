@@ -7,7 +7,7 @@ import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureField, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
-import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featureFieldsOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
+import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featureFieldsOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
 import { HbSelect } from './ui';
@@ -102,6 +102,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const edit = (next: HomebrewStructure) => { setS(next); setDirty(true); };
   const set = <K extends keyof HomebrewStructure>(key: K, value: HomebrewStructure[K]) => edit({ ...s, [key]: value });
   const cat = categoriesOf(s);
+  const homeBlocks = homeBlocksOf(s);
   const rests = restsOf(s);
   const hp = hpConfigOf(s);
   const gaugeDisplayOptions = (
@@ -446,6 +447,27 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               <div className="grid grid-cols-2 gap-1.5">
                 {CATEGORY_KEYS.map(key => check(cat[key], v => setCat(key, v), CATEGORY_LABELS[key], key))}
               </div>
+            </div>
+            <div>
+              <span className={label}>Page d’accueil de la fiche</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {HOME_BLOCK_KEYS.filter(key => key === 'help' || cat[key]).map(key => {
+                  // Sans onglet Capacités, Défense et combat reste sur l'accueil (sinon il n'apparaîtrait nulle part).
+                  const forced = key === 'combat' && !featuresTabShown(s);
+                  return (
+                    <label key={`home-${key}`} className={`flex items-center gap-2 text-[11px] ${t.textSecondary} ${forced ? 'opacity-60' : 'cursor-pointer'}`}>
+                      <input
+                        type="checkbox"
+                        checked={homeBlocks[key]}
+                        disabled={forced}
+                        onChange={e => set('homeBlocks', { ...(s.homeBlocks ?? {}), [key]: e.target.checked })}
+                      />
+                      {HOME_BLOCK_LABELS[key]}
+                    </label>
+                  );
+                })}
+              </div>
+              <p className={`${hint} mt-1`}>Défense et combat est toujours en haut de l’onglet Capacités ; coche-le pour l’afficher aussi sur l’accueil.</p>
             </div>
             <div>
               <span className={label}>Onglets et repos</span>
@@ -840,23 +862,13 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
 
         {cat.combat && <Pf1Collapsible title={`Défense et combat (${s.combat.length})`}>
           <div className="space-y-2">
-            <p className={hint}>Reliée à une caractéristique : la fiche affiche base + modificateur (ex. CA = 10 + mod. DEX).</p>
+            <p className={hint}>Affichées en haut de l’onglet Capacités. Reliée à une caractéristique : la fiche affiche base + modificateur (ex. CA = 10 + mod. DEX).</p>
             <ListEditor
               items={s.combat}
               onChange={v => set('combat', v)}
               createItem={() => ({ id: newId(), name: '', statId: null })}
               addLabel="Ajouter une valeur"
-              renderExtra={(item, update) => (
-                <>
-                  {statSelect(item.statId, v => update({ statId: v }))}
-                  {(s.sections.features || resourcesEnabled(s)) && check(
-                    item.placement === 'features',
-                    v => update({ placement: v ? 'features' : undefined }),
-                    'En haut de l’onglet Capacités',
-                    `placement-${item.id}`,
-                  )}
-                </>
-              )}
+              renderExtra={(item, update) => statSelect(item.statId, v => update({ statId: v }))}
             />
           </div>
         </Pf1Collapsible>}
@@ -893,12 +905,6 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                     <option value="checkbox">Case à cocher</option>
                   </HbSelect>
                   {specialDescription(item, description => update({ description }))}
-                  {(s.sections.features || resourcesEnabled(s)) && check(
-                    item.placement === 'features',
-                    v => update({ placement: v ? 'features' : undefined }),
-                    'En haut de l’onglet Capacités',
-                    `sp-placement-${item.id}`,
-                  )}
                 </>
               )}
             />

@@ -6,6 +6,7 @@ import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { HomebrewGauge } from './HomebrewGauge';
 import type { HbSpecial } from '../../systems/homebrew/types';
+import { homeBlocksOf } from '../../systems/homebrew/presets';
 
 interface Props {
   data: HomebrewData;
@@ -15,25 +16,20 @@ interface Props {
 }
 
 /**
- * Valeurs de défense et combat : celles de l'accueil, ou celles que le MJ place en haut de l'onglet
- * Capacités (ex. une puissance). Rien n'est affiché s'il n'y en a aucune à cet endroit.
+ * Valeurs de défense et combat : en haut de l'onglet Capacités, et sur l'accueil si le MJ l'a choisi.
+ * Rien n'est affiché si le système n'en a pas.
  */
-export function HomebrewCombatValues({ data, onChange, placement }: Omit<Props, 'helpPdf'> & { placement: 'home' | 'features' }) {
+export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>) {
   const t = useThemeClasses();
   const [openCombat, setOpenCombat] = useState<string | null>(null);
   const { values } = data;
-  const items = data.structure.combat.filter(c => (c.placement === 'features') === (placement === 'features'));
-  // En haut de l'onglet Capacités : aussi les valeurs spéciales que le MJ y a placées.
-  const specials = placement === 'features' ? data.structure.specials.filter(sp => sp.placement === 'features') : [];
-  if (items.length === 0 && specials.length === 0) return null;
-  const title = placement === 'features'
-    ? [...items, ...specials].map(c => c.name).filter(Boolean).join(' · ') || 'Combat'
-    : 'Défense et combat';
+  const items = data.structure.combat;
+  if (items.length === 0) return null;
 
   return (
     <section className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} border-sky-400/22 bg-sky-500/4`}>
       <h4 className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`}>
-        <Shield size={12} /> {title}
+        <Shield size={12} /> Défense et combat
       </h4>
       <div className="grid grid-cols-3 gap-1.5">
         {items.map(c => {
@@ -51,14 +47,6 @@ export function HomebrewCombatValues({ data, onChange, placement }: Omit<Props, 
             </button>
           );
         })}
-        {specials.map(sp => (
-          <label key={sp.id} title={sp.description || undefined} className={`rounded-xl border py-1.5 px-1 flex flex-col items-center gap-1 ${t.inputBg} ${t.cardBorder}`}>
-            <span className={`text-[9px] ${t.textMuted} font-extrabold block uppercase leading-none truncate max-w-full`}>{sp.name}</span>
-            {sp.type === 'checkbox'
-              ? <input type="checkbox" checked={!!values.specials[sp.id]} onChange={e => onChange(setValue(data, 'specials', sp.id, e.target.checked))} />
-              : <MiniNum label={sp.name} value={Number(values.specials[sp.id] ?? 0)} onChange={v => onChange(setValue(data, 'specials', sp.id, v))} />}
-          </label>
-        ))}
       </div>
       {openCombat && (() => {
         const c = items.find(x => x.id === openCombat);
@@ -87,10 +75,10 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
   const articles = structure.helpArticles ?? [];
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
-  // Valeurs placées en haut de l'onglet Capacités : pas sur l'accueil.
-  const numberSpecials = structure.specials.filter(sp => sp.type === 'number' && sp.placement !== 'features');
-  const checkSpecials = structure.specials.filter(sp => sp.type === 'checkbox').slice(1) // la 1re est dans l'en-tête
-    .filter(sp => sp.placement !== 'features');
+  // Blocs de l'accueil choisis par le MJ dans l'éditeur du système.
+  const show = homeBlocksOf(structure);
+  const numberSpecials = show.specials ? structure.specials.filter(sp => sp.type === 'number') : [];
+  const checkSpecials = show.specials ? structure.specials.filter(sp => sp.type === 'checkbox').slice(1) : []; // la 1re est dans l'en-tête
 
   /** Nom d'une valeur spéciale, avec sa description en dessous si le système en donne une. */
   const specialName = (sp: HbSpecial) => (
@@ -115,7 +103,7 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
         </section>
       )}
 
-      {(helpPdf || articles.length > 0) && (
+      {show.help && (helpPdf || articles.length > 0) && (
         <section className={`${card} border-rose-400/25 bg-rose-500/5`}>
           <h4 className={heading}><BookOpen size={12} /> Aide-mémoire</h4>
           <div className="space-y-1.5">
@@ -152,7 +140,7 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
       )}
       {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
 
-      <HomebrewCombatValues data={data} onChange={onChange} placement="home" />
+      {show.combat && <HomebrewCombatValues data={data} onChange={onChange} />}
 
       {(numberSpecials.length > 0 || checkSpecials.length > 0) && (
         <section className={`${card} border-amber-400/22 bg-amber-500/4`}>
@@ -174,7 +162,7 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
         </section>
       )}
 
-      {structure.saves.length > 0 && (
+      {show.saves && structure.saves.length > 0 && (
         <section className={`${card} border-emerald-400/22 bg-emerald-500/4`}>
           <h4 className={heading}><ShieldHalf size={12} /> Sauvegardes</h4>
           <div className="space-y-1.5">
@@ -232,7 +220,7 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
         </section>
       )}
 
-      {structure.currencies.length > 0 && (
+      {show.currencies && structure.currencies.length > 0 && (
         <section className={`${card} border-yellow-400/22 bg-yellow-500/4`}>
           <h4 className={heading}><Coins size={12} /> Bourse</h4>
           <div className="flex flex-wrap gap-2">

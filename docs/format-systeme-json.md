@@ -60,7 +60,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `saves` | oui | liste | Sauvegardes : `{ "id", "name", "statId", "skillId", "display", "defaultMax" }`. `skillId` (facultatif) ajoute la valeur (bonus) d'une compétence. `display` : `"roll"` (jet calculé, par défaut), `"counter"` (valeur suivie actuel/max avec − et +) ou `"boxes"` (cases). En compteur ou en cases, une sauvegarde reliée (`statId` ou `skillId`) a pour maximum le **total de son jet** ; sinon `defaultMax` donne le maximum de départ (3 par défaut), modifiable par le joueur. |
 | `hp` | non | objet | Points de vie : `{ "show", "name", "display" }`. `show: false` = jeu sans PV ; `display` : `"bar"` (barre, par défaut), `"counter"` (− / +) ou `"boxes"` (cases). Absent = PV affichés en barre. |
 | `gauges` | oui | liste | Jauges en plus des PV : `{ "id", "name", "defaultMax", "display", "placement" }`. `display` : `"counter"` (par défaut) ou `"boxes"` (une case par point, 30 au plus, sinon compteur). `placement` : `"header"` (en-tête de la fiche, par défaut) ou `"home"` (accueil, sous l’en-tête). Le joueur peut changer le maximum sur sa fiche. |
-| `combat` | oui | liste | Valeurs de défense ou de combat : `{ "id", "name", "statId", "placement" }` (base + modificateur). `"placement": "features"` l’affiche en haut de l’onglet Capacités au lieu de l’accueil. |
+| `combat` | oui | liste | Valeurs de défense ou de combat : `{ "id", "name", "statId" }` (base + modificateur), affichées en haut de l’onglet Capacités. |
 | `specials` | oui | liste | Valeurs spéciales : `{ "id", "kind", "name", "type", "description" }`. `kind` vaut `"custom"` pour une valeur à toi ; `type` vaut `"number"` ou `"checkbox"` ; `description` (facultatif) s’affiche sous le nom sur la fiche. |
 | `attacks` | oui | objet | `{ "enabled", "types", "baseBonusId" }`. `types` : liste parmi `"contact"`, `"distance"`, `"sort"`. |
 | `spellSlots` | oui | booléen | Ancien réglage, garder `false` sauf sorts à emplacements. |
@@ -72,6 +72,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `featureFields` | non | liste | Champs ajoutés à chaque capacité, voir [Champs des capacités](#champs-des-capacités). |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
 | `resourcesTitle` | non | texte | Nom du bloc Ressources sur la fiche (ex. « Réserve ») ; absent = « Ressources ». |
+| `homeBlocks` | non | objet | Blocs affichés sur l’accueil de la fiche : `combat`, `specials`, `saves`, `currencies`, `help` (booléens). Absent = tout sauf `combat` ; sans onglet Capacités, `combat` est toujours sur l’accueil. |
 | `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges, sauvegardes suivies et valeurs suivies des capacités au maximum. |
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |

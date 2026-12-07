@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterShowsHp, characterSystemLabel, hpConfigOf, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
+import { characterShowsHp, characterSystemLabel, homeBlocksOf, hpConfigOf, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
 import {
   applyStructure, boxValue, createHomebrewData, normalizeHomebrewData,
   rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, statModifier,
@@ -146,6 +146,19 @@ describe('modèle modifié après la création de la fiche', () => {
 
   it('données illisibles : rien n’est écrit', () => {
     expect(applyStructure(null, scoreStructure())).toBeNull();
+  });
+});
+
+describe('blocs de l’accueil', () => {
+  it('par défaut : tout sauf Défense et combat (en haut de l’onglet Capacités)', () => {
+    expect(homeBlocksOf(presetStructure('dnd5e'))).toEqual({ combat: false, specials: true, saves: true, currencies: true, help: true });
+  });
+
+  it('le MJ choisit ; sans onglet Capacités, Défense et combat reste sur l’accueil', () => {
+    const s = { ...presetStructure('dnd5e'), homeBlocks: { combat: true, saves: false } };
+    expect(homeBlocksOf(s)).toMatchObject({ combat: true, saves: false, specials: true });
+    const noTab = { ...s, homeBlocks: { combat: false }, sections: { ...s.sections, features: false, resources: false } };
+    expect(homeBlocksOf(noTab).combat).toBe(true);
   });
 });
 
