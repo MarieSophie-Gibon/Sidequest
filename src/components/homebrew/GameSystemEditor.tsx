@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, Save, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
+import { powersConfigOf } from '../../systems/homebrew/sheet';
+import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { GameSystemRecord, HbAttackType, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { CATEGORY_KEYS, categoriesOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
@@ -10,6 +13,8 @@ interface Props {
   system: GameSystemRecord;
   onSave: (fields: { name: string; description: string | null; structure: HomebrewStructure }) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
+  /** Nouveau lien de partage (l'ancien cesse de fonctionner). */
+  onRegenerateLink: () => Promise<GameSystemRecord | null>;
   onClose: () => void;
   /** Création d'un héros en cours : nom du héros et création une fois le modèle configuré. */
   heroName?: string;
@@ -45,10 +50,11 @@ const SECTION_LABELS: Record<keyof HbSections, string> = {
   familiars: 'Familiers',
   biography: 'Biographie',
   notes: 'Notes',
+  powers: 'Pouvoirs (accueil)',
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
-export function GameSystemEditor({ system, onSave, onDelete, onClose, heroName, onCreateHero }: Props) {
+export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, onClose, heroName, onCreateHero }: Props) {
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
@@ -57,6 +63,27 @@ export function GameSystemEditor({ system, onSave, onDelete, onClose, heroName, 
   const [saving, setSaving] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(systemShareLink(system));
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2000);
+    } catch { /* presse-papiers indisponible : le lien reste affiché */ }
+  };
+
+  /** Télécharge le système tel qu'il est dans l'éditeur (modifications non enregistrées comprises). */
+  const downloadFile = () => {
+    const file = exportSystem({ name: name.trim() || system.name, description: description.trim() || null, base: system.base, structure: s });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = systemFileName(file.name);
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const input = `${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-lg px-2.5 py-1.5 text-xs w-full focus:outline-none`;
   const select = `${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-lg px-2 py-1 text-[11px] focus:outline-none`;
@@ -203,6 +230,39 @@ export function GameSystemEditor({ system, onSave, onDelete, onClose, heroName, 
               <span className={label}>Description</span>
               <textarea value={description} maxLength={2000} onChange={e => { setDescription(e.target.value); setDirty(true); }} className={`${input} h-20 resize-none`} placeholder="Univers, ton, inspirations…" />
             </div>
+          </div>
+        </Pf1Collapsible>
+
+        <Pf1Collapsible title="Partage et fichier">
+          <div className="space-y-2.5">
+            <p className={hint}>
+              Envoie ce lien à ton MJ ou aux joueurs de la campagne : chacun reçoit sa propre copie du système
+              (il peut la modifier et la partager à son tour). Ton système reste privé et tes modifications
+              ultérieures ne sont pas reportées sur les copies.
+            </p>
+            <div className="flex gap-2">
+              <input readOnly value={systemShareLink(system)} onFocus={e => e.target.select()} className={`${input} font-mono text-[10px]`} aria-label="Lien de partage du système" />
+              <button type="button" onClick={copyLink} className={`shrink-0 flex items-center gap-1 px-2.5 rounded-lg border text-[10px] font-semibold ${t.accentBg} ${t.accentBorder} ${t.accent}`}>
+                {linkCopied ? <><Check size={11} /> Copié</> : <><Copy size={11} /> Copier</>}
+              </button>
+            </div>
+            {confirmRegenerate ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
+                <span>L’ancien lien ne fonctionnera plus (les copies déjà reçues restent).</span>
+                <span className="flex gap-3 font-semibold shrink-0">
+                  <button type="button" onClick={() => setConfirmRegenerate(false)}>Annuler</button>
+                  <button type="button" onClick={async () => { await onRegenerateLink(); setConfirmRegenerate(false); }} className="text-amber-300">Régénérer</button>
+                </span>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmRegenerate(true)} className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary}`}>
+                <RefreshCw size={11} /> Régénérer le lien (révoquer l’ancien)
+              </button>
+            )}
+            <button type="button" onClick={downloadFile} className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary}`}>
+              <Download size={11} /> Exporter en fichier (.json)
+            </button>
+            <p className={hint}>Le fichier se réimporte depuis « Créer un nouvel aventurier » → Homebrew → Importer.</p>
           </div>
         </Pf1Collapsible>
 
@@ -424,6 +484,61 @@ export function GameSystemEditor({ system, onSave, onDelete, onClose, heroName, 
           </div>
         </Pf1Collapsible>}
 
+        {s.sections.powers && (() => {
+          const pc = powersConfigOf(s);
+          const setPc = (patch: Partial<typeof pc>) => set('powers', { ...pc, ...patch });
+          const text = (labelText: string, value: string, onChange: (v: string) => void, placeholder: string) => (
+            <label className={`block text-[10px] ${t.textMuted}`}>
+              {labelText}
+              <input value={value} maxLength={40} placeholder={placeholder} onChange={e => onChange(e.target.value)} className={`${input} mt-0.5`} />
+            </label>
+          );
+          return (
+            <Pf1Collapsible title={`Pouvoirs : ${pc.title || 'réglages'}`}>
+              <div className="space-y-2">
+                <p className={hint}>
+                  Le joueur ajoute ses pouvoirs sur l’accueil de sa fiche. Chacun a une valeur (max et actuelle),
+                  une réserve d’autant de dés que la valeur actuelle, et des utilisations maîtrisées.
+                  Un repos « recharge automatique » remet tout au maximum.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {text('Titre du bloc', pc.title, v => setPc({ title: v }), 'Pouvoirs')}
+                  {text('Nom de la valeur', pc.ratingLabel, v => setPc({ ratingLabel: v }), 'Puissance')}
+                </div>
+                <label className={`block text-[10px] ${t.textMuted}`}>
+                  Types, séparés par des virgules (vide = aucun)
+                  <input
+                    value={pc.kinds.join(', ')}
+                    placeholder="Pouvoir, Gadget"
+                    onChange={e => setPc({ kinds: e.target.value.split(',').map(k => k.trim()) })}
+                    className={`${input} mt-0.5`}
+                  />
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                    Valeur min
+                    <input type="number" min={0} max={pc.ratingMax} value={pc.ratingMin} onChange={e => setPc({ ratingMin: Math.max(0, Math.min(pc.ratingMax, Math.trunc(Number(e.target.value) || 0))) })} className={`${select} w-14 font-mono`} />
+                  </label>
+                  <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                    max
+                    <input type="number" min={pc.ratingMin} max={30} value={pc.ratingMax} onChange={e => setPc({ ratingMax: Math.max(pc.ratingMin, Math.min(30, Math.trunc(Number(e.target.value) || 1))) })} className={`${select} w-14 font-mono`} />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {text('Dé de réserve (vide = pas de réserve)', pc.reserveDie, v => setPc({ reserveDie: v }), 'd6')}
+                  {text('Relance (vide = aucune)', pc.relaunchLabel, v => setPc({ relaunchLabel: v }), 'Relance')}
+                  {text('Dés gagnés par le MJ (vide = masqué)', pc.backlashLabel, v => setPc({ backlashLabel: v }), 'Contrecoup')}
+                  {text('Utilisations maîtrisées (vide = aucune)', pc.masteryLabel, v => setPc({ masteryLabel: v }), 'Utilisations maîtrisées')}
+                  {text('Bonus d’une utilisation maîtrisée', pc.masteryBonus, v => setPc({ masteryBonus: v }), '+1d8')}
+                </div>
+                {pc.relaunchLabel && (
+                  <p className={hint}>{pc.relaunchLabel} : quand la réserve est vide, la valeur actuelle baisse de 1 et la réserve est reconstituée.{pc.backlashLabel && ` Les dés de ${pc.backlashLabel} affichés = valeur max − valeur actuelle.`}</p>
+                )}
+              </div>
+            </Pf1Collapsible>
+          );
+        })()}
+
         {cat.stats && <Pf1Collapsible title={`Caractéristiques (${s.stats.length})`}>
           <div className="space-y-2.5">
           <label className={`flex items-center justify-between gap-2 text-[11px] ${t.textSecondary}`}>
@@ -431,6 +546,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onClose, heroName, 
             <select value={s.modifierRule ?? 'dnd'} onChange={e => set('modifierRule', e.target.value as HbModifierRule)} className={select}>
               <option value="dnd">D&D (10 = 0, 12 = +1, 8 = −1…)</option>
               <option value="libre">Libre (saisi par le joueur)</option>
+              <option value="score">Score (la valeur s’ajoute telle quelle)</option>
             </select>
           </label>
           {s.stats.length === 0 && (
@@ -457,6 +573,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onClose, heroName, 
         {cat.skills && <Pf1Collapsible title={`Compétences (${s.skills.length})`}>
           <div className="space-y-2">
             {check(s.proficiency, v => set('proficiency', v), 'Case de maîtrise sur les compétences et sauvegardes')}
+            {check(!!s.skillRanks, v => set('skillRanks', v), 'Compétences notées (le joueur saisit un rang, ajouté au jet)')}
             {s.skills.length === 0 && (
               <button type="button" onClick={() => edit(prefillDnd(s, 'skills'))} className={`w-full py-2 rounded-xl border ${t.accentBorder} ${t.accentBg} ${t.accent} text-[11px] font-bold`}>
                 Ajouter les 18 compétences de D&D
@@ -484,7 +601,20 @@ export function GameSystemEditor({ system, onSave, onDelete, onClose, heroName, 
             onChange={v => set('saves', v)}
             createItem={() => ({ id: newId(), name: '', statId: null })}
             addLabel="Ajouter une sauvegarde"
-            renderExtra={(item, update) => statSelect(item.statId, v => update({ statId: v }))}
+            renderExtra={(item, update) => (
+              <>
+                {statSelect(item.statId, v => update({ statId: v }))}
+                {s.skillRanks && cat.skills && s.skills.length > 0 && (
+                  <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                    + rang de
+                    <select value={item.skillId ?? ''} onChange={e => update({ skillId: e.target.value || null })} className={`${select} max-w-32`}>
+                      <option value="">Aucune</option>
+                      {s.skills.map(sk => <option key={sk.id} value={sk.id}>{sk.name || 'Sans nom'}</option>)}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
           />
           </div>
         </Pf1Collapsible>}

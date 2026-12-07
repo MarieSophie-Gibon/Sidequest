@@ -318,3 +318,25 @@ d’un objet homebrew stocke l’id de sa catégorie.
 | **5a** | Repos (éditeur + boutons sur la fiche) et ressources (puces, puces avec valeur, recharge par repos) |
 | **5b** | Sorts : champs à cocher et mode de gestion (emplacements / préparés / libre) |
 | **5c** | Familiers et inventaire (catégories et champs à cocher) |
+
+## 11. Lot 6 — systèmes « à score », pouvoirs, partage et fichier (demandé le 2026-12-07)
+
+Besoin : faire tourner un JDR maison non public (caractéristiques et compétences de 0 à 6, pouvoirs à réserve
+de dés) sans l'inscrire dans le code ni le rendre visible à tous.
+
+1. **Moteur** (options génériques de l'éditeur, aucun JDR nommé dans le code) :
+   - règle de modificateur **« score »** : la valeur s'ajoute telle quelle (départ à 0) ;
+   - **compétences notées** (`skillRanks`) : un rang par compétence, ajouté au jet ;
+   - **sauvegarde reliée à une compétence** (`skillId`) : caractéristique + rang de la compétence ;
+   - **bloc Pouvoirs** (section `powers`) : valeur max / actuelle, réserve de dés, relance (valeur −1, réserve
+     reconstituée), dés gagnés par le MJ (max − actuelle), utilisations maîtrisées. Un repos automatique
+     remet tout au maximum.
+2. **Fichier JSON** : export depuis l'éditeur, import depuis « Forger un nouveau héros ».
+   Format : [format-systeme-json.md](format-systeme-json.md).
+3. **Partage par lien** (`?system=<share_token>`) : la fonction `import_shared_system` crée une **copie**
+   dans le compte de la personne qui ouvre le lien (colonne `copied_from`, une seule copie par personne et
+   par original). La copie se modifie et se repartage ; les changements de l'original ne sont pas reportés.
+   « Régénérer le lien » révoque l'ancien. Le partage des fiches vers le MJ reste celui de `share_invites`.
+
+Choix : copie plutôt qu'accès partagé, car la fiche garde déjà une copie figée de la structure et la RLS
+« propriétaire seul » de `game_systems` reste inchangée.

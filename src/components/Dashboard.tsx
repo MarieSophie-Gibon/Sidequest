@@ -9,7 +9,7 @@ const SYSTEM_BADGE: Record<GameSystem, string> = {
   homebrew: 'text-emerald-300 bg-emerald-500/12 border-emerald-400/35',
 };
 import { useThemeClasses } from '../contexts/AppSettingsContext';
-import { BookMarked, ChevronRight, Coffee, Mail, MessageSquare, Swords, User } from 'lucide-react';
+import { BookMarked, ChevronRight, Coffee, Mail, MessageSquare, Swords, Upload, User } from 'lucide-react';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystemRecord, HomebrewStructure } from '../systems/homebrew/types';
 import { SharedCharactersSection } from './SharedCharactersSection';
@@ -36,11 +36,13 @@ interface Props {
   onStartNewModel: (modelName: string, heroName: string, heroRace: string) => Promise<boolean>;
   /** Ouvre un modèle dans l'éditeur de systèmes. */
   onOpenGameSystem: (id: string) => void;
+  /** Importe un modèle depuis le contenu d'un fichier JSON ; renvoie le modèle créé (null si refusé). */
+  onImportSystem: (text: string) => Promise<GameSystemRecord | null>;
 }
 
 export function Dashboard({
   characters, sharedCharacters, onLeaveShare, campaigns, onCreateCampaign, onRenameCampaign, onDeleteCampaign, onAssignCampaign,
-  emailConfirmed, onLoadCharacter, onCreateCharacter, gameSystems, onStartNewModel, onOpenGameSystem,
+  emailConfirmed, onLoadCharacter, onCreateCharacter, gameSystems, onStartNewModel, onOpenGameSystem, onImportSystem,
 }: Props) {
   const [isCreateHeroModalOpen, setIsCreateHeroModalOpen] = useState(false);
   const [newHeroNameInput, setNewHeroNameInput] = useState('Nouveau Héros');
@@ -300,13 +302,30 @@ export function Dashboard({
                     <p className={`text-[10px] ${t.textMuted}`}>Étape suivante : coche les éléments de ton jeu (caractéristiques, compétences, sorts…), puis crée le héros.</p>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setNewModelOpen(true)}
-                    className={`w-full py-1.5 rounded-xl border border-dashed ${t.cardBorder} text-[11px] font-semibold ${t.textSecondary}`}
-                  >
-                    + Nouveau modèle
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setNewModelOpen(true)}
+                      className={`py-1.5 rounded-xl border border-dashed ${t.cardBorder} text-[11px] font-semibold ${t.textSecondary}`}
+                    >
+                      + Nouveau modèle
+                    </button>
+                    <label className={`flex items-center justify-center gap-1 py-1.5 rounded-xl border border-dashed ${t.cardBorder} text-[11px] font-semibold ${t.textSecondary} cursor-pointer`}>
+                      <Upload size={11} /> Importer (.json)
+                      <input
+                        type="file"
+                        accept=".json,application/json"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!file) return;
+                          const imported = await onImportSystem(await file.text());
+                          if (imported) setModelId(imported.id);
+                        }}
+                      />
+                    </label>
+                  </div>
                 )}
                 {selectedModel && (
                   <p className={`text-[10px] ${t.textMuted}`}>

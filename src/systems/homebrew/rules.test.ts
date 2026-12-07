@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { presetStructure } from './presets';
+import {
+  backlashDice, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
+  rollTotal, setPowers, setValue, spendReserve, statModifier,
+} from './sheet';
+import type { HomebrewStructure } from './types';
+
+/** Système « 0 à 6 » : la valeur s'ajoute telle quelle, compétences notées, sauvegarde reliée à une compétence. */
+function scoreStructure(): HomebrewStructure {
+  const s = presetStructure('libre');
+  return {
+    ...s,
+    modifierRule: 'score',
+    skillRanks: true,
+    categories: { ...s.categories!, skills: true, saves: true },
+    stats: [{ id: 'for', name: 'Force', short: 'FOR', showMod: false }],
+    skills: [{ id: 'endurance', name: 'Endurance physique', statId: 'for' }],
+    saves: [{ id: 'res-phys', name: 'Résistance Physique', statId: 'for', skillId: 'endurance' }],
+    sections: { ...s.sections, powers: true },
+    powers: {
+      title: 'Pouvoirs', kinds: ['Pouvoir', 'Gadget'], ratingLabel: 'Puissance', ratingMin: 1, ratingMax: 10,
+      reserveDie: 'd6', relaunchLabel: 'Relance', backlashLabel: 'Contrecoup', masteryLabel: 'Utilisations maîtrisées', masteryBonus: '+1d8',
+    },
+  };
+}
+
+describe('règle « score » et compétences notées', () => {
+  it('caractéristiques à 0 au départ, la valeur est le modificateur', () => {
+    let data = createHomebrewData(scoreStructure());
+    expect(data.values.stats.for).toBe(0);
+    data = setValue(data, 'stats', 'for', 4);
+    expect(statModifier(data, 'for')).toBe(4);
+  });
+
+  it('compétence : caractéristique + rang + divers', () => {
+    let data = createHomebrewData(scoreStructure());
+    data = setValue(data, 'stats', 'for', 4);
+    data = setValue(data, 'skills', 'endurance', { bonus: 1, prof: false, rank: 3 });
+    const skill = data.structure.skills[0];
+    expect(rollTotal(data, skill, 'skills')).toEqual({ total: 8, parts: [['FOR', 4], ['Rang', 3], ['Divers', 1]] });
+  });
+
+  it('sauvegarde reliée à une compétence : caractéristique + rang de la compétence', () => {
+    let data = createHomebrewData(scoreStructure());
+    data = setValue(data, 'stats', 'for', 4);
+    data = setValue(data, 'skills', 'endurance', { bonus: 0, prof: false, rank: 3 });
+    const save = data.structure.saves[0];
+    expect(rollTotal(data, save, 'saves')).toEqual({ total: 7, parts: [['FOR', 4], ['Endurance physique', 3]] });
+  });
+
+  it('sans compétences notées, le rang est ignoré', () => {
+    let data = createHomebrewData({ ...scoreStructure(), skillRanks: false });
+    data = setValue(data, 'skills', 'endurance', { bonus: 0, prof: false, rank: 3 });
+    expect(rollTotal(data, data.structure.skills[0], 'skills').total).toBe(0);
+    expect(rollTotal(data, data.structure.saves[0], 'saves').total).toBe(0);
+  });
+});
+
+describe('pouvoirs', () => {
+  const withPower = (rating: number) => {
+    const data = createHomebrewData(scoreStructure());
+    return setPowers(data, [{ ...newPower(data, 'p1'), name: 'Télékinésie', rating, current: rating, reserve: rating }]);
+  };
+
+  it('nouveau pouvoir : premier type, valeur minimale, réserve pleine', () => {
+    const data = createHomebrewData(scoreStructure());
+    expect(newPower(data, 'x')).toMatchObject({ kind: 'Pouvoir', rating: 1, current: 1, reserve: 1 });
+  });
+
+  it('la réserve se dépense sans passer sous 0 ni dépasser la valeur actuelle', () => {
+    let data = withPower(6);
+    data = spendReserve(data, 'p1', 2);
+    expect(powersOf(data)[0].reserve).toBe(4);
+    data = spendReserve(data, 'p1', 10);
+    expect(powersOf(data)[0].reserve).toBe(0);
+    data = spendReserve(data, 'p1', -10);
+    expect(powersOf(data)[0].reserve).toBe(6);
+  });
+
+  it('relance : valeur actuelle −1, réserve reconstituée, dés de contrecoup = écart', () => {
+    let data = spendReserve(withPower(6), 'p1', 6);
+    data = relaunchPower(data, 'p1');
+    expect(powersOf(data)[0]).toMatchObject({ rating: 6, current: 5, reserve: 5 });
+    expect(backlashDice(powersOf(data)[0])).toBe(1);
+    data = relaunchPower(spendReserve(data, 'p1', 5), 'p1');
+    expect(powersOf(data)[0]).toMatchObject({ current: 4, reserve: 4 });
+    expect(backlashDice(powersOf(data)[0])).toBe(2);
+  });
+
+  it('récupération complète : valeur actuelle et réserve au maximum', () => {
+    let data = relaunchPower(spendReserve(withPower(6), 'p1', 6), 'p1');
+    data = recoverPowers(data);
+    expect(powersOf(data)[0]).toMatchObject({ current: 6, reserve: 6 });
+  });
+
+  it('valeur ramenée dans les bornes du système', () => {
+    const data = withPower(15);
+    expect(powersOf(data)[0]).toMatchObject({ rating: 10, current: 10, reserve: 10 });
+  });
+
+  it('les pouvoirs et sorts préparés survivent à la relecture de la fiche', () => {
+    const data = withPower(3);
+    const withPrepared = { ...data, values: { ...data.values, prepared: [{ id: 'a', spellId: 's', cast: false }] } };
+    const reread = normalizeHomebrewData(JSON.parse(JSON.stringify(withPrepared)))!;
+    expect(powersOf(reread)).toHaveLength(1);
+    expect(reread.values.prepared).toHaveLength(1);
+  });
+});

@@ -26,6 +26,7 @@ import { HomebrewCombatHUD } from './components/homebrew/HomebrewCombatHUD';
 import { HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections';
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
+import { parseSystemFile } from './systems/homebrew/exchange';
 import { featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
@@ -73,6 +74,7 @@ const HOME_THEME: CharacterTheme = { themeName: 'violet', bgChoice: 'light', bgO
 /** Fenêtres de pure consultation, autorisées sur une fiche en lecture seule. */
 const READ_ONLY_MODALS = new Set(['pf1_help']);
 const PENDING_SHARE_KEY = 'sidequest_pending_share';
+const PENDING_SYSTEM_KEY = 'sidequest_pending_system';
 
 export default function App() {
   const t = useThemeClasses();
@@ -139,13 +141,19 @@ export default function App() {
   const editingSystem = gameSystems.systems.find(s => s.id === editingSystemId) ?? null;
   const [pf1AttackTarget, setPf1AttackTarget] = useState<Pf1Attack | null>(null);
 
-  // Lien de partage MJ (?share=<jeton>) : mis de côté jusqu'à la connexion, puis accepté.
+  // Liens de partage (?share=<jeton> : fiche pour le MJ ; ?system=<jeton> : système de jeu) :
+  // mis de côté jusqu'à la connexion, puis acceptés.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const token = params.get('share');
-    if (!token) return;
-    try { sessionStorage.setItem(PENDING_SHARE_KEY, token); } catch { /* stockage indisponible */ }
-    params.delete('share');
+    let changed = false;
+    for (const [param, key] of [['share', PENDING_SHARE_KEY], ['system', PENDING_SYSTEM_KEY]] as const) {
+      const token = params.get(param);
+      if (!token) continue;
+      try { sessionStorage.setItem(key, token); } catch { /* stockage indisponible */ }
+      params.delete(param);
+      changed = true;
+    }
+    if (!changed) return;
     const query = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
   }, []);
@@ -153,9 +161,19 @@ export default function App() {
   const { acceptShare } = data;
   useEffect(() => {
     if (!userId) return;
-    let token: string | null = null;
-    try { token = sessionStorage.getItem(PENDING_SHARE_KEY); sessionStorage.removeItem(PENDING_SHARE_KEY); } catch { /* stockage indisponible */ }
+    const take = (key: string) => {
+      try { const v = sessionStorage.getItem(key); sessionStorage.removeItem(key); return v; } catch { return null; }
+    };
+    const token = take(PENDING_SHARE_KEY);
     if (token) acceptShare(token);
+    const systemToken = take(PENDING_SYSTEM_KEY);
+    if (systemToken) {
+      gameSystems.acceptSystemShare(systemToken).then(copy => {
+        if (!copy) return;
+        showAlert('Système reçu', `« ${copy.name} » est maintenant dans tes modèles. Tu peux créer un héros avec, ou le partager à ton tour.`);
+        setEditingSystemId(copy.id);
+      });
+    }
     // acceptShare change d'identité à chaque rendu : on ne réagit qu'à la connexion.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -456,6 +474,7 @@ export default function App() {
               system={editingSystem}
               onSave={(fields) => gameSystems.saveSystem(editingSystem.id, fields)}
               onDelete={() => gameSystems.deleteSystem(editingSystem.id)}
+              onRegenerateLink={() => gameSystems.regenerateShareLink(editingSystem.id)}
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}
               heroName={pendingHero?.name}
               onCreateHero={pendingHero ? async (structure) => {
@@ -489,6 +508,14 @@ export default function App() {
                 return true;
               }}
               onOpenGameSystem={setEditingSystemId}
+              onImportSystem={async (text) => {
+                const parsed = parseSystemFile(text);
+                if (!parsed.ok) {
+                  showAlert('Import impossible', parsed.error);
+                  return null;
+                }
+                return gameSystems.importSystem(parsed.system);
+              }}
             />
           )}
 

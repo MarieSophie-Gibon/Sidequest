@@ -13,10 +13,14 @@ export interface HbIdentityField {
   /** Champ stocké dans la colonne du personnage (race, classe) plutôt qu'en texte libre. */
   column?: 'race' | 'class';
 }
-/** Calcul du modificateur : D&D (10 = 0, 12 = +1…) ou libre (saisi par le joueur). */
-export type HbModifierRule = 'dnd' | 'libre';
+/**
+ * Calcul du modificateur : D&D (10 = 0, 12 = +1…), libre (saisi par le joueur)
+ * ou score (la valeur s'ajoute telle quelle, ex. caractéristique de 0 à 6).
+ */
+export type HbModifierRule = 'dnd' | 'libre' | 'score';
 export interface HbSkill { id: string; name: string; statId: string | null }
-export interface HbSave { id: string; name: string; statId: string | null }
+/** skillId : compétence dont le rang s'ajoute au jet (si les compétences ont un rang). */
+export interface HbSave { id: string; name: string; statId: string | null; skillId?: string | null }
 export interface HbGauge { id: string; name: string; defaultMax: number }
 /** Valeur de défense ou de combat, éventuellement reliée à une caractéristique (base + modificateur). */
 export interface HbCombatValue { id: string; name: string; statId: string | null }
@@ -33,6 +37,34 @@ export type HbSpellField = 'damage' | 'save' | 'cost' | 'duration' | 'school' | 
 export type HbItemField = 'bonus' | 'dm';
 /** Catégorie d'inventaire définie par le MJ (Armes, Armures, Équipement…). */
 export interface HbItemCategory { id: string; name: string; fields: HbItemField[] }
+
+/**
+ * Bloc « Pouvoirs » : capacités notées (ex. Puissance) avec une réserve de dés qui se vide à l'usage
+ * et des utilisations maîtrisées. Les libellés sont choisis par le MJ.
+ */
+export interface HbPowersConfig {
+  /** Titre du bloc (« Pouvoirs et Gadgets »). */
+  title: string;
+  /** Types proposés au joueur (« Pouvoir », « Gadget ») ; vide = pas de type. */
+  kinds: string[];
+  /** Nom de la valeur (« Puissance »). */
+  ratingLabel: string;
+  ratingMin: number;
+  ratingMax: number;
+  /** Réserve : autant de dés que la valeur actuelle, de ce type (« d6 ») ; vide = pas de réserve. */
+  reserveDie: string;
+  /**
+   * Nom de la relance (« Relance ») : réserve vide → valeur actuelle −1 et réserve reconstituée.
+   * Vide = pas de relance.
+   */
+  relaunchLabel: string;
+  /** Nom des dés gagnés par le MJ (écart valeur max − actuelle, ex. « Contrecoup ») ; vide = non affiché. */
+  backlashLabel: string;
+  /** Nom des utilisations maîtrisées ; vide = aucune. */
+  masteryLabel: string;
+  /** Bonus d'une utilisation maîtrisée (« +1d8 »). */
+  masteryBonus: string;
+}
 
 /** Gestion des sorts : emplacements (D&D), sorts préparés (Pathfinder) ou liste libre. */
 export type HbSpellMode = 'slots' | 'prepared' | 'free';
@@ -85,6 +117,8 @@ export interface HbSections {
   familiars: boolean;
   biography: boolean;
   notes: boolean;
+  /** Bloc Pouvoirs sur l'accueil de la fiche ; absent = non. */
+  powers?: boolean;
 }
 
 /** Catégories de données que le MJ coche ou décoche (le contenu est conservé si décoché). */
@@ -104,6 +138,8 @@ export interface HomebrewStructure {
   stats: HbStat[];
   /** Case de maîtrise sur chaque compétence et sauvegarde. */
   proficiency: boolean;
+  /** Chaque compétence a un rang saisi par le joueur, ajouté au jet ; absent = non. */
+  skillRanks?: boolean;
   skills: HbSkill[];
   saves: HbSave[];
   gauges: HbGauge[];
@@ -129,6 +165,8 @@ export interface HomebrewStructure {
   itemCategories?: HbItemCategory[];
   /** Familiers : champ « Capacités / attaque » en plus de nom, description, image et PV. */
   familiarAbilities?: boolean;
+  /** Réglages du bloc Pouvoirs (si la section est cochée) ; absent = réglages par défaut. */
+  powers?: HbPowersConfig;
 }
 
 /** Système tel que stocké en base (table game_systems). */
@@ -140,6 +178,8 @@ export interface GameSystemRecord {
   base: HomebrewBase;
   structure: HomebrewStructure;
   share_token: string;
+  /** Système d'origine si celui-ci a été reçu par un lien de partage. */
+  copied_from?: string | null;
   created_at: string;
   updated_at: string;
 }

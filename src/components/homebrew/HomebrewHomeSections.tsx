@@ -3,6 +3,7 @@ import { Coins, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { combatTotal, rollTotal, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { HbBreakdownText, MiniNum } from './ui';
+import { HomebrewPowers } from './HomebrewPowers';
 
 interface Props {
   data: HomebrewData;
@@ -23,6 +24,8 @@ export function HomebrewHomeSections({ data, onChange }: Props) {
 
   return (
     <>
+      {structure.sections.powers && <HomebrewPowers data={data} onChange={onChange} />}
+
       {identityFields.length > 0 && (
         <section className={card}>
           <h4 className={heading}><IdCard size={12} /> Identité</h4>

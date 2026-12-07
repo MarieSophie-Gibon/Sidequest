@@ -2,6 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import type { GameSystemRecord, HomebrewBase, HomebrewStructure } from '../systems/homebrew/types';
 import { presetStructure } from '../systems/homebrew/presets';
+import type { ImportedSystem } from '../systems/homebrew/exchange';
+
+/** Lien à envoyer pour partager un système : la personne qui l'ouvre en reçoit une copie. */
+export function systemShareLink(system: GameSystemRecord): string {
+  return `${window.location.origin}/?system=${system.share_token}`;
+}
 
 /** Systèmes homebrew du MJ connecté (table game_systems). */
 export function useGameSystems(userId: string | undefined, showAlert: (title: string, text: string) => void) {
@@ -45,6 +51,49 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     return data as GameSystemRecord;
   }
 
+  /** Crée un système à partir d'un fichier importé (déjà vérifié par parseSystemFile). */
+  async function importSystem(file: ImportedSystem): Promise<GameSystemRecord | null> {
+    const { data, error } = await supabase
+      .from('game_systems')
+      .insert([{ name: file.name, description: file.description, base: file.base, structure: file.structure }])
+      .select('*')
+      .single();
+    if (error || !data) {
+      showAlert('Erreur', error?.message || 'Impossible d’importer le système.');
+      return null;
+    }
+    setSystems(prev => [data as GameSystemRecord, ...prev]);
+    return data as GameSystemRecord;
+  }
+
+  /** Nouveau lien de partage : l'ancien ne fonctionne plus (les copies déjà reçues restent). */
+  async function regenerateShareLink(id: string): Promise<GameSystemRecord | null> {
+    const { data, error } = await supabase
+      .from('game_systems')
+      .update({ share_token: crypto.randomUUID() })
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error || !data) {
+      showAlert('Erreur', error?.message || 'Impossible de régénérer le lien.');
+      return null;
+    }
+    setSystems(prev => prev.map(s => (s.id === id ? data as GameSystemRecord : s)));
+    return data as GameSystemRecord;
+  }
+
+  /** Lien de système ouvert : copie le système dans le compte connecté, renvoie la copie. */
+  async function acceptSystemShare(token: string): Promise<GameSystemRecord | null> {
+    const { data: id, error } = await supabase.rpc('import_shared_system', { p_token: token });
+    if (error || !id) {
+      showAlert('Partage de système', error?.message || 'Ce lien de système est invalide ou a été révoqué.');
+      return null;
+    }
+    const list = await loadSystems();
+    setSystems(list);
+    return list.find(s => s.id === id) ?? null;
+  }
+
   async function saveSystem(id: string, fields: { name: string; description: string | null; structure: HomebrewStructure }) {
     const { data, error } = await supabase
       .from('game_systems')
@@ -70,5 +119,5 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     return true;
   }
 
-  return { systems, loaded, fetchSystems, createSystem, saveSystem, deleteSystem };
+  return { systems, loaded, fetchSystems, createSystem, importSystem, regenerateShareLink, acceptSystemShare, saveSystem, deleteSystem };
 }
