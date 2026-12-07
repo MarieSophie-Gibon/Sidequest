@@ -130,18 +130,28 @@ export function DnDFeatures({
     );
   };
 
+  /** Titre d'un bloc : repliable seulement s'il a du contenu (sinon pas de flèche). */
+  const sectionTitle = (key: string, hasContent: boolean, title: ReactNode) => {
+    const h4 = <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider flex items-center gap-1.5 truncate`}>{title}</h4>;
+    if (!hasContent) return <div className="flex items-center gap-1.5 flex-1 min-w-0">{h4}</div>;
+    return (
+      <button type="button" onClick={() => toggle(key)} aria-expanded={!collapsed[key]} className="flex items-center gap-1.5 flex-1 min-w-0">
+        <ChevronDown size={12} className={`${t.textMuted} transition-transform shrink-0 ${collapsed[key] ? '-rotate-90' : 'rotate-0'}`} />
+        {h4}
+      </button>
+    );
+  };
+
   const renderGroup = (group: { id: string; name: string }) => {
     const list = group.id === OTHER_GROUP ? orphans : features.filter(f => f.type === group.id);
+    const open = list.length > 0 && !collapsed[group.id];
     return (
       <div key={group.id} className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
-        <div className={`flex justify-between items-center ${!collapsed[group.id] ? 'mb-3' : ''}`}>
-          <button type="button" onClick={() => toggle(group.id)} className="flex items-center gap-1.5 flex-1 min-w-0">
-            <ChevronDown size={12} className={`${t.textMuted} transition-transform shrink-0 ${collapsed[group.id] ? '-rotate-90' : 'rotate-0'}`} />
-            <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider flex items-center gap-1.5 truncate`}>{groupIcon(group.id)} {group.name || 'Sans nom'}</h4>
-          </button>
+        <div className={`flex justify-between items-center ${open ? 'mb-3' : ''}`}>
+          {sectionTitle(group.id, list.length > 0, <>{groupIcon(group.id)} {group.name || 'Sans nom'}</>)}
           {group.id !== OTHER_GROUP && <button onClick={() => onOpenCreateFeature(group.id)} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
         </div>
-        {!collapsed[group.id] && <div className="space-y-3">
+        {open && <div className="space-y-3">
           {list.map((feat) => {
             const linkedResource = feat.resource_id ? resources.find(r => r.id === feat.resource_id) : null;
             return (
@@ -166,14 +176,11 @@ export function DnDFeatures({
 
   const familiarSection = (
     <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
-      <div className={`flex justify-between items-center ${!collapsed['familiers'] ? 'mb-3' : ''}`}>
-        <button type="button" onClick={() => toggle('familiers')} className="flex items-center gap-1.5 flex-1 min-w-0">
-          <ChevronDown size={12} className={`${t.textMuted} transition-transform shrink-0 ${collapsed['familiers'] ? '-rotate-90' : 'rotate-0'}`} />
-          <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider flex items-center gap-1.5`}><PawPrint size={14} /> Familiers & Compagnons</h4>
-        </button>
+      <div className={`flex justify-between items-center ${familiars.length === 0 || !collapsed['familiers'] ? 'mb-3' : ''}`}>
+        {sectionTitle('familiers', familiars.length > 0, <><PawPrint size={14} /> Familiers & Compagnons</>)}
         <button onClick={onOpenAddFamiliar} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>
       </div>
-      {!collapsed['familiers'] && (familiars.length === 0 ? (
+      {(familiars.length === 0 || !collapsed['familiers']) && (familiars.length === 0 ? (
         <p className={`text-[10px] ${t.textMuted} italic text-center py-2`}>Aucun compagnon pour l'instant.</p>
       ) : (
         <div className="space-y-2">
@@ -192,11 +199,14 @@ export function DnDFeatures({
               unconscious: 'Inconscient',
               dead: 'Mort',
             };
-            const isExpanded = expandedFamiliar === fam.id;
             const statKeys: { key: keyof Familiar; label: string }[] = [
               { key: 'str', label: 'FOR' }, { key: 'dex', label: 'DEX' }, { key: 'con', label: 'CON' },
               { key: 'int', label: 'INT' }, { key: 'wis', label: 'SAG' }, { key: 'cha', label: 'CHA' },
             ];
+            // Rien à déplier (familier simple sans texte) : pas de flèche.
+            const hasDetails = !!(fam.senses || fam.resistances || fam.description || fam.abilities || fam.actions)
+              || (!simpleFamiliars && (statKeys.some(s => fam[s.key] != null) || !!fam.speed || (fam.passive_perception ?? 0) > 0 || !!fam.darkvision));
+            const isExpanded = hasDetails && expandedFamiliar === fam.id;
             return (
               <div
                 key={fam.id}
@@ -206,13 +216,16 @@ export function DnDFeatures({
                 <div className="p-3">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={e => { e.stopPropagation(); setExpandedFamiliar(isExpanded ? null : fam.id); }}
-                        className="focus:outline-none"
-                      >
-                        <ChevronDown size={12} className={`${t.textMuted} transition-transform ${isExpanded ? 'rotate-0' : '-rotate-90'}`} />
-                      </button>
+                      {hasDetails && (
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); setExpandedFamiliar(isExpanded ? null : fam.id); }}
+                          className="focus:outline-none"
+                          aria-label={isExpanded ? 'Replier' : 'Déplier'}
+                        >
+                          <ChevronDown size={12} className={`${t.textMuted} transition-transform ${isExpanded ? 'rotate-0' : '-rotate-90'}`} />
+                        </button>
+                      )}
                       {/* Avatar */}
                       <div className={`w-14 h-14 rounded-xl overflow-hidden border ${t.cardBorder} bg-emerald-500/15 flex items-center justify-center shrink-0`}>
                         {fam.avatar_url
@@ -336,11 +349,8 @@ export function DnDFeatures({
       {showFamiliars && familiars.length > 0 && familiarSection}
 
       {showResources && <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
-        <div className={`flex justify-between items-center ${!collapsed['ressources'] ? 'mb-3' : ''}`}>
-          <button type="button" onClick={() => toggle('ressources')} className="flex items-center gap-1.5 flex-1 min-w-0">
-            <ChevronDown size={12} className={`${t.textMuted} transition-transform shrink-0 ${collapsed['ressources'] ? '-rotate-90' : 'rotate-0'}`} />
-            <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider flex items-center gap-1.5`}><Zap size={14} /> {resourcesTitle?.trim() || 'Ressources'}</h4>
-          </button>
+        <div className={`flex justify-between items-center ${resources.length > 0 && !collapsed['ressources'] ? 'mb-3' : ''}`}>
+          {sectionTitle('ressources', resources.length > 0, <><Zap size={14} /> {resourcesTitle?.trim() || 'Ressources'}</>)}
           <button onClick={onOpenAddResource} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>
         </div>
         {!collapsed['ressources'] && resources.length > 0 && (

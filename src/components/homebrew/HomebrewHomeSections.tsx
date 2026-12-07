@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { BookOpen, ChevronDown, Coins, FileText, Gauge, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
-import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
+import { GaugeTrack, MiniNum } from './ui';
+import { DetailRow, HomebrewDetailModal } from './HomebrewDetailModal';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { HomebrewGauge } from './HomebrewGauge';
 import type { HbSpecial } from '../../systems/homebrew/types';
@@ -25,6 +26,7 @@ export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>)
   const { values } = data;
   const items = data.structure.combat;
   if (items.length === 0) return null;
+  const open = items.find(c => c.id === openCombat);
 
   return (
     <section className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} border-sky-400/22 bg-sky-500/4`}>
@@ -34,13 +36,12 @@ export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>)
       <div className="grid grid-cols-3 gap-1.5">
         {items.map(c => {
           const bd = combatTotal(data, c);
-          const open = openCombat === c.id;
           return (
             <button
               key={c.id}
               type="button"
-              onClick={() => setOpenCombat(open ? null : c.id)}
-              className={`rounded-xl border py-1.5 text-center transition-all ${open ? `${t.accentBg} ${t.accentBorder}` : `${t.inputBg} ${t.cardBorder}`}`}
+              onClick={() => setOpenCombat(c.id)}
+              className={`rounded-xl border py-1.5 text-center transition-all active:scale-95 ${t.inputBg} ${t.cardBorder}`}
             >
               <span className={`text-[9px] ${t.textMuted} font-extrabold block uppercase leading-none truncate px-1`}>{c.name}</span>
               <span className="text-sm font-extrabold font-mono text-emerald-500 block mt-1 leading-none">{bd.total}</span>
@@ -48,19 +49,13 @@ export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>)
           );
         })}
       </div>
-      {openCombat && (() => {
-        const c = items.find(x => x.id === openCombat);
-        if (!c) return null;
-        return (
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <HbBreakdownText breakdown={combatTotal(data, c)} />
-            <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted} shrink-0`}>
-              Base
-              <MiniNum label={`Base ${c.name}`} value={values.combat[c.id] ?? 0} onChange={v => onChange(setValue(data, 'combat', c.id, v))} />
-            </label>
-          </div>
-        );
-      })()}
+      {open && (
+        <HomebrewDetailModal title={open.name || 'Valeur'} breakdown={combatTotal(data, open)} onClose={() => setOpenCombat(null)}>
+          <DetailRow label="Base">
+            <MiniNum label={`Base ${open.name}`} value={values.combat[open.id] ?? 0} onChange={v => onChange(setValue(data, 'combat', open.id, v))} />
+          </DetailRow>
+        </HomebrewDetailModal>
+      )}
     </section>
   );
 }
@@ -120,6 +115,11 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
             )}
             {articles.map(a => {
               const open = openArticle === a.id;
+              const title = <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{a.name || 'Sans titre'}</span>;
+              // Article sans texte : simple titre, rien à déplier.
+              if (!a.body?.trim()) {
+                return <div key={a.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl flex px-3 py-1.5`}>{title}</div>;
+              }
               return (
                 <div key={a.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl`}>
                   <button
@@ -128,10 +128,10 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
                     onClick={() => setOpenArticle(open ? null : a.id)}
                     className="w-full flex items-center gap-2 px-3 py-1.5 text-left"
                   >
-                    <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{a.name || 'Sans titre'}</span>
+                    {title}
                     <ChevronDown size={13} className={`${t.textMuted} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
                   </button>
-                  {open && <p className={`px-3 pb-2 text-[11px] ${t.textSecondary} whitespace-pre-line`}>{a.body || '—'}</p>}
+                  {open && <p className={`px-3 pb-2 text-[11px] ${t.textSecondary} whitespace-pre-line`}>{a.body}</p>}
                 </div>
               );
             })}
@@ -170,62 +170,62 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
               const v = values.saves[sv.id] ?? { bonus: 0, prof: false };
               const bd = rollTotal(data, sv, 'saves');
               const display = sv.display ?? 'roll';
-              const open = editingSave === sv.id;
-              const toggle = () => setEditingSave(open ? null : sv.id);
-              // Détail ouvert en touchant la sauvegarde : calcul du total et bonus ajouté par le joueur.
-              const details = open && (
-                <div className={`px-3 py-1.5 space-y-1.5 text-[10px] ${t.textMuted}`}>
-                  {bd.parts.length > 0 && (
-                    <p className="flex items-center justify-between gap-2">
-                      <HbBreakdownText breakdown={bd} />
-                      <span className="text-[11px] font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between gap-2">
-                    <span>Bonus</span>
-                    <MiniNum label={`Bonus ${sv.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'saves', sv.id, { ...v, bonus: b }))} />
-                  </div>
-                  {display !== 'roll' && !saveIsComputed(structure, sv) && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span>Maximum</span>
-                      <MiniNum label={`Maximum ${sv.name}`} min={0} max={30} value={saveTrack(data, sv).max} onChange={max => onChange(setSaveTrack(data, sv, { max }))} />
-                    </div>
-                  )}
-                </div>
-              );
+              const openModal = () => setEditingSave(sv.id);
               if (display !== 'roll') {
                 const track = saveTrack(data, sv);
                 return (
-                  <div key={sv.id}>
-                    <GaugeTrack
-                      label={sv.name}
-                      current={track.current}
-                      max={track.max}
-                      display={display}
-                      onSetCurrent={current => onChange(setSaveTrack(data, sv, { current }))}
-                      onLabelClick={toggle}
-                    />
-                    {details}
-                  </div>
+                  <GaugeTrack
+                    key={sv.id}
+                    label={sv.name}
+                    current={track.current}
+                    max={track.max}
+                    display={display}
+                    onSetCurrent={current => onChange(setSaveTrack(data, sv, { current }))}
+                    onLabelClick={openModal}
+                  />
                 );
               }
               return (
-                <div key={sv.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl`}>
-                  <div className="flex items-center gap-2 px-3 py-1.5">
-                    {structure.proficiency && (
-                      <input type="checkbox" aria-label={`Maîtrise ${sv.name}`} checked={v.prof} onChange={e => onChange(setValue(data, 'saves', sv.id, { ...v, prof: e.target.checked }))} />
-                    )}
-                    <button type="button" aria-expanded={open} onClick={toggle} className="flex-1 min-w-0 flex items-center gap-2 text-left">
-                      <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{sv.name}</span>
-                      <span className="text-xs font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
-                      <ChevronDown size={12} className={`${t.textMuted} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-                    </button>
-                  </div>
-                  {details}
+                <div key={sv.id} className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-1.5`}>
+                  {structure.proficiency && (
+                    <input type="checkbox" aria-label={`Maîtrise ${sv.name}`} checked={v.prof} onChange={e => onChange(setValue(data, 'saves', sv.id, { ...v, prof: e.target.checked }))} />
+                  )}
+                  <button type="button" onClick={openModal} className="flex-1 min-w-0 flex items-center gap-2 text-left">
+                    <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{sv.name}</span>
+                    <span className="text-xs font-bold font-mono text-emerald-500">{signed(bd.total)}</span>
+                  </button>
                 </div>
               );
             })}
           </div>
+          {/* Fenêtre de la sauvegarde touchée : calcul, bonus du joueur, maximum si non calculé. */}
+          {(() => {
+            const sv = structure.saves.find(x => x.id === editingSave);
+            if (!sv) return null;
+            const v = values.saves[sv.id] ?? { bonus: 0, prof: false };
+            const tracked = (sv.display ?? 'roll') !== 'roll';
+            // Cases / compteur non reliés : seul le maximum se règle (pas de calcul).
+            const fixedMax = tracked && !saveIsComputed(structure, sv);
+            const max = saveTrack(data, sv).max;
+            return (
+              <HomebrewDetailModal
+                title={sv.name || 'Sauvegarde'}
+                breakdown={fixedMax ? { total: max, parts: [] } : rollTotal(data, sv, 'saves')}
+                signedTotal={!tracked}
+                onClose={() => setEditingSave(null)}
+              >
+                {fixedMax ? (
+                  <DetailRow label="Maximum">
+                    <MiniNum label={`Maximum ${sv.name}`} min={0} max={30} value={max} onChange={m => onChange(setSaveTrack(data, sv, { max: m }))} />
+                  </DetailRow>
+                ) : (
+                  <DetailRow label="Bonus">
+                    <MiniNum label={`Bonus ${sv.name}`} value={v.bonus} onChange={b => onChange(setValue(data, 'saves', sv.id, { ...v, bonus: b }))} />
+                  </DetailRow>
+                )}
+              </HomebrewDetailModal>
+            );
+          })()}
         </section>
       )}
 
