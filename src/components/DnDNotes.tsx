@@ -1,5 +1,5 @@
 import { NotebookPen, CirclePlus, Trash2, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useThemeClasses } from "../contexts/AppSettingsContext";
 import type { Note } from "../types/rpg.types";
 
@@ -8,6 +8,8 @@ interface Props {
   onOpenAddNote: () => void;
   onOpenEditNote: (note: Note) => void;
   onDeleteNote: (id: string) => void;
+  /** Albums photos, affichés sous les notes. */
+  albums?: ReactNode;
 }
 
 function NoteCard({
@@ -82,6 +84,7 @@ export function DnDNotes({
   onOpenAddNote,
   onOpenEditNote,
   onDeleteNote,
+  albums,
 }: Props) {
   const t = useThemeClasses();
 
@@ -118,6 +121,7 @@ export function DnDNotes({
           </div>
         )}
       </div>
+      {albums}
     </div>
   );
 }

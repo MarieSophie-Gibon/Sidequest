@@ -31,6 +31,7 @@ import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, res
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
 import { DnDNotes } from './components/DnDNotes';
+import { AlbumsSection } from './components/notes/AlbumsSection';
 import { BottomNav } from './components/BottomNav';
 import { AppHeader } from './components/AppHeader';
 
@@ -830,6 +831,10 @@ export default function App() {
                     onOpenAddNote={() => { data.setNewNote({ title: '', content: '' }); setModalType('add_note'); }}
                     onOpenEditNote={(note) => { data.setNewNote({ id: note.id, title: note.title, content: note.content }); setModalType('add_note'); }}
                     onDeleteNote={data.handleDeleteNote}
+                    // Albums privés comme les notes : absents quand le MJ consulte la fiche.
+                    albums={!data.readOnly && userId && (
+                      <AlbumsSection key={data.activeChar.id} characterId={data.activeChar.id} userId={userId} onError={msg => showAlert('Albums', msg)} />
+                    )}
                   />
                 )}
 

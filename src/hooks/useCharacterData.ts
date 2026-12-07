@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Pf1ItemStats } from '../systems/pf1e/types';
 import { applyPf1Equipment, formatPf1Crit, pf1StatsForCategory } from '../systems/pf1e/equipment';
 import { supabase } from '../supabaseClient';
+import { removeCharacterPhotos } from './useCharacterAlbums';
 import { PUBLIC_URL } from '../config';
 import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
@@ -1230,6 +1231,8 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       return false;
     }
 
+    // Les fichiers des albums photos ne sont pas supprimés en cascade avec le personnage.
+    if (user?.id) void removeCharacterPhotos(user.id, charId).catch(() => undefined);
     setCharacters(prev => prev.filter(c => c.id !== charId));
     setActiveChar(null);
     setFeatures([]);
