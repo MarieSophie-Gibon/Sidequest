@@ -107,6 +107,11 @@ export interface HbPowersConfig {
 /** Gestion des sorts : emplacements (D&D), sorts préparés (Pathfinder) ou liste libre. */
 export type HbSpellMode = 'slots' | 'prepared' | 'free';
 export interface HbCurrency { id: string; name: string }
+/**
+ * Argent de la fiche : une seule devise (« crédits », 1re monnaie de la liste) ou plusieurs pièces
+ * (po, pa, pc…) regroupées sous un nom de bourse.
+ */
+export type HbCurrencyMode = 'simple' | 'coins';
 
 /** Terme du calcul d'une capacité : facteur × valeur d'une caractéristique ou d'une valeur de combat (id). */
 export interface HbFeatureTerm { ref: string; factor: number }
@@ -209,6 +214,10 @@ export interface HomebrewStructure {
   /** Champs du sort cochés par le MJ ; absent = champs D&D habituels. */
   spellFields?: HbSpellField[];
   currencies: HbCurrency[];
+  /** Argent : devise unique ou plusieurs pièces ; absent = plusieurs pièces. */
+  currencyMode?: HbCurrencyMode;
+  /** Nom de la bourse en mode plusieurs pièces (ex. « Bourse », « Trésor ») ; absent = « Bourse ». */
+  currencyName?: string;
   sections: HbSections;
   /** Types de capacités ; absent = Classe / Race / Dons (ids 'classe', 'espece', 'don'). */
   featureTypes?: HbFeatureType[];

@@ -1,7 +1,7 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
 import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
 import { applyStructure, normalizeHomebrewData, powersConfigOf, type HbPower, type HomebrewData } from './sheet';
-import type { HbBioColumn, HbBioField, HbCategoryKey, HbFeatureType, HbHomeBlock, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
+import type { HbBioColumn, HbBioField, HbCategoryKey, HbCurrency, HbCurrencyMode, HbFeatureType, HbHomeBlock, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
 export function newId(): string {
@@ -181,9 +181,36 @@ export function homeBlocksOf(structure: HomebrewStructure): Record<HbHomeBlock, 
     combat: !featuresTabShown(structure) || (set.combat ?? false),
     specials: set.specials ?? true,
     saves: set.saves ?? true,
-    currencies: set.currencies ?? true,
+    // L'argent est en haut de l'onglet Inventaire ; sans inventaire, il reste sur l'accueil.
+    currencies: !structure.sections.inventory || (set.currencies ?? false),
     help: set.help ?? true,
   };
+}
+
+/** Argent de la fiche : aucun, devise unique ou plusieurs pièces. */
+export type PurseMode = 'none' | HbCurrencyMode;
+
+export function purseModeOf(structure: HomebrewStructure): PurseMode {
+  if (!categoriesOf(structure).currencies) return 'none';
+  return structure.currencyMode ?? 'coins';
+}
+
+/** Change le mode d'argent ; la liste des monnaies est gardée (une devise unique utilise la première). */
+export function setPurseMode(structure: HomebrewStructure, mode: PurseMode): HomebrewStructure {
+  const next = toggleCategory(structure, 'currencies', mode !== 'none');
+  if (mode === 'none') return next;
+  const currencies = next.currencies.length > 0 ? next.currencies : [{ id: newId(), name: '' }];
+  return { ...next, currencyMode: mode, currencies };
+}
+
+/** Monnaies affichées sur la fiche (une seule en devise unique). */
+export function purseCoinsOf(structure: HomebrewStructure): HbCurrency[] {
+  return structure.currencyMode === 'simple' ? structure.currencies.slice(0, 1) : structure.currencies;
+}
+
+/** Titre du bloc d'argent sur la fiche. */
+export function purseTitleOf(structure: HomebrewStructure): string {
+  return (structure.currencyMode !== 'simple' && structure.currencyName?.trim()) || 'Bourse';
 }
 
 /** PV par défaut : affichés en barre, comme en D&D. */
@@ -363,6 +390,7 @@ export function sheetStructure(structure: HomebrewStructure): HomebrewStructure 
   // La case « Attaques » des éléments de la fiche décide seule de l'activation.
   copy.attacks = { ...copy.attacks, enabled: on.attacks };
   if (!on.currencies) copy.currencies = [];
+  else if (copy.currencyMode === 'simple') copy.currencies = copy.currencies.slice(0, 1);
   return copy;
 }
 

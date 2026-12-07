@@ -67,10 +67,12 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `spellMode` | non | texte | `"slots"`, `"prepared"` ou `"free"`. |
 | `spellFields` | non | liste | Champs d'un sort parmi `damage`, `save`, `cost`, `duration`, `school`, `upcast`, `condition`, `concentration`, `components`. |
 | `currencies` | oui | liste | Monnaies : `{ "id", "name" }`. |
+| `currencyMode` | non | texte | `"simple"` (une seule devise : la première de `currencies`) ou `"coins"` (plusieurs pièces, par défaut). L'argent s'affiche en haut de l'onglet Inventaire. |
+| `currencyName` | non | texte | Nom de la bourse en mode `"coins"` (ex. « Trésor ») ; absent = « Bourse ». |
 | `sections` | oui | objet | Onglets et blocs : `features`, `resources`, `rests`, `spells`, `inventory`, `familiars`, `biography`, `notes` (booléens). |
 | `featureTypes` | non | liste | Capacités définies par le MJ, chacune un groupe de l’onglet Capacités, voir [Capacités](#capacités). |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
-| `homeBlocks` | non | objet | Blocs affichés sur l’accueil de la fiche : `combat`, `specials`, `saves`, `currencies`, `help` (booléens). Absent = tout sauf `combat` ; sans onglet Capacités, `combat` est toujours sur l’accueil. |
+| `homeBlocks` | non | objet | Blocs affichés sur l’accueil de la fiche : `combat`, `specials`, `saves`, `currencies`, `help` (booléens). Absent = tout sauf `combat` et `currencies` ; sans onglet Capacités, `combat` est toujours sur l’accueil ; sans onglet Inventaire, `currencies` aussi. |
 | `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges et sauvegardes suivies au maximum. |
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |

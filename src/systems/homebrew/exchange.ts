@@ -117,6 +117,8 @@ export function parseSystemFile(text: string): ParseResult {
   } else {
     delete structure.homeBlocks;
   }
+  if (s.currencyMode !== 'simple' && s.currencyMode !== 'coins') delete structure.currencyMode;
+  if (typeof s.currencyName !== 'string' || !s.currencyName.trim()) delete structure.currencyName;
   structure.saves = structure.saves.map(sv => (sv.skillId === undefined
     ? linkStat(sv)
     : { ...linkStat(sv), skillId: sv.skillId && skillIds.has(sv.skillId) ? sv.skillId : null }));

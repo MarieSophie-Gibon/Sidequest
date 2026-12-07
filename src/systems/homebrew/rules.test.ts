@@ -213,7 +213,13 @@ describe('anciens réglages des capacités', () => {
 
 describe('blocs de l’accueil', () => {
   it('par défaut : tout sauf Défense et combat (en haut de l’onglet Capacités)', () => {
-    expect(homeBlocksOf(presetStructure('dnd5e'))).toEqual({ combat: false, specials: true, saves: true, currencies: true, help: true });
+    expect(homeBlocksOf(presetStructure('dnd5e'))).toEqual({ combat: false, specials: true, saves: true, currencies: false, help: true });
+  });
+
+  it('la bourse est dans l’inventaire ; sans onglet Inventaire, elle reste sur l’accueil', () => {
+    const s = presetStructure('dnd5e');
+    expect(homeBlocksOf({ ...s, homeBlocks: { currencies: true } }).currencies).toBe(true);
+    expect(homeBlocksOf({ ...s, sections: { ...s.sections, inventory: false } }).currencies).toBe(true);
   });
 
   it('le MJ choisit ; sans onglet Capacités, Défense et combat reste sur l’accueil', () => {

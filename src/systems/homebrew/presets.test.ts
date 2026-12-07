@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bioFieldsOf, presetStructure, removeSpecial, removeStat } from './presets';
+import { bioFieldsOf, presetStructure, purseModeOf, purseTitleOf, removeSpecial, removeStat, setPurseMode, sheetStructure } from './presets';
 import { createHomebrewData, normalizeHomebrewData, setBioText } from './sheet';
 
 describe('pré-remplissage des systèmes homebrew', () => {
@@ -218,5 +218,31 @@ describe('onglet Personnage', () => {
   it('un texte de champ libre est gardé dans la fiche et survit à la relecture', () => {
     const data = setBioText(createHomebrewData(presetStructure('libre')), 'secret', 'Il a trahi son frère.');
     expect(normalizeHomebrewData(JSON.parse(JSON.stringify(data)))!.values.bio).toEqual({ secret: 'Il a trahi son frère.' });
+  });
+});
+
+describe('argent de la fiche', () => {
+  it('aucun, devise unique ou plusieurs pièces ; les pièces sont gardées dans le modèle', () => {
+    const dnd = presetStructure('dnd5e');
+    expect(purseModeOf(dnd)).toBe('coins');
+    const none = setPurseMode(dnd, 'none');
+    expect(purseModeOf(none)).toBe('none');
+    expect(sheetStructure(none).currencies).toEqual([]);
+    const simple = setPurseMode(none, 'simple');
+    expect(purseModeOf(simple)).toBe('simple');
+    expect(simple.currencies).toHaveLength(3);
+    expect(sheetStructure(simple).currencies.map(c => c.id)).toEqual(['po']);
+  });
+
+  it('un système libre sans monnaie reçoit une devise à nommer', () => {
+    const s = setPurseMode(presetStructure('libre'), 'simple');
+    expect(s.currencies).toHaveLength(1);
+    expect(s.currencies[0].name).toBe('');
+  });
+
+  it('titre de la bourse : nom choisi en plusieurs pièces, sinon « Bourse »', () => {
+    const s = { ...presetStructure('dnd5e'), currencyName: 'Trésor' };
+    expect(purseTitleOf(s)).toBe('Trésor');
+    expect(purseTitleOf({ ...s, currencyMode: 'simple' as const })).toBe('Bourse');
   });
 });

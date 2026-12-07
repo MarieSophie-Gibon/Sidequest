@@ -284,6 +284,13 @@ export function setValue<K extends Exclude<keyof HomebrewValues, 'prepared' | 'p
   return { ...data, values: { ...data.values, [kind]: { ...data.values[kind], [id]: value } } };
 }
 
+/** Ajoute un montant à une monnaie (négatif = dépense) ; null si la bourse ne suffit pas. */
+export function addCurrency(data: HomebrewData, id: string, delta: number): HomebrewData | null {
+  const next = (data.values.currencies[id] ?? 0) + Math.trunc(delta);
+  if (next < 0) return null;
+  return setValue(data, 'currencies', id, next);
+}
+
 /**
  * Jauge en cases : toucher la case n° `index` (0 = première) met la valeur à index + 1 ;
  * toucher la dernière case cochée la décoche.

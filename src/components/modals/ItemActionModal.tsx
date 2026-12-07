@@ -4,24 +4,32 @@ import { useThemeClasses } from "../../contexts/AppSettingsContext";
 import type { Item } from "../../types/rpg.types";
 import { ModalHeader } from "./ModalControls";
 
+/** Pièces de la bourse D&D / Pathfinder (colonnes du personnage). */
+const DND_COINS = [
+  { id: "gold", label: "PO" },
+  { id: "silver", label: "PA" },
+  { id: "copper", label: "PC" },
+];
+
 interface Props {
   item: Item;
   onUse: (itemId: string) => Promise<boolean | void>;
   onSell: (
     itemId: string,
     saleValue: number,
-    currency: "gold" | "silver" | "copper",
+    currency: string,
   ) => Promise<boolean | void>;
   onClose: () => void;
+  /** Pièces proposées à la vente (fiche homebrew) ; absent = PO / PA / PC. Vide = pas de vente. */
+  coins?: { id: string; label: string }[];
 }
 
-export function ItemActionModal({ item, onUse, onSell, onClose }: Props) {
+export function ItemActionModal({ item, onUse, onSell, onClose, coins = DND_COINS }: Props) {
   const t = useThemeClasses();
   const [mode, setMode] = useState<"choice" | "sell">("choice");
   const [saleValueInput, setSaleValueInput] = useState("");
-  const [currency, setCurrency] = useState<"gold" | "silver" | "copper" | "">(
-    "",
-  );
+  // Une seule pièce : choisie d'office.
+  const [currency, setCurrency] = useState(coins.length === 1 ? coins[0].id : "");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const normalizedSaleValue = useMemo(
@@ -32,6 +40,8 @@ export function ItemActionModal({ item, onUse, onSell, onClose }: Props) {
 
   // On vérifie si l'objet est une arme ou une armure
   const isEquipment = item.category === "arme" || item.category === "armure";
+  const canSell = coins.length > 0;
+  const columns = Number(!isEquipment) + Number(canSell);
 
   return (
     <div
@@ -59,7 +69,7 @@ export function ItemActionModal({ item, onUse, onSell, onClose }: Props) {
         {mode === "choice" ? (
           // Grille dynamique : 1 colonne si c'est un équipement, 2 sinon
           <div
-            className={`grid ${isEquipment ? "grid-cols-1" : "grid-cols-2"} gap-2`}
+            className={`grid ${columns === 2 ? "grid-cols-2" : "grid-cols-1"} gap-2`}
           >
             {/* Le bouton Utiliser n'apparaît QUE si l'objet n'est pas un équipement */}
             {!isEquipment && (
@@ -79,7 +89,7 @@ export function ItemActionModal({ item, onUse, onSell, onClose }: Props) {
               </button>
             )}
 
-            <button
+            {canSell && <button
               type="button"
               disabled={isSubmitting}
               onClick={() => setMode("sell")}
@@ -87,7 +97,12 @@ export function ItemActionModal({ item, onUse, onSell, onClose }: Props) {
             >
               <Coins size={14} />
               Vendre
-            </button>
+            </button>}
+            {columns === 0 && (
+              <p className={`text-[11px] ${t.textMuted} italic text-center`}>
+                Aucune action pour cet objet.
+              </p>
+            )}
           </div>
         ) : (
           <form
@@ -123,24 +138,20 @@ export function ItemActionModal({ item, onUse, onSell, onClose }: Props) {
               />
             </div>
 
-            <div>
+            {coins.length > 1 && <div>
               <label
                 className={`text-[10px] ${t.textMuted} uppercase block mb-1`}
               >
                 Type de piece
               </label>
               <div className="grid grid-cols-3 gap-1.5">
-                {[
-                  { value: "gold" as const, label: "PO" },
-                  { value: "silver" as const, label: "PA" },
-                  { value: "copper" as const, label: "PC" },
-                ].map((option) => {
-                  const active = currency === option.value;
+                {coins.map((option) => {
+                  const active = currency === option.id;
                   return (
                     <button
-                      key={option.value}
+                      key={option.id}
                       type="button"
-                      onClick={() => setCurrency(option.value)}
+                      onClick={() => setCurrency(option.id)}
                       className={`rounded-lg border py-2 text-[10px] font-bold uppercase transition-all ${
                         active
                           ? `${t.accentBg} ${t.accentBorder} ${t.accent}`
@@ -152,7 +163,7 @@ export function ItemActionModal({ item, onUse, onSell, onClose }: Props) {
                   );
                 })}
               </div>
-            </div>
+            </div>}
 
             <div
               className={`text-[10px] ${t.textMuted} flex items-center gap-1.5`}

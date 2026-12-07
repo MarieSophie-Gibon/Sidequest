@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { presetStructure } from './presets';
-import { combatTotal, createHomebrewData, normalizeHomebrewData, proficiencyBonus, rollTotal, setValue, statMod } from './sheet';
+import { addCurrency, combatTotal, createHomebrewData, normalizeHomebrewData, proficiencyBonus, rollTotal, setValue, statMod } from './sheet';
 
 describe('fiche homebrew', () => {
   it('modificateur de caractéristique', () => {
@@ -69,5 +69,16 @@ describe('règle des modificateurs', () => {
     expect(statModifier(data, 'dex')).toBe(2);
     data = setValue(data, 'combat', 'ca', 10);
     expect(combatTotal(data, data.structure.combat.find(c => c.id === 'ca')!).total).toBe(12);
+  });
+});
+
+describe('bourse', () => {
+  it('ajoute et dépense ; refuse une dépense plus grande que la bourse', () => {
+    const data = createHomebrewData(presetStructure('dnd5e'));
+    const plus = addCurrency(data, 'po', 12)!;
+    expect(plus.values.currencies.po).toBe(12);
+    expect(addCurrency(plus, 'po', -5)!.values.currencies.po).toBe(7);
+    expect(addCurrency(plus, 'po', -13)).toBeNull();
+    expect(addCurrency(data, 'pa', -1)).toBeNull();
   });
 });

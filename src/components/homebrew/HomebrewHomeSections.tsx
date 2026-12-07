@@ -1,19 +1,152 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BookOpen, ChevronDown, Coins, FileText, Gauge, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
+import { addCurrency, combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { GaugeTrack, MiniNum } from './ui';
 import { DetailRow, HomebrewDetailModal } from './HomebrewDetailModal';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { HomebrewGauge } from './HomebrewGauge';
+import { ModalHeader } from '../modals/ModalControls';
 import type { HbSpecial } from '../../systems/homebrew/types';
-import { homeBlocksOf } from '../../systems/homebrew/presets';
+import { homeBlocksOf, purseCoinsOf, purseTitleOf } from '../../systems/homebrew/presets';
 
 interface Props {
   data: HomebrewData;
   onChange: (next: HomebrewData) => void;
   /** PDF d'aide-mémoire du système (fiche de son propriétaire uniquement). */
   helpPdf?: { path: string; name: string };
+}
+
+/**
+ * Argent de la fiche (en haut de l'onglet Inventaire, et sur l'accueil si le MJ l'a choisi) :
+ * une seule devise sur une ligne, ou plusieurs pièces sous le nom de la bourse. Les montants se
+ * modifient directement, ou par le bouton ± (ajouter / dépenser). Rien sans monnaie.
+ */
+export function HomebrewPurse({ data, onChange }: Omit<Props, 'helpPdf'>) {
+  const t = useThemeClasses();
+  const [moving, setMoving] = useState(false);
+  const { structure, values } = data;
+  const coins = purseCoinsOf(structure);
+  if (coins.length === 0) return null;
+  const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} border-yellow-400/22 bg-yellow-500/4`;
+  const amount = (id: string, label: string) => (
+    <MiniNum label={label} min={0} value={values.currencies[id] ?? 0} onChange={v => onChange(setValue(data, 'currencies', id, v))} className="w-16" />
+  );
+  const moveButton = (
+    <button
+      type="button"
+      onClick={() => setMoving(true)}
+      className={`shrink-0 px-2 py-1 rounded-lg border text-[10px] font-bold uppercase transition-all active:scale-95 ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textSecondary}`}
+    >
+      ± Ajouter / Dépenser
+    </button>
+  );
+  const modal = moving && <PurseMoveModal data={data} onChange={onChange} onClose={() => setMoving(false)} />;
+
+  if (structure.currencyMode === 'simple') {
+    const cur = coins[0];
+    return (
+      <section className={`${card} flex items-center gap-2`}>
+        <Coins size={13} className="text-yellow-400 shrink-0" />
+        <span className={`flex-1 min-w-0 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} truncate`}>{cur.name || 'Argent'}</span>
+        {amount(cur.id, cur.name || 'Argent')}
+        {moveButton}
+        {modal}
+      </section>
+    );
+  }
+
+  return (
+    <section className={card}>
+      <div className="flex items-center gap-2 mb-2.5">
+        <h4 className={`flex-1 min-w-0 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary}`}><Coins size={12} /> {purseTitleOf(structure)}</h4>
+        {moveButton}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {coins.map(cur => (
+          <label key={cur.id} className={`flex items-center gap-1.5 ${t.inputBg} border ${t.cardBorder} rounded-xl px-2.5 py-1.5`}>
+            {amount(cur.id, cur.name)}
+            <span className={`text-xs font-bold ${t.textSecondary}`}>{cur.name}</span>
+          </label>
+        ))}
+      </div>
+      {modal}
+    </section>
+  );
+}
+
+/** Ajouter ou dépenser un montant dans une monnaie de la bourse (refusé si la bourse ne suffit pas). */
+function PurseMoveModal({ data, onChange, onClose }: Omit<Props, 'helpPdf'> & { onClose: () => void }) {
+  const t = useThemeClasses();
+  const coins = purseCoinsOf(data.structure);
+  const [amountInput, setAmountInput] = useState('');
+  const [coinId, setCoinId] = useState(coins[0]?.id ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const amount = Math.max(0, Math.floor(Number(amountInput) || 0));
+  const coin = coins.find(c => c.id === coinId);
+  const have = data.values.currencies[coinId] ?? 0;
+
+  const apply = (sign: 1 | -1) => {
+    if (!coin || amount <= 0) return;
+    const next = addCurrency(data, coin.id, sign * amount);
+    if (!next) {
+      setError(`Pas assez : il reste ${have} ${coin.name}.`);
+      return;
+    }
+    onChange(next);
+    onClose();
+  };
+  const btn = 'rounded-xl py-2.5 text-xs font-bold uppercase tracking-wide transition-all active:scale-95 disabled:opacity-50';
+
+  return createPortal(
+    <div className={`fixed inset-0 ${t.modalOverlay} z-50 flex items-center justify-center p-4`} onClick={onClose}>
+      <div className={`${t.modalBg} border rounded-2xl p-5 w-full max-w-sm shadow-2xl space-y-4 animate-scaleUp`} onClick={e => e.stopPropagation()}>
+        <ModalHeader title={purseTitleOf(data.structure)} onClose={onClose} />
+        <div>
+          <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Montant</label>
+          <input
+            type="number"
+            min="1"
+            inputMode="numeric"
+            autoFocus
+            value={amountInput}
+            onChange={e => { setAmountInput(e.target.value); setError(null); }}
+            className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none font-mono`}
+            placeholder="Ex : 12"
+          />
+        </div>
+        {coins.length > 1 && (
+          <div>
+            <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Pièce</label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {coins.map(c => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => { setCoinId(c.id); setError(null); }}
+                  className={`rounded-lg border py-2 px-1 text-[10px] font-bold uppercase truncate transition-all ${coinId === c.id ? `${t.accentBg} ${t.accentBorder} ${t.accent}` : `${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.btnSecondaryText}`}`}
+                >
+                  {c.name || '?'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className={`text-[10px] ${t.textMuted}`}>Dans la bourse : {have} {coin?.name}</p>
+        {error && <p className="text-[11px] text-rose-400">{error}</p>}
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={amount <= 0} onClick={() => apply(-1)} className={`${btn} ${t.btnSecondaryBg} ${t.btnSecondaryText} border ${t.btnSecondaryBorder}`}>
+            − Dépenser
+          </button>
+          <button type="button" disabled={amount <= 0} onClick={() => apply(1)} className={`${btn} bg-linear-to-b ${t.btnPrimaryFrom} ${t.btnPrimaryTo} ${t.btnPrimaryText} border ${t.btnPrimaryBorder}`}>
+            + Ajouter
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
 }
 
 /**
@@ -243,19 +376,7 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
         </section>
       )}
 
-      {show.currencies && structure.currencies.length > 0 && (
-        <section className={`${card} border-yellow-400/22 bg-yellow-500/4`}>
-          <h4 className={heading}><Coins size={12} /> Bourse</h4>
-          <div className="flex flex-wrap gap-2">
-            {structure.currencies.map(cur => (
-              <label key={cur.id} className={`flex items-center gap-1.5 ${t.inputBg} border ${t.cardBorder} rounded-xl px-2.5 py-1.5`}>
-                <MiniNum label={cur.name} min={0} value={values.currencies[cur.id] ?? 0} onChange={v => onChange(setValue(data, 'currencies', cur.id, v))} className="w-16" />
-                <span className={`text-xs font-bold ${t.textSecondary}`}>{cur.name}</span>
-              </label>
-            ))}
-          </div>
-        </section>
-      )}
+      {show.currencies && <HomebrewPurse data={data} onChange={onChange} />}
     </>
   );
 }

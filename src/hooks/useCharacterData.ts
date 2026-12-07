@@ -7,7 +7,7 @@ import { PUBLIC_URL } from '../config';
 import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
-import { createHomebrewData, normalizeHomebrewData, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
+import { addCurrency, createHomebrewData, normalizeHomebrewData, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
 import { featureFromLegacyPower, resourcesEnabled, restsOf, sheetStructure } from '../systems/homebrew/presets';
 import type { HomebrewStructure } from '../systems/homebrew/types';
 import { computePf1Sheet } from '../systems/pf1e/rules';
@@ -969,7 +969,8 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     return true;
   }
 
-  async function handleSellItem(itemId: string, saleValue: number, currency: 'gold' | 'silver' | 'copper') {
+  /** Vente : retire une unité de l'objet et crédite la bourse (pièce D&D, ou id de monnaie d'une fiche homebrew). */
+  async function handleSellItem(itemId: string, saleValue: number, currency: string) {
     if (!activeChar) return false;
 
     const normalizedSaleValue = Math.max(1, Math.floor(Number(saleValue) || 0));
@@ -978,15 +979,27 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       return false;
     }
 
+    const hb = activeChar.system === 'homebrew' ? normalizeHomebrewData(activeChar.system_data) : null;
+    const coinName = hb?.structure.currencies.find(c => c.id === currency)?.name;
+    if (hb && coinName === undefined) return false;
+    if (!hb && currency !== 'gold' && currency !== 'silver' && currency !== 'copper') return false;
+
     const result = await consumeSingleItem(itemId);
     if (!result.ok || !result.targetItem) return false;
 
-    const nextCurrencyValue = Math.max(0, (activeChar[currency] || 0) + normalizedSaleValue);
-    setActiveChar(prev => (prev ? { ...prev, [currency]: nextCurrencyValue } : prev));
+    if (hb) {
+      await syncCharacterField('system_data', addCurrency(hb, currency, normalizedSaleValue) ?? hb);
+      showAlert('Objet vendu', `${result.targetItem.name} vendu pour ${normalizedSaleValue} ${coinName}.`);
+      return true;
+    }
+
+    const coin = currency as 'gold' | 'silver' | 'copper';
+    const nextCurrencyValue = Math.max(0, (activeChar[coin] || 0) + normalizedSaleValue);
+    setActiveChar(prev => (prev ? { ...prev, [coin]: nextCurrencyValue } : prev));
 
     const { error } = await supabase
       .from('characters')
-      .update({ [currency]: nextCurrencyValue })
+      .update({ [coin]: nextCurrencyValue })
       .eq('id', activeChar.id);
 
     if (error) {
@@ -994,7 +1007,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       return false;
     }
 
-    const currencyLabel = currency === 'gold' ? 'PO' : currency === 'silver' ? 'PA' : 'PC';
+    const currencyLabel = coin === 'gold' ? 'PO' : coin === 'silver' ? 'PA' : 'PC';
     showAlert('Objet vendu', `${result.targetItem.name} vendu pour ${normalizedSaleValue} ${currencyLabel}.`);
     return true;
   }

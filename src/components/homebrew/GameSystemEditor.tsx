@@ -7,7 +7,7 @@ import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
-import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
+import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf, purseModeOf, setPurseMode } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
 import { HbSelect, MiniNum } from './ui';
@@ -103,6 +103,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const set = <K extends keyof HomebrewStructure>(key: K, value: HomebrewStructure[K]) => edit({ ...s, [key]: value });
   const cat = categoriesOf(s);
   const homeBlocks = homeBlocksOf(s);
+  const purseMode = purseModeOf(s);
   const rests = restsOf(s);
   const hp = hpConfigOf(s);
   const gaugeDisplayOptions = (
@@ -445,7 +446,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             <div>
               <span className={label}>Valeurs et règles</span>
               <div className="grid grid-cols-2 gap-1.5">
-                {CATEGORY_KEYS.map(key => check(cat[key], v => setCat(key, v), CATEGORY_LABELS[key], key))}
+                {CATEGORY_KEYS.filter(key => key !== 'currencies').map(key =>check(cat[key], v => setCat(key, v), CATEGORY_LABELS[key], key))}
               </div>
             </div>
             <div>
@@ -453,7 +454,8 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               <div className="grid grid-cols-2 gap-1.5">
                 {HOME_BLOCK_KEYS.filter(key => key === 'help' || cat[key]).map(key => {
                   // Sans onglet Capacités, Défense et combat reste sur l'accueil (sinon il n'apparaîtrait nulle part).
-                  const forced = key === 'combat' && !featuresTabShown(s);
+                  // Sans onglet Inventaire, la bourse reste aussi sur l'accueil.
+                  const forced = (key === 'combat' && !featuresTabShown(s)) || (key === 'currencies' && !s.sections.inventory);
                   return (
                     <label key={`home-${key}`} className={`flex items-center gap-2 text-[11px] ${t.textSecondary} ${forced ? 'opacity-60' : 'cursor-pointer'}`}>
                       <input
@@ -539,6 +541,61 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             />
           </div>
         </Pf1Collapsible>}
+
+        <Pf1Collapsible title={`Argent : ${purseMode === 'none' ? 'aucun' : purseMode === 'simple' ? (s.currencies[0]?.name || 'devise unique') : `${s.currencies.length} pièce${s.currencies.length > 1 ? 's' : ''}`}`}>
+          <div className="space-y-2">
+            <div className="grid grid-cols-3 gap-1.5">
+              {([['none', 'Aucun', 'pas d’argent'], ['simple', 'Devise unique', 'ex. crédits'], ['coins', 'Plusieurs pièces', 'ex. po, pa, pc']] as const).map(([mode, title, sub]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => edit(setPurseMode(s, mode))}
+                  className={`py-1.5 px-1 rounded-lg border text-[10px] font-semibold leading-tight transition-all ${purseMode === mode ? `${t.accentBg} ${t.accentBorder} ${t.accent}` : `${t.inputBg} ${t.inputBorder} ${t.textMuted}`}`}
+                >
+                  {title}<span className="block text-[8px] font-normal opacity-80">{sub}</span>
+                </button>
+              ))}
+            </div>
+            {purseMode === 'simple' && (
+              <div>
+                <span className={label}>Nom de la devise</span>
+                <input
+                  value={s.currencies[0]?.name ?? ''}
+                  placeholder="Crédits, pièces d’or…"
+                  maxLength={60}
+                  onChange={e => set('currencies', [{ ...(s.currencies[0] ?? { id: newId() }), name: e.target.value }, ...s.currencies.slice(1)])}
+                  className={input}
+                />
+              </div>
+            )}
+            {purseMode === 'coins' && (
+              <>
+                <div>
+                  <span className={label}>Nom de la bourse</span>
+                  <input value={s.currencyName ?? ''} placeholder="Bourse" maxLength={60} onChange={e => set('currencyName', e.target.value)} className={input} />
+                </div>
+                <div>
+                  <span className={label}>Pièces</span>
+                  <ListEditor
+                    items={s.currencies}
+                    onChange={v => set('currencies', v)}
+                    createItem={() => ({ id: newId(), name: '' })}
+                    addLabel="Ajouter une pièce"
+                    placeholder="po, pa, pc…"
+                    emptyText="Aucune pièce."
+                  />
+                </div>
+              </>
+            )}
+            {purseMode !== 'none' && (
+              <p className={hint}>
+                {s.sections.inventory
+                  ? 'Affiché en haut de l’onglet Inventaire (et sur l’accueil si tu coches « Bourse » dans Page d’accueil).'
+                  : 'Sans onglet Inventaire, l’argent est affiché sur l’accueil de la fiche.'}
+              </p>
+            )}
+          </div>
+        </Pf1Collapsible>
 
         {s.sections.features && <Pf1Collapsible title="Capacités">
           <div className="space-y-3">
@@ -988,17 +1045,6 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
 
 
           </div>
-        </Pf1Collapsible>}
-
-        {cat.currencies && <Pf1Collapsible title={`Bourse (${s.currencies.length})`}>
-          <ListEditor
-            items={s.currencies}
-            onChange={v => set('currencies', v)}
-            createItem={() => ({ id: newId(), name: '' })}
-            addLabel="Ajouter une monnaie"
-            placeholder="po, crédits…"
-            emptyText="Pas de bourse sur la fiche."
-          />
         </Pf1Collapsible>}
 
         <div className="tab-full pt-2">

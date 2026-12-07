@@ -23,13 +23,13 @@ import { CharacterShareCard } from './components/CharacterShareCard';
 import { GameSystemEditor } from './components/homebrew/GameSystemEditor';
 import { useGameSystems } from './hooks/useGameSystems';
 import { HomebrewCombatHUD } from './components/homebrew/HomebrewCombatHUD';
-import { HomebrewCombatValues, HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections';
+import { HomebrewCombatValues, HomebrewHomeSections, HomebrewPurse } from './components/homebrew/HomebrewHomeSections';
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
 import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
 import { featureRoll, normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
-import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
+import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, purseCoinsOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
 import { DnDNotes } from './components/DnDNotes';
@@ -795,6 +795,11 @@ export default function App() {
                     categories={itemCategoriesOf(hbData.structure)}
                     items={data.items}
                     onToggleEquip={data.handleToggleItemEquip}
+                    purse={<HomebrewPurse data={hbData} onChange={saveHb} />}
+                    onItemAction={(item: Item) => {
+                      setItemActionTarget(item);
+                      setModalType('item_action');
+                    }}
                     onAddItem={(categoryId) => {
                       data.setNewItem({ name: '', description: '', quantity: 1, equipped: false, category: categoryId, damage: '', range: '', defense_bonus: 0 });
                       setModalType('add_item');
@@ -1021,6 +1026,7 @@ export default function App() {
               item={itemActionTarget}
               onUse={data.handleUseItem}
               onSell={data.handleSellItem}
+              coins={hbData ? purseCoinsOf(hbData.structure).map(c => ({ id: c.id, label: c.name || '?' })) : undefined}
               onClose={() => {
                 setItemActionTarget(null);
                 setModalType(null);

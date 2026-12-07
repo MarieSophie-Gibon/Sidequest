@@ -1,4 +1,5 @@
-import { CirclePlus, Package } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { CirclePlus, Hand } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { Item } from '../../types/rpg.types';
 import type { HbItemCategory } from '../../systems/homebrew/types';
@@ -10,12 +11,16 @@ interface Props {
   onAddItem: (categoryId: string) => void;
   onEditItem: (item: Item) => void;
   onToggleEquip: (id: string) => void;
+  /** Actions de l'objet (utiliser, vendre). */
+  onItemAction: (item: Item) => void;
+  /** Argent de la fiche, affiché en haut de l'onglet (absent = pas d'argent). */
+  purse?: ReactNode;
 }
 
 const OTHER = '__autres';
 
 /** Inventaire homebrew : un encart par catégorie du MJ (Armes, Armures, Équipement…). */
-export function HomebrewInventoryTab({ categories, items, onAddItem, onEditItem, onToggleEquip }: Props) {
+export function HomebrewInventoryTab({ categories, items, onAddItem, onEditItem, onToggleEquip, onItemAction, purse }: Props) {
   const t = useThemeClasses();
   const known = new Set(categories.map(c => c.id));
   // Objets dont la catégorie n'existe plus (supprimée par le MJ) : regroupés à part.
@@ -24,11 +29,17 @@ export function HomebrewInventoryTab({ categories, items, onAddItem, onEditItem,
   const iconBtn = `w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md hover:brightness-110 active:scale-90 transition-all`;
 
   if (groups.length === 0) {
-    return <p className={`text-[11px] ${t.textMuted} italic text-center py-4`}>Le MJ n’a défini aucune catégorie d’inventaire.</p>;
+    return (
+      <div className="space-y-2">
+        {purse}
+        <p className={`text-[11px] ${t.textMuted} italic text-center py-4`}>Le MJ n’a défini aucune catégorie d’inventaire.</p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-2 tab-grid">
+      {purse && <div className="tab-full">{purse}</div>}
       {groups.map(cat => {
         const list = cat.id === OTHER ? orphans : items.filter(i => i.category === cat.id);
         return (
@@ -53,7 +64,14 @@ export function HomebrewInventoryTab({ categories, items, onAddItem, onEditItem,
                     className={`px-3 py-2 rounded-xl border ${item.equipped ? `${t.accentBg} ${t.accentBorder}` : `${t.inputBg} ${t.cardBorder}`} cursor-pointer hover:brightness-105 transition-all`}
                   >
                     <div className="flex items-center gap-2">
-                      <Package size={12} className={t.textMuted} />
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); onItemAction(item); }}
+                        className={`w-7 h-7 flex items-center justify-center rounded-lg border shrink-0 ${t.accentBg} ${t.accentBorder} ${t.accent} active:scale-90 transition-all`}
+                        aria-label={`Actions pour ${item.name}`}
+                      >
+                        <Hand size={13} />
+                      </button>
                       <span className={`text-xs font-bold ${t.textPrimary} flex-1 min-w-0 truncate`}>{item.name}</span>
                       {item.quantity > 1 && <span className={`text-[10px] font-mono ${t.textMuted}`}>×{item.quantity}</span>}
                       {item.damage && <span className="text-[9px] font-mono font-bold text-rose-300 bg-rose-500/10 px-1.5 py-0.5 rounded-md border border-rose-400/40">⚔ {item.damage}</span>}
