@@ -23,8 +23,12 @@ export function HomebrewCombatValues({ data, onChange, placement }: Omit<Props, 
   const [openCombat, setOpenCombat] = useState<string | null>(null);
   const { values } = data;
   const items = data.structure.combat.filter(c => (c.placement === 'features') === (placement === 'features'));
-  if (items.length === 0) return null;
-  const title = placement === 'features' ? items.map(c => c.name).filter(Boolean).join(' · ') || 'Combat' : 'Défense et combat';
+  // En haut de l'onglet Capacités : aussi les valeurs spéciales que le MJ y a placées.
+  const specials = placement === 'features' ? data.structure.specials.filter(sp => sp.placement === 'features') : [];
+  if (items.length === 0 && specials.length === 0) return null;
+  const title = placement === 'features'
+    ? [...items, ...specials].map(c => c.name).filter(Boolean).join(' · ') || 'Combat'
+    : 'Défense et combat';
 
   return (
     <section className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} border-sky-400/22 bg-sky-500/4`}>
@@ -47,6 +51,14 @@ export function HomebrewCombatValues({ data, onChange, placement }: Omit<Props, 
             </button>
           );
         })}
+        {specials.map(sp => (
+          <label key={sp.id} title={sp.description || undefined} className={`rounded-xl border py-1.5 px-1 flex flex-col items-center gap-1 ${t.inputBg} ${t.cardBorder}`}>
+            <span className={`text-[9px] ${t.textMuted} font-extrabold block uppercase leading-none truncate max-w-full`}>{sp.name}</span>
+            {sp.type === 'checkbox'
+              ? <input type="checkbox" checked={!!values.specials[sp.id]} onChange={e => onChange(setValue(data, 'specials', sp.id, e.target.checked))} />
+              : <MiniNum label={sp.name} value={Number(values.specials[sp.id] ?? 0)} onChange={v => onChange(setValue(data, 'specials', sp.id, v))} />}
+          </label>
+        ))}
       </div>
       {openCombat && (() => {
         const c = items.find(x => x.id === openCombat);
@@ -75,8 +87,10 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
   const articles = structure.helpArticles ?? [];
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
-  const numberSpecials = structure.specials.filter(sp => sp.type === 'number');
-  const checkSpecials = structure.specials.filter(sp => sp.type === 'checkbox').slice(1); // la 1re est dans l'en-tête
+  // Valeurs placées en haut de l'onglet Capacités : pas sur l'accueil.
+  const numberSpecials = structure.specials.filter(sp => sp.type === 'number' && sp.placement !== 'features');
+  const checkSpecials = structure.specials.filter(sp => sp.type === 'checkbox').slice(1) // la 1re est dans l'en-tête
+    .filter(sp => sp.placement !== 'features');
 
   /** Nom d'une valeur spéciale, avec sa description en dessous si le système en donne une. */
   const specialName = (sp: HbSpecial) => (

@@ -62,6 +62,8 @@ export interface HbSpecial {
   id: string; kind: HbSpecialKind; name: string; type: 'number' | 'checkbox';
   /** Explication affichée sous le nom sur la fiche (facultatif). */
   description?: string;
+  /** 'features' : affichée en haut de l'onglet Capacités au lieu de l'accueil. */
+  placement?: 'features';
 }
 
 export type HbAttackType = 'contact' | 'distance' | 'sort';

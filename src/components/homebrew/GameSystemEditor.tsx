@@ -893,6 +893,12 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                     <option value="checkbox">Case à cocher</option>
                   </HbSelect>
                   {specialDescription(item, description => update({ description }))}
+                  {(s.sections.features || resourcesEnabled(s)) && check(
+                    item.placement === 'features',
+                    v => update({ placement: v ? 'features' : undefined }),
+                    'En haut de l’onglet Capacités',
+                    `sp-placement-${item.id}`,
+                  )}
                 </>
               )}
             />

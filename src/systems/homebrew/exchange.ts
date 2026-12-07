@@ -118,8 +118,11 @@ export function parseSystemFile(text: string): ParseResult {
     : { ...linkStat(sv), skillId: sv.skillId && skillIds.has(sv.skillId) ? sv.skillId : null }));
   structure.gauges = structure.gauges.map(g => ({ ...g, defaultMax: Number.isFinite(g.defaultMax) ? g.defaultMax : 10 }));
   structure.specials = structure.specials.map(sp => {
-    const { description, ...rest } = sp;
-    const clean = { ...rest, kind: sp.kind ?? 'custom', type: sp.type === 'checkbox' ? 'checkbox' as const : 'number' as const };
+    const { description, placement, ...rest } = sp;
+    const clean = {
+      ...rest, kind: sp.kind ?? 'custom', type: sp.type === 'checkbox' ? 'checkbox' as const : 'number' as const,
+      ...(placement === 'features' && { placement }),
+    };
     return typeof description === 'string' && description.trim() ? { ...clean, description } : clean;
   });
   if (structure.biographyFields) {
