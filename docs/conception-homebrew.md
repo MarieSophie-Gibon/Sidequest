@@ -340,3 +340,11 @@ de dés) sans l'inscrire dans le code ni le rendre visible à tous.
 
 Choix : copie plutôt qu'accès partagé, car la fiche garde déjà une copie figée de la structure et la RLS
 « propriétaire seul » de `game_systems` reste inchangée.
+
+### 11.1 Points de vie et affichage des jauges (2026-12-07)
+
+- `structure.hp` : PV affichés ou masqués (jeux sans PV : état physique, cases de blessure…), nom affiché et
+  forme (barre, compteur − / +, cases). PV masqués : pas de jets contre la mort, PV retirés des cartes de
+  personnage et des gains de repos.
+- `gauge.display` : compteur (par défaut) ou cases à cocher (toucher une case remplit jusqu'à elle, toucher la
+  dernière cochée la décoche). Le joueur change le maximum d'une jauge en touchant son nom.

@@ -12,6 +12,7 @@ import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { BookMarked, ChevronRight, Coffee, Mail, MessageSquare, Swords, Upload, User } from 'lucide-react';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystemRecord, HomebrewStructure } from '../systems/homebrew/types';
+import { characterShowsHp } from '../systems/homebrew/presets';
 import { SharedCharactersSection } from './SharedCharactersSection';
 import { ContactAdminModal } from './modals/ContactAdminModal';
 import { KOFI_URL } from '../config';
@@ -105,7 +106,7 @@ export function Dashboard({
                   Niv. {char.level} • <span className={t.accent}>{char.class}</span> {char.race}
                 </p>
                 <div className={`text-[9px] font-mono ${t.textMuted} mt-1.5 flex gap-2 uppercase`}>
-                  <span>HP: {char.hp_current}/{char.hp_max}</span>
+                  {characterShowsHp(char) && <span>HP: {char.hp_current}/{char.hp_max}</span>}
                   <span>CA: {char.ac}</span>
                 </div>
               </div>

@@ -182,6 +182,14 @@ export function setValue<K extends Exclude<keyof HomebrewValues, 'prepared' | 'p
   return { ...data, values: { ...data.values, [kind]: { ...data.values[kind], [id]: value } } };
 }
 
+/**
+ * Jauge en cases : toucher la case n° `index` (0 = première) met la valeur à index + 1 ;
+ * toucher la dernière case cochée la décoche.
+ */
+export function boxValue(current: number, index: number): number {
+  return index === current - 1 ? index : index + 1;
+}
+
 export function signed(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }

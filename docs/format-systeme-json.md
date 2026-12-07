@@ -58,7 +58,8 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `skillRanks` | non | booléen | Le joueur saisit un **rang** par compétence, ajouté au jet. Par défaut `false`. |
 | `skills` | oui | liste | Compétences : `{ "id", "name", "statId" }`. |
 | `saves` | oui | liste | Sauvegardes : `{ "id", "name", "statId", "skillId" }`. `skillId` (facultatif) ajoute le rang d'une compétence, si `skillRanks` est activé. |
-| `gauges` | oui | liste | Jauges en plus des PV : `{ "id", "name", "defaultMax" }`. |
+| `hp` | non | objet | Points de vie : `{ "show", "name", "display" }`. `show: false` = jeu sans PV ; `display` : `"bar"` (barre, par défaut), `"counter"` (− / +) ou `"boxes"` (cases). Absent = PV affichés en barre. |
+| `gauges` | oui | liste | Jauges en plus des PV : `{ "id", "name", "defaultMax", "display" }`. `display` : `"counter"` (par défaut) ou `"boxes"` (une case par point, 30 au plus, sinon compteur). Le joueur peut changer le maximum sur sa fiche. |
 | `combat` | oui | liste | Valeurs de défense ou de combat : `{ "id", "name", "statId" }` (base + modificateur). |
 | `specials` | oui | liste | Valeurs spéciales : `{ "id", "kind", "name", "type" }`. `kind` vaut `"custom"` pour une valeur à toi ; `type` vaut `"number"` ou `"checkbox"`. |
 | `attacks` | oui | objet | `{ "enabled", "types", "baseBonusId" }`. `types` : liste parmi `"contact"`, `"distance"`, `"sort"`. |
@@ -146,7 +147,8 @@ Chaque pouvoir a une valeur maximale, une valeur actuelle, une réserve de dés 
       { "id": "volonte", "name": "Volonté", "statId": "esprit" }
     ],
     "saves": [{ "id": "resister", "name": "Résister", "statId": "esprit", "skillId": "volonte" }],
-    "gauges": [{ "id": "stress", "name": "Stress", "defaultMax": 6 }],
+    "hp": { "show": false, "name": "PV", "display": "bar" },
+    "gauges": [{ "id": "stress", "name": "Stress", "defaultMax": 6, "display": "boxes" }],
     "combat": [],
     "specials": [],
     "attacks": { "enabled": false, "types": [], "baseBonusId": null },

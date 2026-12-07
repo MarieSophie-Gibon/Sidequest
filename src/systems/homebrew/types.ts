@@ -21,7 +21,14 @@ export type HbModifierRule = 'dnd' | 'libre' | 'score';
 export interface HbSkill { id: string; name: string; statId: string | null }
 /** skillId : compétence dont le rang s'ajoute au jet (si les compétences ont un rang). */
 export interface HbSave { id: string; name: string; statId: string | null; skillId?: string | null }
-export interface HbGauge { id: string; name: string; defaultMax: number }
+/** Affichage d'une jauge : compteur « actuel/max » avec − et +, ou cases à cocher (une par point). */
+export type HbGaugeDisplay = 'counter' | 'boxes';
+export interface HbGauge { id: string; name: string; defaultMax: number; display?: HbGaugeDisplay }
+/**
+ * Points de vie de la fiche : affichés ou non (jeu sans PV), nom affiché et forme
+ * (barre comme en D&D, compteur ou cases). Absent = PV affichés en barre.
+ */
+export interface HbHpConfig { show: boolean; name: string; display: 'bar' | HbGaugeDisplay }
 /** Valeur de défense ou de combat, éventuellement reliée à une caractéristique (base + modificateur). */
 export interface HbCombatValue { id: string; name: string; statId: string | null }
 
@@ -167,6 +174,8 @@ export interface HomebrewStructure {
   familiarAbilities?: boolean;
   /** Réglages du bloc Pouvoirs (si la section est cochée) ; absent = réglages par défaut. */
   powers?: HbPowersConfig;
+  /** Points de vie (affichage, nom) ; absent = PV affichés en barre. */
+  hp?: HbHpConfig;
 }
 
 /** Système tel que stocké en base (table game_systems). */

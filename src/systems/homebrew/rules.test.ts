@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { presetStructure } from './presets';
+import { characterShowsHp, hpConfigOf, presetStructure } from './presets';
 import {
-  backlashDice, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
+  backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
   rollTotal, setPowers, setValue, spendReserve, statModifier,
 } from './sheet';
 import type { HomebrewStructure } from './types';
@@ -105,5 +105,23 @@ describe('pouvoirs', () => {
     const reread = normalizeHomebrewData(JSON.parse(JSON.stringify(withPrepared)))!;
     expect(powersOf(reread)).toHaveLength(1);
     expect(reread.values.prepared).toHaveLength(1);
+  });
+});
+
+describe('PV et jauges', () => {
+  it('cases : toucher une case met la valeur jusqu’à elle, toucher la dernière cochée la décoche', () => {
+    expect(boxValue(0, 0)).toBe(1);
+    expect(boxValue(2, 4)).toBe(5);
+    expect(boxValue(3, 2)).toBe(2);
+    expect(boxValue(3, 0)).toBe(1);
+    expect(boxValue(1, 0)).toBe(0);
+  });
+
+  it('PV affichés en barre par défaut, masquables par un système homebrew', () => {
+    expect(hpConfigOf(presetStructure('dnd5e'))).toEqual({ show: true, name: 'PV', display: 'bar' });
+    const noHp = { ...presetStructure('libre'), hp: { show: false, name: 'PV', display: 'bar' as const } };
+    expect(characterShowsHp({ system: 'homebrew', system_data: { structure: noHp } })).toBe(false);
+    expect(characterShowsHp({ system: 'homebrew', system_data: { structure: presetStructure('libre') } })).toBe(true);
+    expect(characterShowsHp({ system: 'dnd5e', system_data: null })).toBe(true);
   });
 });

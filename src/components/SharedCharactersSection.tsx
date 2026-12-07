@@ -3,6 +3,7 @@ import { Check, ChevronDown, Eye, Folder, FolderInput, FolderPlus, Pencil, Trash
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import { GAME_SYSTEM_LABELS, type GameSystem } from '../types/rpg.types';
+import { characterShowsHp } from '../systems/homebrew/presets';
 
 const SYSTEM_BADGE: Record<GameSystem, string> = {
   dnd5e: 'text-rose-300 bg-rose-500/12 border-rose-400/35',
@@ -66,7 +67,7 @@ export function SharedCharactersSection({
               {GAME_SYSTEM_LABELS[char.system ?? 'dnd5e']}
             </span>
           </div>
-          <p className={`text-[10px] ${t.textMuted} truncate`}>Fiche de {shared.ownerName} · Niv. {char.level} · PV {char.hp_current}/{char.hp_max}</p>
+          <p className={`text-[10px] ${t.textMuted} truncate`}>Fiche de {shared.ownerName} · Niv. {char.level}{characterShowsHp(char) && ` · PV ${char.hp_current}/${char.hp_max}`}</p>
         </div>
         <button
           type="button"

@@ -4,8 +4,8 @@ import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { powersConfigOf } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
-import { CATEGORY_KEYS, categoriesOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
+import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbHpConfig, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import { CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
 
@@ -94,6 +94,13 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const set = <K extends keyof HomebrewStructure>(key: K, value: HomebrewStructure[K]) => edit({ ...s, [key]: value });
   const cat = categoriesOf(s);
   const rests = restsOf(s);
+  const hp = hpConfigOf(s);
+  const gaugeDisplayOptions = (
+    <>
+      <option value="counter">Compteur (− / +)</option>
+      <option value="boxes">Cases à cocher</option>
+    </>
+  );
 
   /** Ligne « PV : + [n] × niveau » d'un repos non automatique. */
   const gainRow = (labelText: string, gain: HbRestGain | undefined, onChange: (g: HbRestGain) => void, key: string) => (
@@ -397,7 +404,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                   {check(item.auto, v => update({ auto: v }), 'Recharge automatique (PV et jauges au max)')}
                   {!item.auto && (
                     <div className="space-y-1">
-                      {gainRow('PV', item.hp, g => update({ hp: g }), 'hp')}
+                      {hp.show && gainRow(hp.name || 'PV', item.hp, g => update({ hp: g }), 'hp')}
                       {s.gauges.map(gauge => gainRow(
                         gauge.name || 'Jauge',
                         item.gauges?.[gauge.id],
@@ -619,19 +626,47 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
           </div>
         </Pf1Collapsible>}
 
-        {cat.gauges && <Pf1Collapsible title={`Jauges (${s.gauges.length + 1})`}>
+        <Pf1Collapsible title={`Points de vie : ${hp.show ? (hp.name || 'PV') : 'masqués'}`}>
           <div className="space-y-2">
-            <p className={hint}>Les PV sont toujours présents. Ajoute ici les autres jauges (Mana, Stress…).</p>
+            {check(hp.show, v => set('hp', { ...hp, show: v }), 'Afficher les points de vie sur la fiche')}
+            {hp.show ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                  Nom
+                  <input value={hp.name} maxLength={20} placeholder="PV" onChange={e => set('hp', { ...hp, name: e.target.value })} className={`${select} w-28`} />
+                </label>
+                <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                  Affichage
+                  <select value={hp.display} onChange={e => set('hp', { ...hp, display: e.target.value as HbHpConfig['display'] })} className={select}>
+                    <option value="bar">Barre (style D&D)</option>
+                    {gaugeDisplayOptions}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <p className={hint}>Jeu sans PV : utilise des jauges à la place (État physique, Stress…). Les jets contre la mort sont désactivés.</p>
+            )}
+          </div>
+        </Pf1Collapsible>
+
+        {cat.gauges && <Pf1Collapsible title={`Jauges (${s.gauges.length})`}>
+          <div className="space-y-2">
+            <p className={hint}>Jauges en plus des PV (Mana, Stress, État mental…). Le joueur peut changer le maximum sur sa fiche en touchant le nom de la jauge.</p>
             <ListEditor
               items={s.gauges}
               onChange={v => set('gauges', v)}
-              createItem={() => ({ id: newId(), name: '', defaultMax: 10 })}
+              createItem={() => ({ id: newId(), name: '', defaultMax: 10, display: 'counter' as const })}
               addLabel="Ajouter une jauge"
               renderExtra={(item, update) => (
-                <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                  Max par défaut
-                  <input type="number" min={0} value={item.defaultMax} onChange={e => update({ defaultMax: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} className={`${select} w-16 font-mono`} />
-                </label>
+                <>
+                  <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                    Max par défaut
+                    <input type="number" min={0} value={item.defaultMax} onChange={e => update({ defaultMax: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} className={`${select} w-16 font-mono`} />
+                  </label>
+                  <select value={item.display ?? 'counter'} onChange={e => update({ display: e.target.value as HbGaugeDisplay })} className={select} aria-label="Affichage">
+                    {gaugeDisplayOptions}
+                  </select>
+                </>
               )}
             />
           </div>

@@ -27,7 +27,7 @@ import { HomebrewHomeSections } from './components/homebrew/HomebrewHomeSections
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
-import { featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
+import { characterShowsHp, featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
 import { DnDNotes } from './components/DnDNotes';
@@ -213,13 +213,15 @@ export default function App() {
   useEffect(() => {
     // Les jets contre la mort sont une règle D&D : en Pathfinder, on descend en PV négatifs.
     if (data.activeChar?.system === 'pf1e') return;
+    // Homebrew sans PV (EP/EM, cases…) : pas de jets contre la mort.
+    if (data.activeChar && !characterShowsHp(data.activeChar)) return;
     if (data.activeChar?.hp_current === 0 && !deathSaveShownRef.current) {
       deathSaveShownRef.current = true;
       setModalType('death_saves');
     } else if ((data.activeChar?.hp_current ?? 0) > 0) {
       deathSaveShownRef.current = false;
     }
-  }, [data.activeChar?.hp_current, data.activeChar?.system]);
+  }, [data.activeChar?.hp_current, data.activeChar?.system, data.activeChar?.system_data]);
 
   // Auth state listener
   useEffect(() => {
@@ -538,6 +540,7 @@ export default function App() {
                   hpPercent={hpPercent}
                   activeConditions={data.activeConditions}
                   onChange={saveHb}
+                  onSetHp={(v) => data.syncCharacterField('hp_current', v)}
                   onOpenAvatar={() => setModalType('edit_profile')}
                   onOpenProfile={() => setModalType('edit_profile')}
                   onOpenHealth={() => setModalType('edit_hp')}

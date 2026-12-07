@@ -1,5 +1,5 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
-import type { HbCategoryKey, HbFeatureType, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
+import type { HbCategoryKey, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
 export function newId(): string {
@@ -96,6 +96,21 @@ export function restsEnabled(structure: HomebrewStructure): boolean {
 export function resourcesEnabled(structure: HomebrewStructure): boolean {
   return structure.sections.resources ?? structure.sections.features;
 }
+
+/** PV par défaut : affichés en barre, comme en D&D. */
+export const DEFAULT_HP: HbHpConfig = { show: true, name: 'PV', display: 'bar' };
+
+export function hpConfigOf(structure: HomebrewStructure | null | undefined): HbHpConfig {
+  return { ...DEFAULT_HP, ...(structure?.hp ?? {}) };
+}
+
+/** Une fiche (n'importe quel système) affiche-t-elle des PV ? Seul un système homebrew peut les masquer. */
+export function characterShowsHp(char: { system?: string | null; system_data?: unknown }): boolean {
+  if (char.system !== 'homebrew') return true;
+  const structure = (char.system_data as { structure?: HomebrewStructure } | null)?.structure;
+  return hpConfigOf(structure).show;
+}
+
 const PO_PA_PC = [{ id: 'po', name: 'po' }, { id: 'pa', name: 'pa' }, { id: 'pc', name: 'pc' }];
 
 const DND_SKILLS: [string, keyof typeof STAT_ID][] = [
