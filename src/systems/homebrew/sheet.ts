@@ -1,4 +1,4 @@
-import type { HbCombatValue, HbPowersConfig, HbSave, HbSkill, HomebrewStructure } from './types';
+import type { HbCombatValue, HbFeatureType, HbPowersConfig, HbSave, HbSkill, HomebrewStructure } from './types';
 
 /**
  * Fiche homebrew (characters.system_data) : copie figée de la structure du modèle
@@ -245,7 +245,34 @@ export function combatTotal(data: HomebrewData, item: HbCombatValue): HbBreakdow
   return { total: parts.reduce((s, [, n]) => s + n, 0), parts };
 }
 
-/** Met à jour une valeur sans muter l'objet d'origine. */
+/** Calcul d'une capacité définie par le MJ : formule lisible et résultat (ex. « 2 × Puissance + 1d8 » → « 12 + 1d8 »). */
+export interface HbFeatureRoll { formula: string; result: string }
+
+/**
+ * Calcul d'une capacité : somme des termes (facteur × caractéristique ou valeur de combat de la fiche), puis bonus.
+ * Les termes qui ne pointent plus vers rien sont ignorés ; null s'il n'y a rien à calculer.
+ */
+export function featureRoll(data: HomebrewData, type: HbFeatureType): HbFeatureRoll | null {
+  const parts: { label: string; value: number }[] = [];
+  for (const term of type.terms ?? []) {
+    const factor = Number.isFinite(term.factor) ? term.factor : 1;
+    const stat = data.structure.stats.find(s => s.id === term.ref);
+    const combat = stat ? null : data.structure.combat.find(c => c.id === term.ref);
+    if (!stat && !combat) continue;
+    const name = stat ? stat.short || stat.name : combat!.name;
+    const value = stat ? statModifier(data, stat.id) : combatTotal(data, combat!).total;
+    parts.push({ label: factor === 1 ? name : `${factor} × ${name}`, value: factor * value });
+  }
+  const bonus = (type.bonus ?? '').trim().replace(/^\+\s*/, '');
+  if (parts.length === 0 && !bonus) return null;
+  const join = (head: string, extra: string) => (!head ? extra : !extra ? head : extra.startsWith('-') ? `${head} − ${extra.slice(1).trim()}` : `${head} + ${extra}`);
+  const sum = parts.reduce((s, p) => s + p.value, 0);
+  return {
+    formula: join(parts.map(p => p.label).join(' + '), bonus),
+    result: join(parts.length > 0 ? String(sum) : '', bonus),
+  };
+}
+
 /** Texte d'un champ libre de l'onglet Personnage. */
 export function setBioText(data: HomebrewData, fieldId: string, text: string): HomebrewData {
   return { ...data, values: { ...data.values, bio: { ...(data.values.bio ?? {}), [fieldId]: text } } };

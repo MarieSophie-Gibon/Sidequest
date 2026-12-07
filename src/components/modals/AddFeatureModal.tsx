@@ -15,8 +15,6 @@ interface Props {
   perDayOnly?: boolean;
   /** Homebrew : types de capacités définis par le MJ. */
   typeOptions?: { id: string; name: string }[];
-  /** Homebrew : caractéristiques du système, auxquelles une capacité peut être reliée. */
-  statOptions?: { id: string; name: string }[];
 }
 
 const DEFAULT_TYPES = [
@@ -27,7 +25,7 @@ const DEFAULT_TYPES = [
 
 type UsageMode = 'uses' | 'resource';
 
-export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit, onDelete, onClose, perDayOnly, typeOptions, statOptions = [] }: Props) {
+export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit, onDelete, onClose, perDayOnly, typeOptions }: Props) {
   const t = useThemeClasses();
   const [maxInput, setMaxInput] = useState(String(Math.max(1, newFeature.max)));
   const [resourceCostInput, setResourceCostInput] = useState(String(Math.max(1, newFeature.resource_cost)));
@@ -73,20 +71,6 @@ export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit
             <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Nom</label>
             <input type="text" placeholder="Nom..." value={newFeature.name} onChange={(e) => setNewFeature(prev => ({ ...prev, name: e.target.value }))} className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none`} required />
           </div>
-
-          {statOptions.length > 0 && (
-            <div>
-              <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Caractéristique</label>
-              <select
-                value={newFeature.stat_id ?? ''}
-                onChange={e => setNewFeature(prev => ({ ...prev, stat_id: e.target.value || null }))}
-                className={`border ${t.inputBorder} rounded-xl p-2.5 w-full text-xs ${t.inputBg} ${t.textSecondary} font-bold focus:outline-none`}
-              >
-                <option value="">Aucune</option>
-                {statOptions.map(s => <option key={s.id} value={s.id}>{s.name || 'Sans nom'}</option>)}
-              </select>
-            </div>
-          )}
 
           <div>
             <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Type</label>
@@ -180,20 +164,6 @@ export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit
                   className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none font-mono`}
                 />
               </div>
-            </div>
-          )}
-
-          {typeOptions && (
-            <div>
-              <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Bonus (facultatif)</label>
-              <input
-                type="text"
-                placeholder="Ex. +2, +1d8"
-                maxLength={60}
-                value={newFeature.bonus ?? ''}
-                onChange={e => setNewFeature(prev => ({ ...prev, bonus: e.target.value }))}
-                className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none font-mono`}
-              />
             </div>
           )}
 

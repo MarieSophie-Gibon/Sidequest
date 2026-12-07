@@ -135,6 +135,23 @@ export function parseSystemFile(text: string): ParseResult {
       return column ? { id: f.id, name: f.name, column } : { id: f.id, name: f.name };
     });
   }
+  if (structure.featureTypes) {
+    // Calcul : termes vers une caractéristique ou une valeur de combat existante, facteur numérique.
+    const refs = new Set([...structure.stats.map(st => st.id), ...structure.combat.map(c => c.id)]);
+    const resourceIds = new Set((structure.resources ?? []).map(r => r.id));
+    structure.featureTypes = structure.featureTypes.map(ty => {
+      const terms = (Array.isArray(ty.terms) ? ty.terms : [])
+        .filter(tm => isObject(tm) && typeof tm.ref === 'string' && refs.has(tm.ref))
+        .map(tm => ({ ref: tm.ref, factor: typeof tm.factor === 'number' && Number.isFinite(tm.factor) ? tm.factor : 1 }));
+      return {
+        id: ty.id, name: ty.name,
+        ...(typeof ty.description === 'string' && ty.description.trim() && { description: ty.description }),
+        ...(terms.length > 0 && { terms }),
+        ...(typeof ty.bonus === 'string' && ty.bonus.trim() && { bonus: ty.bonus.trim() }),
+        ...(typeof ty.resourceId === 'string' && resourceIds.has(ty.resourceId) && { resourceId: ty.resourceId }),
+      };
+    });
+  }
   if (structure.helpArticles) {
     structure.helpArticles = structure.helpArticles.map(a => ({ id: a.id, name: a.name, body: typeof a.body === 'string' ? a.body : '' }));
   }

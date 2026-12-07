@@ -68,7 +68,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `spellFields` | non | liste | Champs d'un sort parmi `damage`, `save`, `cost`, `duration`, `school`, `upcast`, `condition`, `concentration`, `components`. |
 | `currencies` | oui | liste | Monnaies : `{ "id", "name" }`. |
 | `sections` | oui | objet | Onglets et blocs : `features`, `resources`, `rests`, `spells`, `inventory`, `familiars`, `biography`, `notes` (booléens). |
-| `featureTypes` | non | liste | Groupes de l'onglet Capacités : `{ "id", "name" }`. |
+| `featureTypes` | non | liste | Capacités définies par le MJ, chacune un groupe de l’onglet Capacités, voir [Capacités](#capacités). |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
 | `homeBlocks` | non | objet | Blocs affichés sur l’accueil de la fiche : `combat`, `specials`, `saves`, `currencies`, `help` (booléens). Absent = tout sauf `combat` ; sans onglet Capacités, `combat` est toujours sur l’accueil. |
 | `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges et sauvegardes suivies au maximum. |
@@ -97,9 +97,26 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 
 ### Capacités
 
-Une capacité a un nom, une description (facultative) et un bonus éventuel (texte libre, ex. `+1d8`).
-Le joueur peut la relier à une caractéristique et/ou à une ressource. Le système ne définit que les types
-(`featureTypes`).
+Le MJ définit les capacités ; le joueur ajoute les siennes dans leur groupe (nom, description, utilisation).
+
+```json
+"featureTypes": [
+  {
+    "id": "maitrise", "name": "Utilisation maîtrisée",
+    "description": "Technique travaillée d’un pouvoir.",
+    "terms": [{ "ref": "puissance", "factor": 2 }],
+    "bonus": "+1d8",
+    "resourceId": null
+  }
+]
+```
+
+| Champ | Description |
+|---|---|
+| `description` | Texte affiché en tête du groupe (facultatif). |
+| `terms` | Calcul : `{ "ref", "factor" }`, `ref` = id d’une caractéristique (sa valeur ajoutée aux jets) ou d’une valeur de combat. |
+| `bonus` | Ajouté au calcul, texte libre (ex. `+1d8`). La fiche affiche « 2 × Puissance + 1d8 = 12 + 1d8 ». |
+| `resourceId` | Id d’une ressource de `resources` : une nouvelle capacité du groupe l’utilise d’office. |
 
 Un ancien fichier avec `sections.powers` et `powers` (bloc « capacités notées ») est converti à l’import :
 ses types deviennent des `featureTypes`. Un ancien `featureFields` est ignoré.

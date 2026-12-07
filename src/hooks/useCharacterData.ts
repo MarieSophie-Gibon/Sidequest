@@ -26,10 +26,6 @@ export interface NewFeatureState {
   current?: number;
   resource_id: string;
   resource_cost: number;
-  /** Homebrew : bonus éventuel (texte libre). */
-  bonus?: string | null;
-  /** Homebrew : caractéristique reliée (id) ou null. */
-  stat_id?: string | null;
 }
 
 export interface NewResourceState {
@@ -518,11 +514,6 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       description: newFeature.description || '',
       resource_id: usesResource ? newFeature.resource_id : null,
       resource_cost: usesResource ? (newFeature.resource_cost || 1) : 0,
-      // Homebrew : bonus éventuel et caractéristique reliée.
-      ...(activeChar.system === 'homebrew' && {
-        bonus: newFeature.bonus?.trim() || null,
-        stat_id: newFeature.stat_id || null,
-      }),
     };
 
     if (newFeature.id) {

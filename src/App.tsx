@@ -14,7 +14,7 @@ import { Dashboard } from './components/Dashboard';
 import { DnDCombatHUD } from './components/DnDCombatHUD';
 import { DnDAttributes } from './components/DnDAttributes';
 import { DnDSpellcasting } from './components/DnDSpellcasting';
-import { DnDFeatures } from './components/DnDFeatures';
+import { DnDFeatures, type FeatureGroup } from './components/DnDFeatures';
 import { DnDSkillsAndSaves } from './components/DnDSkillsAndSaves';
 import { DnDInventory } from './components/DnDInventory';
 import { DnDBiography } from './components/DnDBiography';
@@ -27,7 +27,7 @@ import { HomebrewCombatValues, HomebrewHomeSections } from './components/homebre
 import { HomebrewSkillsTab } from './components/homebrew/HomebrewSkillsTab';
 import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
 import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
-import { normalizeHomebrewData, signed, statPart, type HomebrewData } from './systems/homebrew/sheet';
+import { featureRoll, normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
 import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, resourcesEnabled, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
@@ -391,22 +391,38 @@ export default function App() {
       description: feat.description || '',
       resource_id: feat.resource_id || '',
       resource_cost: feat.resource_cost || 0,
-      bonus: feat.bonus ?? '',
-      stat_id: feat.stat_id ?? null,
     });
     setModalType('add_feature');
   };
 
+  /** Homebrew : groupes de l'onglet Capacités avec la définition du MJ (description, calcul, ressource). */
+  const homebrewFeatureGroups = (hb: HomebrewData): FeatureGroup[] => featureTypesOf(hb.structure).map(ty => ({
+    id: ty.id,
+    name: ty.name,
+    description: ty.description,
+    roll: featureRoll(hb, ty),
+    resourceName: hb.structure.resources?.find(r => r.id === ty.resourceId)?.name || undefined,
+  }));
+
   const openCreateFeature = (type: Feature['type']) => {
+    // Homebrew : capacité dont le MJ a fixé la ressource → utilisée d'office (ressource de la fiche du même nom).
+    const hbType = hbData ? featureTypesOf(hbData.structure).find(ty => ty.id === type) : undefined;
+    const resourceName = hbType?.resourceId ? hbData?.structure.resources?.find(r => r.id === hbType.resourceId)?.name : undefined;
+    const sheetResource = resourceName ? data.resources.find(r => r.name.trim().toLowerCase() === resourceName.trim().toLowerCase()) : undefined;
+    if (sheetResource) {
+      data.setNewFeature({ name: '', max: 0, recharge: 'PERMANENT', description: '', category: 'active', type, resource_id: sheetResource.id, resource_cost: 1 });
+      setModalType('add_feature');
+      return;
+    }
     if (type === 'classe') {
-      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type: 'classe', resource_id: '', resource_cost: 0, bonus: '', stat_id: null });
+      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type: 'classe', resource_id: '', resource_cost: 0 });
     } else if (type === 'espece') {
-      data.setNewFeature({ name: '', max: 2, recharge: 'PERMANENT', description: '', category: 'passive', type: 'espece', resource_id: '', resource_cost: 0, bonus: '', stat_id: null });
+      data.setNewFeature({ name: '', max: 2, recharge: 'PERMANENT', description: '', category: 'passive', type: 'espece', resource_id: '', resource_cost: 0 });
     } else if (type === 'don') {
-      data.setNewFeature({ name: '', max: 3, recharge: 'LONG_REST', description: '', category: 'passive', type: 'don', resource_id: '', resource_cost: 0, bonus: '', stat_id: null });
+      data.setNewFeature({ name: '', max: 3, recharge: 'LONG_REST', description: '', category: 'passive', type: 'don', resource_id: '', resource_cost: 0 });
     } else {
       // Homebrew : type de capacité défini par le MJ.
-      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type, resource_id: '', resource_cost: 0, bonus: '', stat_id: null });
+      data.setNewFeature({ name: '', max: 2, recharge: 'LONG_REST', description: '', category: 'active', type, resource_id: '', resource_cost: 0 });
     }
     setModalType('add_feature');
   };
@@ -744,12 +760,11 @@ export default function App() {
                     onOpenAddFamiliar={() => { data.setNewFamiliar({ name: '', species: '', description: '', hp_current: 1, hp_max: 1, ac: 10, speed: '', str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, passive_perception: 10, senses: '', abilities: '', resistances: '', darkvision: '', actions: '', avatar_url: '', status: 'present' }); setModalType('add_familiar'); }}
                     onOpenEditFamiliar={(fam: Familiar) => { data.setNewFamiliar({ id: fam.id, name: fam.name, species: fam.species || '', description: fam.description || '', hp_current: fam.hp_current, hp_max: fam.hp_max, ac: fam.ac ?? 10, speed: fam.speed || '', str: fam.str ?? 10, dex: fam.dex ?? 10, con: fam.con ?? 10, int: fam.int ?? 10, wis: fam.wis ?? 10, cha: fam.cha ?? 10, passive_perception: fam.passive_perception ?? 10, senses: fam.senses || '', abilities: fam.abilities || '', resistances: fam.resistances || '', darkvision: fam.darkvision || '', actions: fam.actions || '', avatar_url: fam.avatar_url || '', status: fam.status }); setModalType('add_familiar'); }}
                     onUpdateFamiliarHp={data.handleUpdateFamiliarHp}
-                    featureGroups={hbData ? featureTypesOf(hbData.structure) : undefined}
+                    featureGroups={hbData ? homebrewFeatureGroups(hbData) : undefined}
                     top={hbData ? <HomebrewCombatValues data={hbData} onChange={saveHb} /> : undefined}
                     simpleFamiliars={!!hbData}
                     showFeatures={hbData ? hbData.structure.sections.features : true}
                     showFamiliars={hbData ? !!hbData.structure.sections.familiars : true}
-                    statLabel={hbData ? (statId) => { const p = statPart(hbData, statId); return p ? `${p[0]} ${signed(p[1])}` : null; } : undefined}
                     showResources={hbData ? resourcesEnabled(hbData.structure) : true}
                   />
                 )}
@@ -915,7 +930,7 @@ export default function App() {
             <EditConditionsModal activeConditions={data.activeConditions} setActiveConditions={data.setActiveConditions} homebrew={data.activeChar?.system === 'homebrew'} onClose={() => setModalType(null)} />
           )}
           {modalType === 'add_feature' && (
-            <AddFeatureModal perDayOnly={!!pf1Data} typeOptions={hbData ? featureTypesOf(hbData.structure) : undefined} statOptions={hbData?.structure.stats} newFeature={data.newFeature} setNewFeature={data.setNewFeature} resources={data.resources} onSubmit={(e) => { data.handleSaveFeature(e); setModalType(null); }} onDelete={data.handleDeleteFeature} onClose={() => setModalType(null)} />
+            <AddFeatureModal perDayOnly={!!pf1Data} typeOptions={hbData ? featureTypesOf(hbData.structure) : undefined} newFeature={data.newFeature} setNewFeature={data.setNewFeature} resources={data.resources} onSubmit={(e) => { data.handleSaveFeature(e); setModalType(null); }} onDelete={data.handleDeleteFeature} onClose={() => setModalType(null)} />
           )}
           {modalType === 'add_resource' && (
             <AddResourceModal perDayOnly={!!pf1Data} hbRests={hbData ? (restsEnabled(hbData.structure) ? restsOf(hbData.structure) : []) : undefined} newResource={data.newResource} setNewResource={data.setNewResource} onSubmit={async (e) => { const ok = await data.handleSaveResource(e); if (ok) setModalType(null); }} onDelete={async (id) => { await data.handleDeleteResource(id); setModalType(null); }} onClose={() => setModalType(null)} />

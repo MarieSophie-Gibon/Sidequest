@@ -6,7 +6,7 @@ import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbBioField, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
@@ -543,20 +543,77 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         {s.sections.features && <Pf1Collapsible title="Capacités">
           <div className="space-y-3">
             <p className={hint}>
-              Une capacité a un nom, une description (facultative) et un bonus éventuel. Le joueur peut la relier
-              à une caractéristique et/ou à une ressource.
+              Chaque capacité devient un groupe de l’onglet Capacités, où le joueur ajoute les siennes (nom et description).
+              Ex. « Utilisation maîtrisée » : calcul 2 × Puissance + 1d8 ; le joueur y ajoute « Court-circuit ».
             </p>
-            <div className="space-y-2">
-              <span className={label}>Types ({featureTypesOf(s).length})</span>
-              <p className={hint}>Chaque type devient un groupe de l’onglet Capacités (capacités de classe, de race, dons…).</p>
-              <ListEditor
-                items={featureTypesOf(s)}
-                onChange={v => set('featureTypes', v)}
-                createItem={() => ({ id: newId(), name: '' })}
-                addLabel="Ajouter un type de capacité"
-                emptyText="Aucun type : l’onglet Capacités n’aura pas de groupe."
-              />
-            </div>
+            <ListEditor<HbFeatureType>
+              items={featureTypesOf(s)}
+              onChange={v => set('featureTypes', v)}
+              createItem={(): HbFeatureType => ({ id: newId(), name: '' })}
+              addLabel="Ajouter une capacité"
+              placeholder="Nom de la capacité"
+              emptyText="Aucune capacité : l’onglet Capacités n’aura pas de groupe."
+              renderExtra={(item, update) => {
+                const terms = item.terms ?? [];
+                const sources = [
+                  ...s.stats.map(st => ({ id: st.id, name: st.name || st.short || 'Caractéristique' })),
+                  ...s.combat.map(c => ({ id: c.id, name: c.name || 'Valeur de combat' })),
+                ];
+                const setTerms = (next: HbFeatureTerm[]) => update({ terms: next.length > 0 ? next : undefined });
+                return (
+                  <div className="w-full space-y-2">
+                    <textarea
+                      value={item.description ?? ''}
+                      placeholder="Description (facultative)"
+                      rows={2}
+                      onChange={e => update({ description: e.target.value || undefined })}
+                      className={`${input} resize-y`}
+                    />
+                    <div className="space-y-1">
+                      <span className={hint}>Calcul</span>
+                      {terms.map((term, i) => (
+                        <div key={i} className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            value={term.factor}
+                            aria-label="Facteur"
+                            onChange={e => setTerms(terms.map((x, j) => (j === i ? { ...x, factor: Number(e.target.value) || 0 } : x)))}
+                            className={`${smallInput} w-12 font-mono`}
+                          />
+                          <span className={hint}>×</span>
+                          <HbSelect value={term.ref} onChange={e => setTerms(terms.map((x, j) => (j === i ? { ...x, ref: e.target.value } : x)))} aria-label="Valeur reliée">
+                            {sources.map(src => <option key={src.id} value={src.id}>{src.name}</option>)}
+                          </HbSelect>
+                          <button type="button" onClick={() => setTerms(terms.filter((_, j) => j !== i))} className={`p-1 ${t.textMuted} hover:text-rose-300`} aria-label="Retirer"><Trash2 size={12} /></button>
+                        </div>
+                      ))}
+                      {sources.length > 0 ? (
+                        <button type="button" onClick={() => setTerms([...terms, { ref: sources[0].id, factor: 1 }])} className={`text-[10px] font-semibold ${t.accent}`}>
+                          + Relier une caractéristique ou une valeur de combat
+                        </button>
+                      ) : (
+                        <p className={hint}>Ajoute des caractéristiques ou des valeurs de combat pour les relier.</p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                        Bonus
+                        <input value={item.bonus ?? ''} placeholder="+1d8" maxLength={30} onChange={e => update({ bonus: e.target.value || undefined })} className={`${smallInput} w-20 font-mono`} />
+                      </label>
+                      {resourcesEnabled(s) && (s.resources ?? []).length > 0 && (
+                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                          Ressource
+                          <HbSelect value={item.resourceId ?? ''} onChange={e => update({ resourceId: e.target.value || undefined })}>
+                            <option value="">Aucune</option>
+                            {(s.resources ?? []).map(r => <option key={r.id} value={r.id}>{r.name || 'Ressource'}</option>)}
+                          </HbSelect>
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                );
+              }}
+            />
           </div>
         </Pf1Collapsible>}
 

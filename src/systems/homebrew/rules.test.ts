@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { characterShowsHp, characterSystemLabel, featureFromLegacyPower, featureTypesOf, homeBlocksOf, hpConfigOf, migrateLegacyPowers, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
 import {
-  applyStructure, boxValue, createHomebrewData, normalizeHomebrewData,
+  applyStructure, boxValue, createHomebrewData, featureRoll, normalizeHomebrewData,
   rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, statModifier,
 } from './sheet';
 import type { HomebrewStructure } from './types';
@@ -146,6 +146,32 @@ describe('modèle modifié après la création de la fiche', () => {
 
   it('données illisibles : rien n’est écrit', () => {
     expect(applyStructure(null, scoreStructure())).toBeNull();
+  });
+});
+
+describe('calcul d’une capacité définie par le MJ', () => {
+  const withPower = () => {
+    const s = scoreStructure();
+    return createHomebrewData({ ...s, combat: [{ id: 'pui', name: 'Puissance', statId: null }] });
+  };
+
+  it('2 × valeur de combat + bonus en dés', () => {
+    const data = setValue(withPower(), 'combat', 'pui', 6);
+    expect(featureRoll(data, { id: 'm', name: 'Utilisation maîtrisée', terms: [{ ref: 'pui', factor: 2 }], bonus: '+1d8' }))
+      .toEqual({ formula: '2 × Puissance + 1d8', result: '12 + 1d8' });
+  });
+
+  it('caractéristique (valeur ajoutée aux jets) et bonus négatif', () => {
+    const data = setValue(withPower(), 'stats', 'for', 3);
+    expect(featureRoll(data, { id: 'x', name: 'X', terms: [{ ref: 'for', factor: 1 }], bonus: '-1' }))
+      .toEqual({ formula: 'FOR − 1', result: '3 − 1' });
+  });
+
+  it('rien à calculer, ou terme vers une valeur supprimée : ignoré', () => {
+    const data = withPower();
+    expect(featureRoll(data, { id: 'x', name: 'X' })).toBeNull();
+    expect(featureRoll(data, { id: 'x', name: 'X', terms: [{ ref: 'disparu', factor: 2 }], bonus: '1d8' }))
+      .toEqual({ formula: '1d8', result: '1d8' });
   });
 });
 

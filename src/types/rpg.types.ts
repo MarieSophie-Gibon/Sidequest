@@ -76,10 +76,6 @@ export interface Feature {
   description?: string;
   resource_id?: string;
   resource_cost?: number;
-  /** Homebrew : bonus éventuel (texte libre, ex. « +2 », « +1d8 »). */
-  bonus?: string | null;
-  /** Homebrew : caractéristique reliée (id). */
-  stat_id?: string | null;
 }
 
 export interface Resource {

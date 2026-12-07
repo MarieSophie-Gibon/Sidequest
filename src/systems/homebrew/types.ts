@@ -108,8 +108,24 @@ export interface HbPowersConfig {
 export type HbSpellMode = 'slots' | 'prepared' | 'free';
 export interface HbCurrency { id: string; name: string }
 
-/** Type de capacité défini par le MJ (Capacités de classe, de race, Dons…) : un groupe dans l'onglet Capacités. */
-export interface HbFeatureType { id: string; name: string }
+/** Terme du calcul d'une capacité : facteur × valeur d'une caractéristique ou d'une valeur de combat (id). */
+export interface HbFeatureTerm { ref: string; factor: number }
+
+/**
+ * Capacité définie par le MJ (Utilisation maîtrisée, Dons…) : un groupe de l'onglet Capacités, où le joueur
+ * ajoute les siennes (nom, description). Le MJ peut donner une description, un calcul
+ * (termes + bonus, ex. 2 × Puissance + 1d8) et une ressource utilisée.
+ */
+export interface HbFeatureType {
+  id: string;
+  name: string;
+  description?: string;
+  terms?: HbFeatureTerm[];
+  /** Bonus ajouté au calcul (texte libre, ex. « +1d8 »). */
+  bonus?: string;
+  /** Ressource du système (id d'une ressource du modèle) utilisée par ces capacités. */
+  resourceId?: string | null;
+}
 
 /**
  * Ressource prévue par le MJ (Ki, Rage…), créée sur chaque nouvelle fiche issue du modèle.

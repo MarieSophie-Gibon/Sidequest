@@ -22,20 +22,27 @@ interface DnDFeaturesProps {
   onOpenEditFamiliar: (familiar: Familiar) => void;
   onUpdateFamiliarHp: (id: string, delta: number) => void;
   /** Homebrew : groupes de capacités définis par le MJ (sinon Classe / Espèce / Dons). */
-  featureGroups?: { id: string; name: string }[];
+  featureGroups?: FeatureGroup[];
   /** Homebrew : familiers sans CA ni caractéristiques D&D. */
   simpleFamiliars?: boolean;
   showFeatures?: boolean;
   showResources?: boolean;
   /** Contenu affiché en haut de l'onglet (homebrew : valeurs de combat placées ici par le MJ). */
   top?: ReactNode;
-  /** Homebrew : libellé de la caractéristique reliée à une capacité (ex. « FOR +2 »), null si inconnue. */
-  statLabel?: (statId: string) => string | null;
   /** Homebrew : familiers activés par le MJ. */
   showFamiliars?: boolean;
 }
 
-const DEFAULT_GROUPS = [
+/** Groupe de capacités ; homebrew : définition du MJ (description, calcul, ressource). */
+export interface FeatureGroup {
+  id: string;
+  name: string;
+  description?: string;
+  roll?: { formula: string; result: string } | null;
+  resourceName?: string;
+}
+
+const DEFAULT_GROUPS: FeatureGroup[] = [
   { id: 'classe', name: 'Aptitudes de Classe' },
   { id: 'espece', name: "Traits d'Espèce" },
   { id: 'don', name: 'Dons & Talents' },
@@ -61,7 +68,6 @@ export function DnDFeatures({
   showFeatures = true,
   showResources = true,
   top,
-  statLabel,
   showFamiliars = true,
 }: DnDFeaturesProps) {
   const t = useThemeClasses();
@@ -89,38 +95,45 @@ export function DnDFeatures({
     );
   };
 
-  const renderGroup = (group: { id: string; name: string }) => {
+  const renderGroup = (group: FeatureGroup) => {
     const list = group.id === OTHER_GROUP ? orphans : features.filter(f => f.type === group.id);
     const open = list.length > 0 && !collapsed[group.id];
+    const hasInfo = !!(group.description?.trim() || group.roll || group.resourceName);
     return (
       <div key={group.id} className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
-        <div className={`flex justify-between items-center ${open ? 'mb-3' : ''}`}>
+        <div className={`flex justify-between items-center ${open || hasInfo ? 'mb-2' : ''}`}>
           {sectionTitle(group.id, list.length > 0, <>{groupIcon(group.id)} {group.name || 'Sans nom'}</>)}
           {group.id !== OTHER_GROUP && <button onClick={() => onOpenCreateFeature(group.id)} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
         </div>
+        {/* Homebrew : définition du MJ (description, calcul, ressource), commune aux capacités du groupe. */}
+        {hasInfo && (
+          <div className={`mb-3 space-y-1 text-[11px] ${t.textSecondary}`}>
+            {group.description?.trim() && <p className="leading-snug whitespace-pre-line">{group.description}</p>}
+            {group.roll && (
+              <p className="flex flex-wrap items-center gap-x-1.5">
+                <span className={t.textMuted}>{group.roll.formula}</span>
+                <span className="font-mono font-bold text-emerald-500">= {group.roll.result}</span>
+              </p>
+            )}
+            {group.resourceName && (
+              <p className={`flex items-center gap-1 ${t.textMuted}`}><Zap size={10} /> {group.resourceName}</p>
+            )}
+          </div>
+        )}
         {open && <div className="space-y-3">
           {list.map((feat) => {
             const linkedResource = feat.resource_id ? resources.find(r => r.id === feat.resource_id) : null;
             return (
               <div key={feat.id} onClick={() => onOpenEditFeature(feat)} className={`${t.inputBg} rounded-xl p-3.5 border ${t.cardBorder} hover:${t.accentBorder} cursor-pointer transition-all`}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs font-bold ${t.textPrimary} flex items-center gap-1.5 min-w-0`}>
-                    <span className="truncate">{feat.name}</span>
-                    {/* Homebrew : caractéristique reliée, avec son modificateur. */}
-                    {feat.stat_id && statLabel?.(feat.stat_id) && (
-                      <span className="shrink-0 text-[9px] font-mono font-bold text-sky-200 bg-sky-500/20 border border-sky-400/40 rounded-md px-1.5 py-0.5">{statLabel(feat.stat_id)}</span>
-                    )}
-                    {feat.bonus?.trim() && (
-                      <span className="shrink-0 text-[9px] font-mono font-bold text-emerald-200 bg-emerald-500/20 border border-emerald-400/40 rounded-md px-1.5 py-0.5">{feat.bonus}</span>
-                    )}
-                  </span>
+                  <span className={`text-xs font-bold ${t.textPrimary} truncate min-w-0`}>{feat.name}</span>
                   {linkedResource && feat.resource_cost ? (
                     <span className="text-[11px] font-mono font-bold text-violet-100 bg-violet-500/45 border border-violet-200/70 rounded-md px-2 py-0.5 shadow-[0_0_12px_rgba(167,139,250,0.35)]">
                       <Zap size={10} className="inline mr-0.5" />{feat.resource_cost}
                     </span>
                   ) : null}
                 </div>
-                <p className={`text-[11px] ${t.textSecondary} leading-normal`}>{feat.description}</p>
+                {feat.description && <p className={`text-[11px] ${t.textSecondary} leading-normal`}>{feat.description}</p>}
               </div>
             );
           })}
