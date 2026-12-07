@@ -6,7 +6,7 @@ import {
   backlashDice, newPower, powersConfigOf, powersOf, recoverPowers, relaunchPower, setPowers, spendReserve,
   type HbPower, type HomebrewData,
 } from '../../systems/homebrew/sheet';
-import { MiniNum } from './ui';
+import { HbSelect, MiniNum } from './ui';
 
 interface Props {
   data: HomebrewData;
@@ -41,9 +41,9 @@ export function HomebrewPowers({ data, onChange }: Props) {
       <div className="flex gap-2">
         <input value={p.name} maxLength={60} placeholder="Nom" autoFocus onChange={e => setDraft({ ...p, name: e.target.value })} className={input} />
         {kinds.length > 0 && (
-          <select value={p.kind} onChange={e => setDraft({ ...p, kind: e.target.value })} className={`${input} w-auto`}>
+          <HbSelect value={p.kind} onChange={e => setDraft({ ...p, kind: e.target.value })} aria-label="Type" className="shrink-0 max-w-[45%]">
             {kinds.map(k => <option key={k} value={k}>{k}</option>)}
-          </select>
+          </HbSelect>
         )}
       </div>
       <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>

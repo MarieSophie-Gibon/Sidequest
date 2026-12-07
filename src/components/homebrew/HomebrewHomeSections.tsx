@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { BookOpen, Coins, Gauge, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
+import { BookOpen, ChevronDown, Coins, FileText, Gauge, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
 import { HomebrewPowers } from './HomebrewPowers';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { HomebrewGauge } from './HomebrewGauge';
+import type { HbSpecial } from '../../systems/homebrew/types';
 
 interface Props {
   data: HomebrewData;
@@ -20,11 +21,21 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
   const [openCombat, setOpenCombat] = useState<string | null>(null);
   const [editingSave, setEditingSave] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [openArticle, setOpenArticle] = useState<string | null>(null);
   const { structure, values } = data;
+  const articles = structure.helpArticles ?? [];
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
   const numberSpecials = structure.specials.filter(sp => sp.type === 'number');
   const checkSpecials = structure.specials.filter(sp => sp.type === 'checkbox').slice(1); // la 1re est dans l'en-tête
+
+  /** Nom d'une valeur spéciale, avec sa description en dessous si le système en donne une. */
+  const specialName = (sp: HbSpecial) => (
+    <span className="flex-1 min-w-0">
+      <span className={`block text-xs font-bold ${t.textPrimary} truncate`}>{sp.name}</span>
+      {sp.description?.trim() && <span className={`block text-[10px] ${t.textMuted} leading-snug`}>{sp.description}</span>}
+    </span>
+  );
 
   // Jauges placées sur l'accueil (les autres sont dans l'en-tête).
   const homeGauges = structure.gauges.filter(g => g.placement === 'home');
@@ -42,18 +53,40 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
         </section>
       )}
 
-      {helpPdf && (
-        <button
-          type="button"
-          onClick={() => setShowHelp(true)}
-          className={`w-full flex items-center gap-2 ${t.cardBg} border border-rose-400/25 bg-rose-500/5 rounded-2xl px-3 py-2.5 text-left shadow-sm ${t.cardShadow} active:scale-[0.99] transition-all`}
-        >
-          <BookOpen size={14} className="text-rose-300 shrink-0" />
-          <span className="flex-1 min-w-0">
-            <span className={`block text-[10px] font-bold uppercase tracking-wider ${t.textPrimary}`}>Aide-mémoire</span>
-            <span className={`block text-[10px] ${t.textMuted} truncate`}>{helpPdf.name}</span>
-          </span>
-        </button>
+      {(helpPdf || articles.length > 0) && (
+        <section className={`${card} border-rose-400/25 bg-rose-500/5`}>
+          <h4 className={heading}><BookOpen size={12} /> Aide-mémoire</h4>
+          <div className="space-y-1.5">
+            {helpPdf && (
+              <button
+                type="button"
+                onClick={() => setShowHelp(true)}
+                className={`w-full flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-1.5 text-left active:scale-[0.99] transition-all`}
+              >
+                <FileText size={13} className="text-rose-300 shrink-0" />
+                <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{helpPdf.name}</span>
+                <span className="text-[10px] font-semibold text-rose-300 shrink-0">PDF</span>
+              </button>
+            )}
+            {articles.map(a => {
+              const open = openArticle === a.id;
+              return (
+                <div key={a.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl`}>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenArticle(open ? null : a.id)}
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-left"
+                  >
+                    <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{a.name || 'Sans titre'}</span>
+                    <ChevronDown size={13} className={`${t.textMuted} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+                  </button>
+                  {open && <p className={`px-3 pb-2 text-[11px] ${t.textSecondary} whitespace-pre-line`}>{a.body || '—'}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
       {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
 
@@ -115,13 +148,13 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
           <div className="space-y-1.5">
             {numberSpecials.map(sp => (
               <div key={sp.id} className={`flex items-center justify-between gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-1.5`}>
-                <span className={`text-xs font-bold ${t.textPrimary} truncate`}>{sp.name}</span>
+                {specialName(sp)}
                 <MiniNum label={sp.name} value={Number(values.specials[sp.id] ?? 0)} onChange={v => onChange(setValue(data, 'specials', sp.id, v))} />
               </div>
             ))}
             {checkSpecials.map(sp => (
               <label key={sp.id} className={`flex items-center justify-between gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-1.5 cursor-pointer`}>
-                <span className={`text-xs font-bold ${t.textPrimary} truncate`}>{sp.name}</span>
+                {specialName(sp)}
                 <input type="checkbox" checked={!!values.specials[sp.id]} onChange={e => onChange(setValue(data, 'specials', sp.id, e.target.checked))} />
               </label>
             ))}

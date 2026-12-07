@@ -87,7 +87,7 @@ export function parseSystemFile(text: string): ParseResult {
     const err = checkList(s, key, true);
     if (err) return { ok: false, error: err };
   }
-  for (const key of ['featureTypes', 'resources', 'rests', 'itemCategories']) {
+  for (const key of ['featureTypes', 'resources', 'rests', 'itemCategories', 'helpArticles']) {
     const err = checkList(s, key, false);
     if (err) return { ok: false, error: err };
   }
@@ -111,7 +111,14 @@ export function parseSystemFile(text: string): ParseResult {
     ? linkStat(sv)
     : { ...linkStat(sv), skillId: sv.skillId && skillIds.has(sv.skillId) ? sv.skillId : null }));
   structure.gauges = structure.gauges.map(g => ({ ...g, defaultMax: Number.isFinite(g.defaultMax) ? g.defaultMax : 10 }));
-  structure.specials = structure.specials.map(sp => ({ ...sp, kind: sp.kind ?? 'custom', type: sp.type === 'checkbox' ? 'checkbox' : 'number' }));
+  structure.specials = structure.specials.map(sp => {
+    const { description, ...rest } = sp;
+    const clean = { ...rest, kind: sp.kind ?? 'custom', type: sp.type === 'checkbox' ? 'checkbox' as const : 'number' as const };
+    return typeof description === 'string' && description.trim() ? { ...clean, description } : clean;
+  });
+  if (structure.helpArticles) {
+    structure.helpArticles = structure.helpArticles.map(a => ({ id: a.id, name: a.name, body: typeof a.body === 'string' ? a.body : '' }));
+  }
   const sec = structure.sections;
   structure.sections = {
     ...sec,

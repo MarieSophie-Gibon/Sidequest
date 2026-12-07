@@ -48,7 +48,11 @@ export interface HbCombatValue { id: string; name: string; statId: string | null
 
 export type HbSpecialKind = 'inspiration' | 'proficiency' | 'bab' | 'cmb' | 'cmd' | 'passive_perception' | 'custom';
 /** Valeur spéciale cochée par le MJ (Inspiration, Bonus de maîtrise, BBA…). */
-export interface HbSpecial { id: string; kind: HbSpecialKind; name: string; type: 'number' | 'checkbox' }
+export interface HbSpecial {
+  id: string; kind: HbSpecialKind; name: string; type: 'number' | 'checkbox';
+  /** Explication affichée sous le nom sur la fiche (facultatif). */
+  description?: string;
+}
 
 export type HbAttackType = 'contact' | 'distance' | 'sort';
 
@@ -190,7 +194,12 @@ export interface HomebrewStructure {
   powers?: HbPowersConfig;
   /** Points de vie (affichage, nom) ; absent = PV affichés en barre. */
   hp?: HbHpConfig;
+  /** Articles de l'aide-mémoire (règles résumées), affichés sur chaque fiche ; voyagent avec le système. */
+  helpArticles?: HbHelpArticle[];
 }
+
+/** Article de l'aide-mémoire : `name` = titre, `body` = texte. */
+export interface HbHelpArticle { id: string; name: string; body: string }
 
 /** Système tel que stocké en base (table game_systems). */
 export interface GameSystemRecord {

@@ -2,7 +2,8 @@
 
 Un système homebrew (modèle de fiche) peut être **exporté** dans un fichier `.json`, puis **importé** par
 quelqu'un d'autre. Ce fichier décrit seulement la structure de la fiche : il ne contient ni personnages, ni
-lien de partage, ni le PDF d'aide-mémoire (il voyage avec le lien de partage, pas avec le fichier).
+lien de partage, ni le PDF d'aide-mémoire (il voyage avec le lien de partage, pas avec le fichier). Les
+articles de l'aide-mémoire, eux, font partie du fichier.
 
 - **Exporter** : éditeur du modèle → « Partage et fichier » → « Exporter en fichier (.json) ».
 - **Importer** : « Créer un nouvel aventurier » → Homebrew → « Importer (.json) ». Le système importé
@@ -61,7 +62,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `hp` | non | objet | Points de vie : `{ "show", "name", "display" }`. `show: false` = jeu sans PV ; `display` : `"bar"` (barre, par défaut), `"counter"` (− / +) ou `"boxes"` (cases). Absent = PV affichés en barre. |
 | `gauges` | oui | liste | Jauges en plus des PV : `{ "id", "name", "defaultMax", "display", "placement" }`. `display` : `"counter"` (par défaut) ou `"boxes"` (une case par point, 30 au plus, sinon compteur). `placement` : `"header"` (en-tête de la fiche, par défaut) ou `"home"` (accueil, sous l’en-tête). Le joueur peut changer le maximum sur sa fiche. |
 | `combat` | oui | liste | Valeurs de défense ou de combat : `{ "id", "name", "statId" }` (base + modificateur). |
-| `specials` | oui | liste | Valeurs spéciales : `{ "id", "kind", "name", "type" }`. `kind` vaut `"custom"` pour une valeur à toi ; `type` vaut `"number"` ou `"checkbox"`. |
+| `specials` | oui | liste | Valeurs spéciales : `{ "id", "kind", "name", "type", "description" }`. `kind` vaut `"custom"` pour une valeur à toi ; `type` vaut `"number"` ou `"checkbox"` ; `description` (facultatif) s’affiche sous le nom sur la fiche. |
 | `attacks` | oui | objet | `{ "enabled", "types", "baseBonusId" }`. `types` : liste parmi `"contact"`, `"distance"`, `"sort"`. |
 | `spellSlots` | oui | booléen | Ancien réglage, garder `false` sauf sorts à emplacements. |
 | `spellMode` | non | texte | `"slots"`, `"prepared"` ou `"free"`. |
@@ -74,6 +75,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |
 | `powers` | non | objet | Réglages du bloc de capacités notées, voir [Capacités notées](#capacités-notées). |
+| `helpArticles` | non | liste | Articles de l’aide-mémoire : `{ "id", "name", "body" }` (`name` = titre, `body` = texte). Affichés sur l’accueil de chaque fiche, dépliables. Contrairement au PDF, ils sont inclus dans le fichier. |
 
 ### Identité
 

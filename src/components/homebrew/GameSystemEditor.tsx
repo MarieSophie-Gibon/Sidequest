@@ -6,10 +6,11 @@ import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, powersConfigOf, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbGaugePlacement, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
+import { HbSelect } from './ui';
 
 interface Props {
   system: GameSystemRecord;
@@ -94,7 +95,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   };
 
   const input = `${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-lg px-2.5 py-1.5 text-xs w-full focus:outline-none`;
-  const select = `${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-lg px-2 py-1 text-[11px] focus:outline-none`;
+  const smallInput = `${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-lg px-2 py-1 text-[11px] focus:outline-none`;
   const label = `text-[10px] ${t.textMuted} uppercase font-semibold block mb-1`;
   const hint = `text-[10px] ${t.textMuted}`;
 
@@ -120,7 +121,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         min={0}
         value={gain?.amount ?? 0}
         onChange={e => onChange({ amount: Math.max(0, Math.trunc(Number(e.target.value) || 0)), perLevel: gain?.perLevel ?? false })}
-        className={`${select} w-14 font-mono`}
+        className={`${smallInput} w-14 font-mono`}
       />
       <label className="flex items-center gap-1 cursor-pointer">
         <input type="checkbox" checked={gain?.perLevel ?? false} onChange={e => onChange({ amount: gain?.amount ?? 0, perLevel: e.target.checked })} />
@@ -140,6 +141,8 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
     }
     edit(setBaseBonus(s, value || null));
   };
+  const articleCount = s.helpArticles?.length ?? 0;
+  const helpSummary = [system.help_pdf_path ? 'PDF' : '', articleCount ? `${articleCount} article${articleCount > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') || 'vide';
   const identityFields = identityFieldsOf(s);
   const missingIdentity = DEFAULT_IDENTITY_FIELDS.filter(d => !identityFields.some(f => f.column === d.column));
   const setCat = (key: HbCategoryKey, on: boolean) => edit(toggleCategory(s, key, on));
@@ -156,11 +159,23 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const statSelect = (value: string | null, onChange: (v: string | null) => void) => (
     <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
       Reliée à
-      <select value={value ?? ''} onChange={e => onChange(e.target.value || null)} className={select}>
+      <HbSelect value={value ?? ''} onChange={e => onChange(e.target.value || null)}>
         <option value="">Aucune</option>
         {s.stats.map(st => <option key={st.id} value={st.id}>{st.short || st.name}</option>)}
-      </select>
+      </HbSelect>
     </label>
+  );
+
+  /** Description d'une valeur spéciale, affichée sous son nom sur la fiche. */
+  const specialDescription = (sp: HbSpecial, onChange: (description: string) => void) => (
+    <input
+      value={sp.description ?? ''}
+      maxLength={200}
+      placeholder="Description (facultatif) : à quoi sert cette valeur…"
+      aria-label={`Description de ${sp.name || 'la valeur'}`}
+      onChange={e => onChange(e.target.value)}
+      className={`${input} basis-full text-[11px]`}
+    />
   );
 
   const check = (checked: boolean, onChange: (v: boolean) => void, text: ReactNode, key?: string) => (
@@ -281,8 +296,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
           </div>
         </Pf1Collapsible>
 
-        <Pf1Collapsible title={`Aide-mémoire (PDF)${system.help_pdf_path ? ' : 1 fichier' : ''}`}>
+        <Pf1Collapsible title={`Aide-mémoire (${helpSummary})`}>
           <div className="space-y-2">
+            <span className={label}>PDF des règles</span>
             <p className={hint}>
               Joins les règles (PDF, {HELP_PDF_MAX_BYTES / 1024 / 1024} Mo au plus) : un bouton « Aide-mémoire » l’ouvre depuis chaque fiche
               de ce système. Le fichier reste privé : seules les personnes qui ont reçu le système (par lien) y ont accès,
@@ -325,6 +341,30 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 </button>
               ))}
             </div>
+            <span className={`${label} pt-1`}>Articles</span>
+            <p className={hint}>
+              Fiches de règles courtes (un titre et un texte) consultables depuis chaque fiche, dans l’aide-mémoire.
+              Contrairement au PDF, elles font partie du système : elles sont incluses dans l’export JSON et se mettent à jour
+              sur tes fiches à l’enregistrement.
+            </p>
+            <ListEditor<HbHelpArticle>
+              items={s.helpArticles ?? []}
+              onChange={v => set('helpArticles', v)}
+              createItem={() => ({ id: newId(), name: '', body: '' })}
+              addLabel="Ajouter un article"
+              placeholder="Titre (ex. Combat, Repos…)"
+              emptyText="Aucun article."
+              renderExtra={(item, update) => (
+                <textarea
+                  value={item.body}
+                  maxLength={4000}
+                  placeholder="Texte de l’article…"
+                  aria-label={`Texte de ${item.name || 'l’article'}`}
+                  onChange={e => update({ body: e.target.value })}
+                  className={`${input} basis-full h-24 resize-y`}
+                />
+              )}
+            />
           </div>
         </Pf1Collapsible>
         {viewPdf && system.help_pdf_path && (
@@ -492,14 +532,14 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 return (
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <select value={display} onChange={e => update({ display: e.target.value as 'bullets' | 'valued' })} className={select} aria-label="Affichage">
+                      <HbSelect value={display} onChange={e => update({ display: e.target.value as 'bullets' | 'valued' })} aria-label="Affichage">
                         <option value="bullets">Puces</option>
                         <option value="valued">Puces avec valeur</option>
-                      </select>
+                      </HbSelect>
                       {display === 'bullets' && (
                         <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                           Nombre
-                          <input type="number" min={1} max={30} value={item.defaultMax} onChange={e => update({ defaultMax: Math.max(1, Math.min(30, Math.trunc(Number(e.target.value) || 1))) })} className={`${select} w-14 font-mono`} />
+                          <input type="number" min={1} max={30} value={item.defaultMax} onChange={e => update({ defaultMax: Math.max(1, Math.min(30, Math.trunc(Number(e.target.value) || 1))) })} className={`${smallInput} w-14 font-mono`} />
                         </label>
                       )}
                     </div>
@@ -522,10 +562,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                       <div className="flex flex-wrap items-center gap-2">
                         <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                           Rechargée par
-                          <select value={item.restId ?? ''} onChange={e => update({ restId: e.target.value || null })} className={select}>
+                          <HbSelect value={item.restId ?? ''} onChange={e => update({ restId: e.target.value || null })}>
                             <option value="">Aucun repos</option>
                             {rests.map(r => <option key={r.id} value={r.id}>{r.name || 'Repos'}</option>)}
-                          </select>
+                          </HbSelect>
                         </label>
                         {rest && !rest.auto && (
                           <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
@@ -536,7 +576,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                               value={item.restAmount ?? ''}
                               placeholder="tout"
                               onChange={e => update({ restAmount: e.target.value === '' ? null : Math.max(0, Math.trunc(Number(e.target.value))) })}
-                              className={`${select} w-14 font-mono`}
+                              className={`${smallInput} w-14 font-mono`}
                             />
                           </label>
                         )}
@@ -582,11 +622,11 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 <div className="flex flex-wrap items-center gap-3">
                   <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                     Valeur min
-                    <input type="number" min={0} max={pc.ratingMax} value={pc.ratingMin} onChange={e => setPc({ ratingMin: Math.max(0, Math.min(pc.ratingMax, Math.trunc(Number(e.target.value) || 0))) })} className={`${select} w-14 font-mono`} />
+                    <input type="number" min={0} max={pc.ratingMax} value={pc.ratingMin} onChange={e => setPc({ ratingMin: Math.max(0, Math.min(pc.ratingMax, Math.trunc(Number(e.target.value) || 0))) })} className={`${smallInput} w-14 font-mono`} />
                   </label>
                   <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                     max
-                    <input type="number" min={pc.ratingMin} max={30} value={pc.ratingMax} onChange={e => setPc({ ratingMax: Math.max(pc.ratingMin, Math.min(30, Math.trunc(Number(e.target.value) || 1))) })} className={`${select} w-14 font-mono`} />
+                    <input type="number" min={pc.ratingMin} max={30} value={pc.ratingMax} onChange={e => setPc({ ratingMax: Math.max(pc.ratingMin, Math.min(30, Math.trunc(Number(e.target.value) || 1))) })} className={`${smallInput} w-14 font-mono`} />
                   </label>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -608,11 +648,11 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
           <div className="space-y-2.5">
           <label className={`flex items-center justify-between gap-2 text-[11px] ${t.textSecondary}`}>
             Modificateurs
-            <select value={s.modifierRule ?? 'dnd'} onChange={e => set('modifierRule', e.target.value as HbModifierRule)} className={select}>
+            <HbSelect value={s.modifierRule ?? 'dnd'} onChange={e => set('modifierRule', e.target.value as HbModifierRule)}>
               <option value="dnd">D&D (10 = 0, 12 = +1, 8 = −1…)</option>
               <option value="libre">Libre (saisi par le joueur)</option>
               <option value="score">Score (la valeur s’ajoute telle quelle)</option>
-            </select>
+            </HbSelect>
           </label>
           {s.stats.length === 0 && (
             <button type="button" onClick={() => edit(prefillDnd(s, 'stats'))} className={`w-full py-2 rounded-xl border ${t.accentBorder} ${t.accentBg} ${t.accent} text-[11px] font-bold`}>
@@ -627,7 +667,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             addLabel="Ajouter une caractéristique"
             renderExtra={(item, update) => (
               <>
-                <input value={item.short} maxLength={4} placeholder="ABR" onChange={e => update({ short: e.target.value.toUpperCase() })} className={`${select} w-16 font-mono`} aria-label="Abréviation" />
+                <input value={item.short} maxLength={4} placeholder="ABR" onChange={e => update({ short: e.target.value.toUpperCase() })} className={`${smallInput} w-16 font-mono`} aria-label="Abréviation" />
                 {check(item.showMod, v => update({ showMod: v }), 'Afficher le modificateur')}
               </>
             )}
@@ -672,30 +712,29 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 {s.skillRanks && cat.skills && s.skills.length > 0 && (
                   <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                     + rang de
-                    <select value={item.skillId ?? ''} onChange={e => update({ skillId: e.target.value || null })} className={`${select} max-w-32`}>
+                    <HbSelect value={item.skillId ?? ''} onChange={e => update({ skillId: e.target.value || null })} className="max-w-32">
                       <option value="">Aucune</option>
                       {s.skills.map(sk => <option key={sk.id} value={sk.id}>{sk.name || 'Sans nom'}</option>)}
-                    </select>
+                    </HbSelect>
                   </label>
                 )}
-                <select
+                <HbSelect
                   value={item.display ?? 'roll'}
                   onChange={e => {
                     const display = e.target.value as HbSaveDisplay;
                     update(display === 'roll' ? { display } : { display, defaultMax: item.defaultMax ?? DEFAULT_SAVE_MAX });
                   }}
-                  className={select}
                   aria-label="Affichage"
                 >
                   <option value="roll">Jet (bonus calculé)</option>
                   {gaugeDisplayOptions}
-                </select>
+                </HbSelect>
                 {(item.display ?? 'roll') !== 'roll' && (saveIsComputed(s, item)
                   ? <span className={hint}>Max = total du jet</span>
                   : (
                   <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                     Max par défaut
-                    <input type="number" min={0} max={30} value={item.defaultMax ?? DEFAULT_SAVE_MAX} onChange={e => update({ defaultMax: Math.max(0, Math.min(30, Math.trunc(Number(e.target.value) || 0))) })} className={`${select} w-14 font-mono`} />
+                    <input type="number" min={0} max={30} value={item.defaultMax ?? DEFAULT_SAVE_MAX} onChange={e => update({ defaultMax: Math.max(0, Math.min(30, Math.trunc(Number(e.target.value) || 0))) })} className={`${smallInput} w-14 font-mono`} />
                   </label>
                 ))}
               </>
@@ -712,14 +751,14 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               <div className="flex flex-wrap items-center gap-3">
                 <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                   Nom
-                  <input value={hp.name} maxLength={20} placeholder="PV" onChange={e => set('hp', { ...hp, name: e.target.value })} className={`${select} w-28`} />
+                  <input value={hp.name} maxLength={20} placeholder="PV" onChange={e => set('hp', { ...hp, name: e.target.value })} className={`${smallInput} w-28`} />
                 </label>
                 <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                   Affichage
-                  <select value={hp.display} onChange={e => set('hp', { ...hp, display: e.target.value as HbHpConfig['display'] })} className={select}>
+                  <HbSelect value={hp.display} onChange={e => set('hp', { ...hp, display: e.target.value as HbHpConfig['display'] })}>
                     <option value="bar">Barre (style D&D)</option>
                     {gaugeDisplayOptions}
-                  </select>
+                  </HbSelect>
                 </label>
               </div>
             ) : (
@@ -740,15 +779,15 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 <>
                   <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                     Max par défaut
-                    <input type="number" min={0} value={item.defaultMax} onChange={e => update({ defaultMax: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} className={`${select} w-16 font-mono`} />
+                    <input type="number" min={0} value={item.defaultMax} onChange={e => update({ defaultMax: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} className={`${smallInput} w-16 font-mono`} />
                   </label>
-                  <select value={item.display ?? 'counter'} onChange={e => update({ display: e.target.value as HbGaugeDisplay })} className={select} aria-label="Affichage">
+                  <HbSelect value={item.display ?? 'counter'} onChange={e => update({ display: e.target.value as HbGaugeDisplay })} aria-label="Affichage">
                     {gaugeDisplayOptions}
-                  </select>
-                  <select value={item.placement ?? 'header'} onChange={e => update({ placement: e.target.value as HbGaugePlacement })} className={select} aria-label="Emplacement">
+                  </HbSelect>
+                  <HbSelect value={item.placement ?? 'header'} onChange={e => update({ placement: e.target.value as HbGaugePlacement })} aria-label="Emplacement">
                     <option value="header">Dans l’en-tête</option>
                     <option value="home">Sur l’accueil</option>
-                  </select>
+                  </HbSelect>
                 </>
               )}
             />
@@ -771,12 +810,19 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         {cat.specials && <Pf1Collapsible id="hb-specials" openSignal={specialsSignal} title={`Valeurs spéciales (${s.specials.length})`}>
           <div className="space-y-2.5">
             <div className="grid grid-cols-1 gap-1.5">
-              {SPECIAL_CATALOG.map(c => check(
-                s.specials.some(sp => sp.kind === c.kind),
-                v => toggleCatalog(c.kind, v),
-                <span>{c.name} <span className={hint}>({c.type === 'checkbox' ? 'case à cocher' : 'nombre'})</span></span>,
-                c.kind,
-              ))}
+              {SPECIAL_CATALOG.map(c => {
+                const sp = s.specials.find(x => x.kind === c.kind);
+                return (
+                  <div key={c.kind} className="space-y-1">
+                    {check(
+                      !!sp,
+                      v => toggleCatalog(c.kind, v),
+                      <span>{c.name} <span className={hint}>({c.type === 'checkbox' ? 'case à cocher' : 'nombre'})</span></span>,
+                    )}
+                    {sp && <div className="pl-5">{specialDescription(sp, description => set('specials', s.specials.map(x => (x.id === sp.id ? { ...x, description } : x))))}</div>}
+                  </div>
+                );
+              })}
             </div>
             <span className={label}>Valeurs personnalisées</span>
             <ListEditor<HbSpecial>
@@ -787,10 +833,13 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               addLabel="Ajouter une valeur personnalisée"
               emptyText="Aucune valeur personnalisée."
               renderExtra={(item, update) => (
-                <select value={item.type} onChange={e => update({ type: e.target.value as HbSpecial['type'] })} className={select}>
-                  <option value="number">Nombre</option>
-                  <option value="checkbox">Case à cocher</option>
-                </select>
+                <>
+                  <HbSelect value={item.type} onChange={e => update({ type: e.target.value as HbSpecial['type'] })}>
+                    <option value="number">Nombre</option>
+                    <option value="checkbox">Case à cocher</option>
+                  </HbSelect>
+                  {specialDescription(item, description => update({ description }))}
+                </>
               )}
             />
           </div>
@@ -813,13 +862,13 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 )}
                 <label className={`flex items-center gap-1.5 text-[11px] ${t.textSecondary}`}>
                   Bonus de base au toucher
-                  <select value={s.attacks.baseBonusId ?? ''} onChange={e => chooseBaseBonus(e.target.value)} className={`${select} max-w-[60%]`}>
+                  <HbSelect value={s.attacks.baseBonusId ?? ''} onChange={e => chooseBaseBonus(e.target.value)} className="max-w-[60%]">
                     <option value="">Aucun</option>
                     <option value={BASE_BONUS_FREE}>Libre (saisi par le joueur)</option>
                     {cat.specials && numberSpecials.length > 0
                       ? <optgroup label="Valeurs spéciales">{numberSpecials.map(sp => <option key={sp.id} value={sp.id}>{sp.name || 'Sans nom'}</option>)}</optgroup>
                       : <option value={ADD_SPECIAL}>Ajouter une valeur spéciale…</option>}
-                  </select>
+                  </HbSelect>
                 </label>
                 <p className={hint}>
                   {s.attacks.baseBonusId === BASE_BONUS_FREE

@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { useThemeClasses } from '../../contexts/AppSettingsContext';
+import { useState, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useAppSettings, useThemeClasses } from '../../contexts/AppSettingsContext';
 import { boxValue, signed, type HbBreakdown } from '../../systems/homebrew/sheet';
 import type { HbGaugeDisplay } from '../../systems/homebrew/types';
 import { SpellSlotGem } from '../DnDSpellcasting';
@@ -67,6 +68,28 @@ export function GaugeTrack({ label, icon, current, max, display, onSetCurrent, o
         <button type="button" className={stepBtn} aria-label={`${label} +1`} onClick={() => set(current + 1)}>+</button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Menu déroulant homogène des écrans homebrew : même hauteur que les champs, flèche du thème
+ * et liste d'options opaque (le fond translucide des champs rendait la liste native illisible).
+ * `className` règle la largeur du bloc (ex. « max-w-32 », « w-full »).
+ */
+export function HbSelect({ className = '', children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  const t = useThemeClasses();
+  const { isDark } = useAppSettings();
+  const options = isDark ? '[color-scheme:dark] [&_option]:bg-slate-900 [&_option]:text-slate-100' : '[color-scheme:light] [&_option]:bg-white [&_option]:text-slate-800';
+  return (
+    <span className={`relative inline-flex items-center min-w-0 ${className}`}>
+      <select
+        {...props}
+        className={`appearance-none w-full min-w-0 truncate cursor-pointer ${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-lg pl-2.5 pr-7 py-1.5 text-[11px] font-semibold leading-tight focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40 disabled:opacity-40 disabled:cursor-default ${options}`}
+      >
+        {children}
+      </select>
+      <ChevronDown size={12} aria-hidden className={`pointer-events-none absolute right-2 ${t.textMuted}`} />
+    </span>
   );
 }
 

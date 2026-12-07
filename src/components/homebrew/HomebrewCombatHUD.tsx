@@ -112,6 +112,7 @@ export function HomebrewCombatHUD({
             {inspiration ? (
               <button
                 type="button"
+                title={inspiration.description || undefined}
                 onClick={() => onChange(setValue(data, 'specials', inspiration.id, !data.values.specials[inspiration.id]))}
                 className={`flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-all active:scale-95 leading-none ${
                   data.values.specials[inspiration.id] ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : `${t.btnSecondaryBg} ${t.btnSecondaryText} ${t.btnSecondaryBorder}`
