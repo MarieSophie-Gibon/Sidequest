@@ -1,5 +1,6 @@
 import type { CharacterTheme } from '../contexts/AppSettingsContext';
 import type { Pf1ItemStats } from '../systems/pf1e/types';
+import type { AvatarFrame } from '../utils/avatarFrame';
 
 export type GameSystem = 'dnd5e' | 'pf1e' | 'homebrew';
 
@@ -56,6 +57,8 @@ export interface Character {
   proficiency_bonus: number;
   avatar_key: string;
   avatar_url?: string;
+  /** Cadrage du portrait (position et zoom) ; null ou absent = par défaut. */
+  avatar_frame?: AvatarFrame | null;
   hit_die_type?: 'd6' | 'd8' | 'd10' | 'd12';
   hit_dice_current?: number;
 }

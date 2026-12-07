@@ -67,6 +67,7 @@ import { normalizePf1Data } from './systems/pf1e/defaults';
 import { computePf1Sheet } from './systems/pf1e/rules';
 import { applyPf1Equipment, equippedPf1Armor } from './systems/pf1e/equipment';
 import type { Pf1Attack } from './systems/pf1e/types';
+import { avatarImageStyle } from './utils/avatarFrame';
 
 /** Thème de l'accueil : violet ; fond clair flouté tant que le fond de l'app est « par défaut » (voile d'étoiles toujours affiché). */
 const HOME_THEME: CharacterTheme = { themeName: 'violet', bgChoice: 'light', bgOverlay: true };
@@ -358,7 +359,7 @@ export default function App() {
 
   const renderActiveAvatar = (character: Character) => {
     if (character.avatar_url) {
-      return <img src={character.avatar_url} alt="Portrait" className="absolute inset-0 w-full h-full object-cover" />;
+      return <img src={character.avatar_url} alt="Portrait" className="absolute inset-0 w-full h-full object-cover" style={avatarImageStyle(character.avatar_frame)} />;
     }
     return (
       <div className="absolute inset-0 w-full h-full p-2.5 flex items-center justify-center">
@@ -866,8 +867,8 @@ export default function App() {
               onAvatarUpload={data.handleAvatarUpload}
               onRemoveAvatar={async () => {
                 const char = data.activeChar!;
-                data.setActiveChar({ ...char, avatar_url: '', avatar_key: '' });
-                await supabase.from('characters').update({ avatar_url: '', avatar_key: '' }).eq('id', char.id);
+                data.setActiveChar({ ...char, avatar_url: '', avatar_key: '', avatar_frame: null });
+                await supabase.from('characters').update({ avatar_url: '', avatar_key: '', avatar_frame: null }).eq('id', char.id);
               }}
               onClose={() => setModalType(null)}
             />

@@ -4,6 +4,7 @@ import { useThemeClasses } from '../contexts/AppSettingsContext';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystem } from '../types/rpg.types';
 import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
+import { avatarImageStyle } from '../utils/avatarFrame';
 
 const SYSTEM_BADGE: Record<GameSystem, string> = {
   dnd5e: 'text-rose-300 bg-rose-500/12 border-rose-400/35',
@@ -57,7 +58,7 @@ export function SharedCharactersSection({
       >
         <div className={`w-10 h-10 shrink-0 rounded-xl overflow-hidden ${t.inputBg} flex items-center justify-center`}>
           {char.avatar_url
-            ? <img src={char.avatar_url} alt={char.name} className="w-full h-full object-cover object-top" />
+            ? <img src={char.avatar_url} alt={char.name} className="w-full h-full object-cover" style={avatarImageStyle(char.avatar_frame, 0)} />
             : <User size={18} className={t.textMuted} />}
         </div>
         <div className="flex-1 min-w-0">
