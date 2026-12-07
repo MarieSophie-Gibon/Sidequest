@@ -588,9 +588,23 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                         </div>
                       ))}
                       {sources.length > 0 ? (
-                        <button type="button" onClick={() => setTerms([...terms, { ref: sources[0].id, factor: 1 }])} className={`text-[10px] font-semibold ${t.accent}`}>
-                          + Relier une caractéristique ou une valeur de combat
-                        </button>
+                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                          Relier
+                          {/* Choisir une valeur l'ajoute au calcul (facteur 1, modifiable ensuite). */}
+                          <HbSelect value="" onChange={e => { if (e.target.value) setTerms([...terms, { ref: e.target.value, factor: 1 }]); }} aria-label="Relier une valeur au calcul">
+                            <option value="">Choisir…</option>
+                            {s.stats.length > 0 && (
+                              <optgroup label="Caractéristiques">
+                                {s.stats.map(st => <option key={st.id} value={st.id}>{st.name || st.short || 'Caractéristique'}</option>)}
+                              </optgroup>
+                            )}
+                            {s.combat.length > 0 && (
+                              <optgroup label="Défense et combat">
+                                {s.combat.map(c => <option key={c.id} value={c.id}>{c.name || 'Valeur de combat'}</option>)}
+                              </optgroup>
+                            )}
+                          </HbSelect>
+                        </label>
                       ) : (
                         <p className={hint}>Ajoute des caractéristiques ou des valeurs de combat pour les relier.</p>
                       )}
