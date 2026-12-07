@@ -1,7 +1,7 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
 import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
-import { applyStructure, normalizeHomebrewData, type HomebrewData } from './sheet';
-import type { HbBioColumn, HbBioField, HbCategoryKey, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
+import { applyStructure, normalizeHomebrewData, powersConfigOf, type HomebrewData } from './sheet';
+import type { HbBioColumn, HbBioField, HbCategoryKey, HbFeatureField, HbFeatureType, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
 export function newId(): string {
@@ -46,6 +46,58 @@ export const DEFAULT_FEATURE_TYPES: HbFeatureType[] = [
 
 export function featureTypesOf(structure: HomebrewStructure): HbFeatureType[] {
   return structure.featureTypes ?? DEFAULT_FEATURE_TYPES;
+}
+
+/** Champs que chaque capacité du système possède (Puissance, Bonus…). */
+export function featureFieldsOf(structure: HomebrewStructure): HbFeatureField[] {
+  return structure.featureFields ?? [];
+}
+
+/** Ids fixes des champs créés depuis l'ancien bloc de capacités notées (conversion des fiches). */
+export const LEGACY_RATING_FIELD = 'pw-rating';
+export const LEGACY_MASTERY_FIELD = 'pw-masteries';
+
+/** Id du type de capacité créé pour un ancien « type » de capacité notée (même résultat à chaque appel). */
+export function legacyPowerTypeId(kind: string): string {
+  const slug = kind.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `pw-${slug || 'capacites'}`;
+}
+
+/**
+ * Ancien bloc « capacités notées » (section powers) fusionné dans les capacités :
+ * ses types deviennent des types de capacité, sa valeur un champ « valeur suivie », ses maîtrises un champ texte.
+ * Sans effet sur un système qui n'a pas ce bloc ; même résultat à chaque appel (la fiche reste synchronisée).
+ */
+export function migrateLegacyPowers(structure: HomebrewStructure): HomebrewStructure {
+  if (!structure.sections.powers && !structure.powers) return structure;
+  const enabled = !!structure.sections.powers;
+  const rest: HomebrewStructure = { ...structure };
+  delete rest.powers;
+  const sections = { ...structure.sections };
+  delete sections.powers;
+  if (!enabled) return { ...rest, sections };
+
+  const cfg = powersConfigOf(structure);
+  const types = [...featureTypesOf(structure)];
+  const kinds = cfg.kinds.filter(Boolean);
+  for (const kind of kinds.length > 0 ? kinds : [cfg.title || 'Capacités spéciales']) {
+    if (!types.some(ty => ty.name.trim().toLowerCase() === kind.trim().toLowerCase())) types.push({ id: legacyPowerTypeId(kind), name: kind });
+  }
+  const fields = [...featureFieldsOf(structure)];
+  if (!fields.some(f => f.id === LEGACY_RATING_FIELD)) {
+    fields.push({ id: LEGACY_RATING_FIELD, name: cfg.ratingLabel || 'Niveau', kind: 'value', min: cfg.ratingMin, max: cfg.ratingMax, tracked: true });
+  }
+  if (cfg.masteryLabel && !fields.some(f => f.id === LEGACY_MASTERY_FIELD)) {
+    fields.push({ id: LEGACY_MASTERY_FIELD, name: cfg.masteryLabel, kind: 'text' });
+  }
+  return { ...rest, sections: { ...sections, features: true }, featureTypes: types, featureFields: fields };
+}
+
+/** Type de capacité d'une ancienne capacité notée, d'après son « type » (ou le titre du bloc). */
+export function legacyPowerType(structure: HomebrewStructure, kind: string): string {
+  const name = (kind || powersConfigOf(structure).title || 'Capacités spéciales').trim().toLowerCase();
+  const migrated = migrateLegacyPowers(structure);
+  return featureTypesOf(migrated).find(ty => ty.name.trim().toLowerCase() === name)?.id ?? featureTypesOf(migrated)[0]?.id ?? 'classe';
 }
 
 export const SPELL_FIELD_LABELS: Record<HbSpellField, string> = {
@@ -257,7 +309,8 @@ export function categoriesOf(structure: HomebrewStructure): Record<HbCategoryKey
  */
 export function sheetStructure(structure: HomebrewStructure): HomebrewStructure {
   const on = categoriesOf(structure);
-  const copy: HomebrewStructure = structuredClone(structure);
+  // L'ancien bloc de capacités notées devient des capacités (types et champs) sur la fiche.
+  const copy: HomebrewStructure = structuredClone(migrateLegacyPowers(structure));
   if (!on.stats) {
     copy.stats = [];
     for (const list of [copy.skills, copy.saves, copy.combat]) for (const item of list) item.statId = null;

@@ -1,6 +1,7 @@
 import type { CharacterTheme } from '../contexts/AppSettingsContext';
 import type { Pf1ItemStats } from '../systems/pf1e/types';
 import type { AvatarFrame } from '../utils/avatarFrame';
+import type { HbFeatureFieldValue } from '../systems/homebrew/types';
 
 export type GameSystem = 'dnd5e' | 'pf1e' | 'homebrew';
 
@@ -76,6 +77,8 @@ export interface Feature {
   description?: string;
   resource_id?: string;
   resource_cost?: number;
+  /** Homebrew : valeurs des champs de capacité du système (Puissance, Bonus…), par id de champ. */
+  custom?: Record<string, HbFeatureFieldValue> | null;
 }
 
 export interface Resource {

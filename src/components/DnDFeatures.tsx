@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { Feature, Resource, Familiar } from '../types/rpg.types';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { ResourceTracker } from './ResourceTracker';
-import { Sword, Dna, Zap, CirclePlus, Star, PawPrint, Heart, ChevronDown } from 'lucide-react';
+import { Sword, Dna, Zap, CirclePlus, Star, PawPrint, Heart, ChevronDown, Minus, Plus } from 'lucide-react';
+import type { HbFeatureField } from '../systems/homebrew/types';
+import { numberValue, stepTracked, textValue, trackedValue, type FeatureCustom } from '../systems/homebrew/featureFields';
 
 interface DnDFeaturesProps {
   features: Feature[];
@@ -27,6 +29,11 @@ interface DnDFeaturesProps {
   simpleFamiliars?: boolean;
   showFeatures?: boolean;
   showResources?: boolean;
+  /** Homebrew : familiers activés par le MJ. */
+  showFamiliars?: boolean;
+  /** Homebrew : champs propres aux capacités (valeur, texte). */
+  customFields?: HbFeatureField[];
+  onSetFeatureCustom?: (featureId: string, custom: FeatureCustom) => void;
 }
 
 const DEFAULT_GROUPS = [
@@ -54,6 +61,9 @@ export function DnDFeatures({
   simpleFamiliars = false,
   showFeatures = true,
   showResources = true,
+  showFamiliars = true,
+  customFields = [],
+  onSetFeatureCustom,
 }: DnDFeaturesProps) {
   const t = useThemeClasses();
   const [expandedFamiliar, setExpandedFamiliar] = useState<string | null>(null);
@@ -67,6 +77,52 @@ export function DnDFeatures({
   const orphans = features.filter(f => !knownIds.has(f.type));
   const groups = orphans.length > 0 ? [...baseGroups, { id: OTHER_GROUP, name: 'Autres capacités' }] : baseGroups;
   const groupIcon = (id: string) => (id === 'classe' ? <Sword size={14} /> : id === 'espece' ? <Dna size={14} /> : <Star size={14} />);
+
+  /** Champs du MJ sur une capacité : valeurs en pastilles (− / + si suivie), textes en lignes. */
+  const renderCustom = (feat: Feature) => {
+    const values = customFields.filter(f => f.kind === 'value');
+    const texts = customFields.filter(f => f.kind === 'text' && textValue(feat.custom, f).trim());
+    if (values.length === 0 && texts.length === 0) return null;
+    const stepBtn = `w-5 h-5 flex items-center justify-center rounded-md border ${t.cardBorder} ${t.textSecondary} hover:brightness-125 active:scale-90 transition-all disabled:opacity-30`;
+    return (
+      <div className="space-y-1 mb-1.5">
+        {values.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {values.map(field => {
+              const tracked = field.tracked ? trackedValue(feat.custom, field) : null;
+              return (
+                <span key={field.id} className={`inline-flex items-center gap-1 text-[10px] ${t.textSecondary} ${t.cardBg} border ${t.cardBorder} rounded-lg px-1.5 py-0.5`}>
+                  {field.name || 'Valeur'}
+                  {tracked ? (
+                    <>
+                      {onSetFeatureCustom && (
+                        <button type="button" aria-label={`${field.name} −1`} disabled={tracked.current <= 0}
+                          onClick={e => { e.stopPropagation(); onSetFeatureCustom(feat.id, stepTracked(feat.custom, field, -1)); }} className={stepBtn}
+                        ><Minus size={10} /></button>
+                      )}
+                      <span className={`font-mono font-bold ${t.textPrimary}`}>{tracked.current}/{tracked.max}</span>
+                      {onSetFeatureCustom && (
+                        <button type="button" aria-label={`${field.name} +1`} disabled={tracked.current >= tracked.max}
+                          onClick={e => { e.stopPropagation(); onSetFeatureCustom(feat.id, stepTracked(feat.custom, field, 1)); }} className={stepBtn}
+                        ><Plus size={10} /></button>
+                      )}
+                    </>
+                  ) : (
+                    <span className={`font-mono font-bold ${t.textPrimary}`}>{numberValue(feat.custom, field)}</span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        )}
+        {texts.map(field => (
+          <p key={field.id} className={`text-[10px] ${t.textSecondary}`}>
+            <span className={`font-semibold ${t.textPrimary}`}>{field.name || 'Texte'} : </span>{textValue(feat.custom, field)}
+          </p>
+        ))}
+      </div>
+    );
+  };
 
   const renderGroup = (group: { id: string; name: string }) => {
     const list = group.id === OTHER_GROUP ? orphans : features.filter(f => f.type === group.id);
@@ -92,6 +148,7 @@ export function DnDFeatures({
                     </span>
                   ) : null}
                 </div>
+                {customFields.length > 0 && renderCustom(feat)}
                 <p className={`text-[11px] ${t.textSecondary} leading-normal`}>{feat.description}</p>
               </div>
             );
@@ -269,7 +326,7 @@ export function DnDFeatures({
   return (
     <div className="space-y-2 tab-grid">
 
-      {familiars.length > 0 && familiarSection}
+      {showFamiliars && familiars.length > 0 && familiarSection}
 
       {showResources && <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
         <div className={`flex justify-between items-center ${!collapsed['ressources'] ? 'mb-3' : ''}`}>
@@ -293,7 +350,7 @@ export function DnDFeatures({
 
       {showFeatures && groups.map(renderGroup)}
 
-      {familiars.length === 0 && familiarSection}
+      {showFamiliars && familiars.length === 0 && familiarSection}
 
     </div>
   );

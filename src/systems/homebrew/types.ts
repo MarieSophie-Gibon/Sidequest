@@ -107,6 +107,24 @@ export interface HbCurrency { id: string; name: string }
 
 /** Type de capacité défini par le MJ (Capacités de classe, de race, Dons…) : un groupe dans l'onglet Capacités. */
 export interface HbFeatureType { id: string; name: string }
+
+/**
+ * Champ que chaque capacité du système possède, défini par le MJ :
+ * - « value » : un nombre (Puissance, Rang…), borné par min / max ; `tracked` = valeur suivie actuel / max
+ *   (− et + sur la fiche, remise au maximum par un repos automatique) ;
+ * - « text » : un texte (Bonus, Malus si relance, Coût…).
+ */
+export interface HbFeatureField {
+  id: string;
+  name: string;
+  kind: 'value' | 'text';
+  min?: number;
+  max?: number;
+  tracked?: boolean;
+}
+
+/** Valeur d'un champ sur une capacité : texte, nombre, ou valeur suivie. */
+export type HbFeatureFieldValue = string | number | { current: number; max: number };
 /**
  * Ressource prévue par le MJ (Ki, Rage…), créée sur chaque nouvelle fiche issue du modèle.
  * display : puces simples (defaultMax puces) ou puces avec une valeur chacune (values).
@@ -152,7 +170,7 @@ export interface HbSections {
   familiars: boolean;
   biography: boolean;
   notes: boolean;
-  /** Bloc de capacités notées sur l'accueil de la fiche ; absent = non. */
+  /** Ancien bloc de capacités notées (fusionné dans les capacités, voir migrateLegacyPowers). */
   powers?: boolean;
 }
 
@@ -192,6 +210,8 @@ export interface HomebrewStructure {
   sections: HbSections;
   /** Types de capacités ; absent = Classe / Race / Dons (ids 'classe', 'espece', 'don'). */
   featureTypes?: HbFeatureType[];
+  /** Champs que chaque capacité possède (Puissance, Bonus…) ; absent = aucun. */
+  featureFields?: HbFeatureField[];
   /** Ressources pré-remplies sur les nouvelles fiches. */
   resources?: HbResource[];
   /** Repos du système ; absent = un seul « Repos » automatique. */
@@ -200,7 +220,10 @@ export interface HomebrewStructure {
   itemCategories?: HbItemCategory[];
   /** Familiers : champ « Capacités / attaque » en plus de nom, description, image et PV. */
   familiarAbilities?: boolean;
-  /** Réglages du bloc de capacités notées (si la section est cochée) ; absent = réglages par défaut. */
+  /**
+   * Ancien bloc « capacités notées » : fusionné dans les capacités (voir migrateLegacyPowers),
+   * gardé seulement pour lire les anciens modèles et fichiers.
+   */
   powers?: HbPowersConfig;
   /** Points de vie (affichage, nom) ; absent = PV affichés en barre. */
   hp?: HbHpConfig;

@@ -3,7 +3,6 @@ import { BookOpen, ChevronDown, Coins, FileText, Gauge, Shield, ShieldHalf, Star
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
-import { HomebrewPowers } from './HomebrewPowers';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { HomebrewGauge } from './HomebrewGauge';
 import type { HbSpecial } from '../../systems/homebrew/types';
@@ -89,7 +88,6 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
       )}
       {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
 
-      {structure.sections.powers && <HomebrewPowers data={data} onChange={onChange} />}
 
       {structure.combat.length > 0 && (
         <section className={`${card} border-sky-400/22 bg-sky-500/4`}>

@@ -329,9 +329,10 @@ de dés) sans l'inscrire dans le code ni le rendre visible à tous.
    - **sauvegarde reliée à une compétence** (`skillId`) : caractéristique + bonus de la compétence
      (les compétences n'ont qu'un bonus saisi par le joueur ; l'ancien réglage `skillRanks` est ignoré et
      les rangs déjà saisis sont ajoutés au bonus) ;
-   - **bloc de capacités notées** (section `powers`, libellés au choix du MJ) : valeur max / actuelle, réserve de dés, relance (valeur −1, réserve
-     reconstituée), dés gagnés par le MJ (max − actuelle), utilisations maîtrisées. Un repos automatique
-     remet tout au maximum.
+   - **champs des capacités** (`featureFields`, colonne `features.custom`) : le MJ ajoute aux capacités des
+     valeurs (bornées, éventuellement suivies actuel / max avec − / +) et des textes libres. Un repos
+     automatique remet les valeurs suivies au maximum. L'ancien bloc « capacités notées » (`powers`) est
+     converti : modèle à la lecture, capacités des fiches à l'ouverture par leur propriétaire.
 2. **Fichier JSON** : export depuis l'éditeur, import depuis « Forger un nouveau héros ».
    Format : [format-systeme-json.md](format-systeme-json.md).
 3. **Partage par lien** (`?system=<share_token>`) : la fonction `import_shared_system` crée une **copie**

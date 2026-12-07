@@ -67,13 +67,13 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `spellMode` | non | texte | `"slots"`, `"prepared"` ou `"free"`. |
 | `spellFields` | non | liste | Champs d'un sort parmi `damage`, `save`, `cost`, `duration`, `school`, `upcast`, `condition`, `concentration`, `components`. |
 | `currencies` | oui | liste | Monnaies : `{ "id", "name" }`. |
-| `sections` | oui | objet | Onglets et blocs : `features`, `resources`, `rests`, `spells`, `inventory`, `familiars`, `biography`, `notes`, `powers` (booléens). |
+| `sections` | oui | objet | Onglets et blocs : `features`, `resources`, `rests`, `spells`, `inventory`, `familiars`, `biography`, `notes` (booléens). |
 | `featureTypes` | non | liste | Groupes de l'onglet Capacités : `{ "id", "name" }`. |
+| `featureFields` | non | liste | Champs ajoutés à chaque capacité, voir [Champs des capacités](#champs-des-capacités). |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
-| `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges, sauvegardes suivies et capacités notées au maximum. |
+| `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges, sauvegardes suivies et valeurs suivies des capacités au maximum. |
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |
-| `powers` | non | objet | Réglages du bloc de capacités notées, voir [Capacités notées](#capacités-notées). |
 | `biographyFields` | non | liste | Champs de l’onglet Personnage, dans l’ordre : `{ "id", "name", "column" }`. `column` (facultatif) relie un champ prédéfini : `"backstory"`, `"traits_principaux"`, `"defauts"`, `"description_physique"`, `"alignement"`, `"ideaux"` ou `"liens"` ; sans `column`, c’est un champ libre. Absent = histoire, traits et défauts. |
 | `helpArticles` | non | liste | Articles de l’aide-mémoire : `{ "id", "name", "body" }` (`name` = titre, `body` = texte). Affichés sur l’accueil de chaque fiche, dépliables. Contrairement au PDF, ils sont inclus dans le fichier. |
 
@@ -95,36 +95,26 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 - `race` / `class` : libellé du champ correspondant (`""` si absent de `fields`).
 - `extra` : les champs de `fields` sans `column` (gardé pour les anciennes fiches).
 
-### Capacités notées
+### Champs des capacités
 
-Si `sections.powers` vaut `true`, l'accueil de la fiche affiche un bloc où le joueur ajoute ses capacités notées
-(pouvoirs, techniques, implants… selon ton jeu : tous les libellés sont à toi).
-Chacune a une valeur maximale, une valeur actuelle et, en option, une réserve de dés et des maîtrises.
+Chaque capacité a un nom, une description et un coût. `featureFields` ajoute des champs propres à ton jeu,
+que le joueur remplit sur chaque capacité (niveau de puissance, bonus, malus si relance…).
 
 ```json
-"powers": {
-  "title": "Techniques",
-  "kinds": ["Innée", "Apprise"],
-  "ratingLabel": "Niveau",
-  "ratingMin": 1,
-  "ratingMax": 5,
-  "reserveDie": "d6",
-  "relaunchLabel": "Second souffle",
-  "backlashLabel": "Fatigue",
-  "masteryLabel": "Spécialités",
-  "masteryBonus": "+1d8"
-}
+"featureFields": [
+  { "id": "puissance", "name": "Puissance", "kind": "value", "min": 1, "max": 5, "tracked": true },
+  { "id": "relance", "name": "Malus si relance", "kind": "text" }
+]
 ```
 
 | Champ | Description |
 |---|---|
-| `title` | Titre du bloc. |
-| `kinds` | Types proposés au joueur ; `[]` = pas de type. |
-| `ratingLabel`, `ratingMin`, `ratingMax` | Nom et bornes de la valeur. |
-| `reserveDie` | La réserve contient autant de dés de ce type que la valeur actuelle ; `""` = pas de réserve. |
-| `relaunchLabel` | Quand la réserve est vide : valeur actuelle −1 et réserve reconstituée ; `""` = pas de relance. |
-| `backlashLabel` | Affiche les dés gagnés par le MJ (valeur max − valeur actuelle) ; `""` = masqué. |
-| `masteryLabel`, `masteryBonus` | Nom et bonus des maîtrises ; `masteryLabel: ""` = aucune. |
+| `kind` | `"value"` (nombre) ou `"text"` (texte libre). |
+| `min`, `max` | Bornes d'une valeur (facultatives). |
+| `tracked` | Valeur suivie : un actuel et un max, avec − / + sur la fiche. Un repos `auto` la remet au max. |
+
+Un ancien fichier avec `sections.powers` et `powers` (bloc « capacités notées ») est converti à l'import :
+ses types deviennent des `featureTypes`, sa valeur un champ suivi et ses maîtrises un champ texte.
 
 ## Exemple minimal
 
@@ -156,8 +146,9 @@ Chacune a une valeur maximale, une valeur actuelle et, en option, une réserve d
     "attacks": { "enabled": false, "types": [], "baseBonusId": null },
     "spellSlots": false,
     "currencies": [],
-    "sections": { "features": true, "spells": false, "inventory": true, "familiars": false, "biography": true, "notes": true, "powers": true },
-    "powers": { "title": "Dons", "kinds": [], "ratingLabel": "Niveau", "ratingMin": 1, "ratingMax": 5, "reserveDie": "d6", "relaunchLabel": "", "backlashLabel": "", "masteryLabel": "", "masteryBonus": "" }
+    "sections": { "features": true, "spells": false, "inventory": true, "familiars": false, "biography": true, "notes": true },
+    "featureTypes": [{ "id": "dons", "name": "Dons" }],
+    "featureFields": [{ "id": "niveau", "name": "Niveau", "kind": "value", "min": 1, "max": 5, "tracked": true }]
   }
 }
 ```

@@ -7,8 +7,9 @@ import { PUBLIC_URL } from '../config';
 import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
-import { createHomebrewData, normalizeHomebrewData, recoverPowers, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
-import { resourcesEnabled, restsOf, sheetStructure } from '../systems/homebrew/presets';
+import { createHomebrewData, normalizeHomebrewData, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
+import { featureFieldsOf, resourcesEnabled, restsOf, sheetStructure } from '../systems/homebrew/presets';
+import { cleanCustom, featureFromLegacyPower, restoreTracked, type FeatureCustom } from '../systems/homebrew/featureFields';
 import type { HomebrewStructure } from '../systems/homebrew/types';
 import { computePf1Sheet } from '../systems/pf1e/rules';
 import type { Pf1CraftProject, Pf1Data } from '../systems/pf1e/types';
@@ -26,6 +27,8 @@ export interface NewFeatureState {
   current?: number;
   resource_id: string;
   resource_cost: number;
+  /** Homebrew : valeurs des champs de capacité du système. */
+  custom?: FeatureCustom | null;
 }
 
 export interface NewResourceState {
@@ -514,6 +517,13 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       description: newFeature.description || '',
       resource_id: usesResource ? newFeature.resource_id : null,
       resource_cost: usesResource ? (newFeature.resource_cost || 1) : 0,
+      // Homebrew : champs de capacité du système (Puissance, Bonus…).
+      ...(activeChar.system === 'homebrew' && {
+        custom: cleanCustom(newFeature.custom, (() => {
+          const hb = normalizeHomebrewData(activeChar.system_data);
+          return hb ? featureFieldsOf(hb.structure) : [];
+        })()),
+      }),
     };
 
     if (newFeature.id) {
@@ -624,8 +634,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       { ...v, current: rest.auto ? v.max : Math.min(v.max, v.current + gain(rest.gauges?.[gid])) },
     ]));
     const prepared = rest.auto ? hb.values.prepared?.map(p => ({ ...p, cast: false })) : hb.values.prepared;
-    // Repos automatique : récupération complète des capacités notées (valeur actuelle au max, réserve pleine).
-    let rested = rest.auto && hb.values.powers ? recoverPowers(hb) : hb;
+    let rested = hb;
     // Repos automatique : sauvegardes suivies (compteur / cases) remises au maximum.
     if (rest.auto) {
       for (const sv of hb.structure.saves) {
@@ -660,6 +669,16 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       const toRestore = features.filter(f => f.category === 'active');
       setFeatures(prev => prev.map(f => (f.category === 'active' ? { ...f, current: f.max } : f)));
       await Promise.all(toRestore.map(f => supabase.from('features').update({ current: f.max }).eq('id', f.id)));
+      // Champs de capacité suivis (ex. Puissance actuelle) : remis au maximum.
+      const fields = featureFieldsOf(hb.structure);
+      const restoredCustom = features
+        .map(f => ({ id: f.id, custom: restoreTracked(f.custom, fields) }))
+        .filter((x): x is { id: string; custom: FeatureCustom } => x.custom !== null);
+      if (restoredCustom.length > 0) {
+        const byId = new Map(restoredCustom.map(x => [x.id, x.custom]));
+        setFeatures(prev => prev.map(f => (byId.has(f.id) ? { ...f, custom: byId.get(f.id) } : f)));
+        await Promise.all(restoredCustom.map(x => supabase.from('features').update({ custom: x.custom }).eq('id', x.id)));
+      }
     }
 
     showAlert(rest.name || 'Repos', rest.auto ? 'PV, jauges et ressources rechargés.' : 'Récupération appliquée.');
@@ -671,6 +690,39 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       setFeatures(prev => prev.filter(f => f.id !== id));
       showAlert("Retiré", `${name} a été supprimé de la fiche.`);
     }
+  }
+
+  /** Homebrew : valeurs des champs de capacité modifiées depuis la fiche (− / + d'une valeur suivie). */
+  async function handleSetFeatureCustom(featId: string, custom: FeatureCustom) {
+    setFeatures(prev => prev.map(f => (f.id === featId ? { ...f, custom } : f)));
+    const { error } = await supabase.from('features').update({ custom }).eq('id', featId);
+    if (error) showAlert('Erreur', getNetworkAwareMessage(error.message, 'La capacité n’a pas pu être enregistrée.'));
+  }
+
+  /**
+   * Homebrew : les anciennes « capacités notées » de la fiche deviennent des capacités (une fois).
+   * Les capacités sont créées d'abord ; l'ancienne liste n'est retirée de la fiche que si tout a réussi.
+   */
+  const convertingPowers = useRef(false);
+  async function convertLegacyPowers() {
+    if (!activeChar || activeChar.system !== 'homebrew' || convertingPowers.current) return;
+    if (user && activeChar.user_id !== user.id) return;
+    const hb = normalizeHomebrewData(activeChar.system_data);
+    const powers = hb?.values.powers ?? [];
+    if (!hb || powers.length === 0) return;
+    convertingPowers.current = true;
+    const rows = powers.map(p => featureFromLegacyPower(hb.structure, activeChar.id, p));
+    const { data, error } = await supabase.from('features').insert(rows).select();
+    if (error || !data) {
+      // Pas de nouvel essai avant le prochain chargement de l'app (évite de boucler sur une erreur).
+      console.error('Conversion des capacités notées :', error?.message);
+      return;
+    }
+    setFeatures(prev => [...prev, ...(data as Feature[])]);
+    const values = { ...hb.values };
+    delete values.powers;
+    await syncCharacterField('system_data', { ...hb, values });
+    convertingPowers.current = false;
   }
 
   async function toggleFeatureUse(featId: string, index: number) {
@@ -1787,6 +1839,8 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     handleToggleResourceBullet: guard(handleToggleResourceBullet),
     handleHomebrewRest: guard(handleHomebrewRest),
     toggleFeatureUse: guard(toggleFeatureUse),
+    handleSetFeatureCustom: guard(handleSetFeatureCustom),
+    convertLegacyPowers,
     handleToggleSpellSlot: guard(handleToggleSpellSlot),
     handleAddSpell: guard(handleAddSpell),
     handleDeleteSpell: guard(handleDeleteSpell),

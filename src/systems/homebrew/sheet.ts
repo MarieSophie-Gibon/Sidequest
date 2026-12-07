@@ -269,7 +269,7 @@ export function signed(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }
 
-// ── Capacités notées (bloc « powers ») ────────────────────────────────────────────────────────────────
+// ── Ancien bloc de capacités notées (lu seulement pour convertir les fiches) ────────────────────────────────────────────────────────────────
 
 /** Réglages par défaut du bloc de capacités notées : neutres, tout est renommable par le MJ. */
 export const DEFAULT_POWERS_CONFIG: HbPowersConfig = {
@@ -293,52 +293,3 @@ export function powersOf(data: HomebrewData): HbPower[] {
   return data.values.powers ?? [];
 }
 
-function clamp(n: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, Math.trunc(n)));
-}
-
-/** Remplace la liste des capacités notées (valeurs et réserve ramenées dans leurs bornes). */
-export function setPowers(data: HomebrewData, powers: HbPower[]): HomebrewData {
-  const cfg = powersConfigOf(data.structure);
-  const fixed = powers.map(p => {
-    const rating = clamp(p.rating, cfg.ratingMin, cfg.ratingMax);
-    // Valeur actuelle absente (ancienne donnée) : égale au maximum.
-    const current = clamp(p.current ?? rating, 0, rating);
-    return { ...p, rating, current, reserve: clamp(p.reserve, 0, current) };
-  });
-  return { ...data, values: { ...data.values, powers: fixed } };
-}
-
-/** Nouvelle capacité notée : valeur minimale, réserve pleine. */
-export function newPower(data: HomebrewData, id: string): HbPower {
-  const cfg = powersConfigOf(data.structure);
-  const r = cfg.ratingMin;
-  return { id, name: '', kind: cfg.kinds[0] ?? '', rating: r, current: r, reserve: r, description: '', masteries: [] };
-}
-
-function updatePower(data: HomebrewData, powerId: string, change: (p: HbPower) => HbPower): HomebrewData {
-  return setPowers(data, powersOf(data).map(p => (p.id === powerId ? change(p) : p)));
-}
-
-/** Retire `dice` dés de la réserve (négatif = en rend), sans sortir de [0, valeur actuelle]. */
-export function spendReserve(data: HomebrewData, powerId: string, dice: number): HomebrewData {
-  return updatePower(data, powerId, p => ({ ...p, reserve: p.reserve - dice }));
-}
-
-/** Relance : valeur actuelle −1 (jamais sous 0) et réserve reconstituée à cette nouvelle valeur. */
-export function relaunchPower(data: HomebrewData, powerId: string): HomebrewData {
-  return updatePower(data, powerId, p => {
-    const current = Math.max(0, p.current - 1);
-    return { ...p, current, reserve: current };
-  });
-}
-
-/** Dés gagnés par le MJ pour cette capacité : écart entre valeur maximale et actuelle. */
-export function backlashDice(power: HbPower): number {
-  return Math.max(0, power.rating - power.current);
-}
-
-/** Récupération complète d'une capacité (ou de toutes) : valeur actuelle au maximum, réserve pleine. */
-export function recoverPowers(data: HomebrewData, powerId?: string): HomebrewData {
-  return setPowers(data, powersOf(data).map(p => (!powerId || p.id === powerId ? { ...p, current: p.rating, reserve: p.rating } : p)));
-}

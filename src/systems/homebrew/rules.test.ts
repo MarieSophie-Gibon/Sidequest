@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { characterShowsHp, characterSystemLabel, hpConfigOf, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
 import {
-  applyStructure, backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
-  rollTotal, saveIsComputed, saveTrack, setPowers, setSaveTrack, setValue, spendReserve, statModifier,
+  applyStructure, boxValue, createHomebrewData, normalizeHomebrewData,
+  rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, statModifier,
 } from './sheet';
 import type { HomebrewStructure } from './types';
 
@@ -58,56 +58,6 @@ describe('règle « score » et compétences', () => {
   });
 });
 
-describe('pouvoirs', () => {
-  const withPower = (rating: number) => {
-    const data = createHomebrewData(scoreStructure());
-    return setPowers(data, [{ ...newPower(data, 'p1'), name: 'Télékinésie', rating, current: rating, reserve: rating }]);
-  };
-
-  it('nouveau pouvoir : premier type, valeur minimale, réserve pleine', () => {
-    const data = createHomebrewData(scoreStructure());
-    expect(newPower(data, 'x')).toMatchObject({ kind: 'Pouvoir', rating: 1, current: 1, reserve: 1 });
-  });
-
-  it('la réserve se dépense sans passer sous 0 ni dépasser la valeur actuelle', () => {
-    let data = withPower(6);
-    data = spendReserve(data, 'p1', 2);
-    expect(powersOf(data)[0].reserve).toBe(4);
-    data = spendReserve(data, 'p1', 10);
-    expect(powersOf(data)[0].reserve).toBe(0);
-    data = spendReserve(data, 'p1', -10);
-    expect(powersOf(data)[0].reserve).toBe(6);
-  });
-
-  it('relance : valeur actuelle −1, réserve reconstituée, dés de contrecoup = écart', () => {
-    let data = spendReserve(withPower(6), 'p1', 6);
-    data = relaunchPower(data, 'p1');
-    expect(powersOf(data)[0]).toMatchObject({ rating: 6, current: 5, reserve: 5 });
-    expect(backlashDice(powersOf(data)[0])).toBe(1);
-    data = relaunchPower(spendReserve(data, 'p1', 5), 'p1');
-    expect(powersOf(data)[0]).toMatchObject({ current: 4, reserve: 4 });
-    expect(backlashDice(powersOf(data)[0])).toBe(2);
-  });
-
-  it('récupération complète : valeur actuelle et réserve au maximum', () => {
-    let data = relaunchPower(spendReserve(withPower(6), 'p1', 6), 'p1');
-    data = recoverPowers(data);
-    expect(powersOf(data)[0]).toMatchObject({ current: 6, reserve: 6 });
-  });
-
-  it('valeur ramenée dans les bornes du système', () => {
-    const data = withPower(15);
-    expect(powersOf(data)[0]).toMatchObject({ rating: 10, current: 10, reserve: 10 });
-  });
-
-  it('les pouvoirs et sorts préparés survivent à la relecture de la fiche', () => {
-    const data = withPower(3);
-    const withPrepared = { ...data, values: { ...data.values, prepared: [{ id: 'a', spellId: 's', cast: false }] } };
-    const reread = normalizeHomebrewData(JSON.parse(JSON.stringify(withPrepared)))!;
-    expect(powersOf(reread)).toHaveLength(1);
-    expect(reread.values.prepared).toHaveLength(1);
-  });
-});
 
 describe('PV et jauges', () => {
   it('cases : toucher une case met la valeur jusqu’à elle, toucher la dernière cochée la décoche', () => {

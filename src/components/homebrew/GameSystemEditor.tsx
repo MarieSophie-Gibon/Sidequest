@@ -3,11 +3,11 @@ import { ArrowLeft, Check, Copy, Download, FileText, RefreshCw, Save, Trash2, Up
 import { HELP_PDF_MAX_BYTES } from '../../systems/homebrew/helpPdf';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
-import { DEFAULT_SAVE_MAX, powersConfigOf, saveIsComputed } from '../../systems/homebrew/sheet';
+import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbBioField, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
-import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
+import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureField, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featureFieldsOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
 import { HbSelect } from './ui';
@@ -47,7 +47,7 @@ const ATTACK_TYPES: { id: HbAttackType; label: string }[] = [
   { id: 'sort', label: 'Sort' },
 ];
 
-const SECTION_LABELS: Record<keyof HbSections, string> = {
+const SECTION_LABELS: Record<Exclude<keyof HbSections, 'powers'>, string> = {
   features: 'Capacités',
   resources: 'Ressources',
   rests: 'Repos',
@@ -56,7 +56,6 @@ const SECTION_LABELS: Record<keyof HbSections, string> = {
   familiars: 'Familiers',
   biography: 'Biographie',
   notes: 'Notes',
-  powers: 'Capacités notées',
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
@@ -64,7 +63,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
-  const [s, setS] = useState<HomebrewStructure>(system.structure);
+  const [s, setS] = useState<HomebrewStructure>(() => migrateLegacyPowers(system.structure));
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -445,7 +444,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             <div>
               <span className={label}>Onglets et repos</span>
               <div className="grid grid-cols-2 gap-1.5">
-                {(Object.keys(SECTION_LABELS) as (keyof HbSections)[]).map(key => check(
+                {(Object.keys(SECTION_LABELS) as (keyof typeof SECTION_LABELS)[]).map(key => check(
                   key === 'resources' ? resourcesEnabled(s) : key === 'rests' ? restsEnabled(s) : !!s.sections[key],
                   v => set('sections', { ...s.sections, [key]: v }), SECTION_LABELS[key], key,
                 ))}
@@ -522,6 +521,52 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               createItem={() => ({ id: newId(), name: '' })}
               addLabel="Ajouter un type de capacité"
               emptyText="Aucun type : l’onglet Capacités n’aura pas de groupe."
+            />
+          </div>
+        </Pf1Collapsible>}
+
+        {s.sections.features && <Pf1Collapsible title={`Champs des capacités (${featureFieldsOf(s).length})`}>
+          <div className="space-y-2">
+            <p className={hint}>
+              Options ajoutées à chaque capacité : une valeur (niveau de puissance, rang…) ou un texte (bonus, malus si relance…).
+              Une valeur « suivie » a un actuel et un max, avec − / + sur la fiche ; un repos « recharge automatique » la remet au max.
+            </p>
+            <ListEditor<HbFeatureField>
+              items={featureFieldsOf(s)}
+              onChange={v => set('featureFields', v)}
+              createItem={(): HbFeatureField => ({ id: newId(), name: '', kind: 'value' })}
+              addLabel="Ajouter un champ"
+              emptyText="Aucun champ : une capacité a un nom, une description et un coût."
+              renderExtra={(item, update) => {
+                const bound = (v: string) => (v === '' ? undefined : Math.trunc(Number(v)) || 0);
+                return (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <HbSelect
+                      value={item.kind}
+                      onChange={e => update(e.target.value === 'text'
+                        ? { kind: 'text', min: undefined, max: undefined, tracked: undefined }
+                        : { kind: 'value' })}
+                      aria-label="Type de champ"
+                    >
+                      <option value="value">Valeur</option>
+                      <option value="text">Texte</option>
+                    </HbSelect>
+                    {item.kind === 'value' && (
+                      <>
+                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                          Min
+                          <input type="number" value={item.min ?? ''} placeholder="—" onChange={e => update({ min: bound(e.target.value) })} className={`${smallInput} w-14 font-mono`} />
+                        </label>
+                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
+                          Max
+                          <input type="number" value={item.max ?? ''} placeholder="—" onChange={e => update({ max: bound(e.target.value) })} className={`${smallInput} w-14 font-mono`} />
+                        </label>
+                        {check(!!item.tracked, v => update({ tracked: v || undefined }), 'Suivie (actuel / max)', `tracked-${item.id}`)}
+                      </>
+                    )}
+                  </div>
+                );
+              }}
             />
           </div>
         </Pf1Collapsible>}
@@ -627,60 +672,6 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
           </div>
         </Pf1Collapsible>}
 
-        {s.sections.powers && (() => {
-          const pc = powersConfigOf(s);
-          const setPc = (patch: Partial<typeof pc>) => set('powers', { ...pc, ...patch });
-          const text = (labelText: string, value: string, onChange: (v: string) => void, placeholder: string) => (
-            <label className={`block text-[10px] ${t.textMuted}`}>
-              {labelText}
-              <input value={value} maxLength={40} placeholder={placeholder} onChange={e => onChange(e.target.value)} className={`${input} mt-0.5`} />
-            </label>
-          );
-          return (
-            <Pf1Collapsible title="Capacités notées : réglages">
-              <div className="space-y-2">
-                <p className={hint}>
-                  Capacités qui ont une valeur (niveau, puissance…), affichées dans un bloc sur l’accueil de la fiche, où le joueur ajoute les siennes. Chacune a une valeur (max et actuelle),
-                  et en option une réserve d’autant de dés que la valeur actuelle et des maîtrises. Renomme tout selon ton jeu.
-                  Un repos « recharge automatique » remet tout au maximum.
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {text('Titre du bloc sur la fiche', pc.title, v => setPc({ title: v }), 'Capacités spéciales')}
-                  {text('Nom de la valeur', pc.ratingLabel, v => setPc({ ratingLabel: v }), 'Niveau, Rang…')}
-                </div>
-                <label className={`block text-[10px] ${t.textMuted}`}>
-                  Types, séparés par des virgules (vide = aucun)
-                  <input
-                    value={pc.kinds.join(', ')}
-                    placeholder="Ex. Inné, Appris"
-                    onChange={e => setPc({ kinds: e.target.value.split(',').map(k => k.trim()) })}
-                    className={`${input} mt-0.5`}
-                  />
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                    Valeur min
-                    <input type="number" min={0} max={pc.ratingMax} value={pc.ratingMin} onChange={e => setPc({ ratingMin: Math.max(0, Math.min(pc.ratingMax, Math.trunc(Number(e.target.value) || 0))) })} className={`${smallInput} w-14 font-mono`} />
-                  </label>
-                  <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                    max
-                    <input type="number" min={pc.ratingMin} max={30} value={pc.ratingMax} onChange={e => setPc({ ratingMax: Math.max(pc.ratingMin, Math.min(30, Math.trunc(Number(e.target.value) || 1))) })} className={`${smallInput} w-14 font-mono`} />
-                  </label>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {text('Dé de réserve (vide = pas de réserve)', pc.reserveDie, v => setPc({ reserveDie: v }), 'd6')}
-                  {text('Relance quand la réserve est vide (vide = aucune)', pc.relaunchLabel, v => setPc({ relaunchLabel: v }), 'Relance')}
-                  {text('Dés gagnés par le MJ (vide = masqué)', pc.backlashLabel, v => setPc({ backlashLabel: v }), 'Ex. Fatigue')}
-                  {text('Maîtrises (vide = aucune)', pc.masteryLabel, v => setPc({ masteryLabel: v }), 'Maîtrises')}
-                  {text('Bonus d’une maîtrise', pc.masteryBonus, v => setPc({ masteryBonus: v }), 'Ex. +1d8')}
-                </div>
-                {pc.relaunchLabel && (
-                  <p className={hint}>{pc.relaunchLabel} : quand la réserve est vide, la valeur actuelle baisse de 1 et la réserve est reconstituée.{pc.backlashLabel && ` Les dés de ${pc.backlashLabel} affichés = valeur max − valeur actuelle.`}</p>
-                )}
-              </div>
-            </Pf1Collapsible>
-          );
-        })()}
 
         {cat.stats && <Pf1Collapsible title={`Caractéristiques (${s.stats.length})`}>
           <div className="space-y-2.5">
