@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, Copy, Download, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
-import { DEFAULT_SAVE_MAX, powersConfigOf } from '../../systems/homebrew/sheet';
+import { DEFAULT_SAVE_MAX, powersConfigOf, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
@@ -632,16 +632,18 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                   <option value="roll">Jet (bonus calculé)</option>
                   {gaugeDisplayOptions}
                 </select>
-                {(item.display ?? 'roll') !== 'roll' && (
+                {(item.display ?? 'roll') !== 'roll' && (saveIsComputed(s, item)
+                  ? <span className={hint}>Max = total du jet</span>
+                  : (
                   <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
                     Max par défaut
                     <input type="number" min={0} max={30} value={item.defaultMax ?? DEFAULT_SAVE_MAX} onChange={e => update({ defaultMax: Math.max(0, Math.min(30, Math.trunc(Number(e.target.value) || 0))) })} className={`${select} w-14 font-mono`} />
                   </label>
-                )}
+                ))}
               </>
             )}
           />
-          <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max) ; le joueur change le maximum en touchant son nom.</p>
+          <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max). Reliée à une caractéristique ou une compétence, son maximum est le total du jet ; sinon, c’est le « Max par défaut », que le joueur peut changer en touchant son nom.</p>
           </div>
         </Pf1Collapsible>}
 

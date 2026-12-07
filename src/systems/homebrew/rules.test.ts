@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { characterShowsHp, characterSystemLabel, hpConfigOf, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
 import {
   applyStructure, backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
-  rollTotal, saveTrack, setPowers, setSaveTrack, setValue, spendReserve, statModifier,
+  rollTotal, saveIsComputed, saveTrack, setPowers, setSaveTrack, setValue, spendReserve, statModifier,
 } from './sheet';
 import type { HomebrewStructure } from './types';
 
@@ -127,18 +127,25 @@ describe('PV et jauges', () => {
 });
 
 describe('sauvegarde suivie (compteur / cases)', () => {
-  const tracked = () => {
+  /** Sauvegarde non reliée : maximum fixé par le MJ, modifiable par le joueur. */
+  const free = () => {
     const s = scoreStructure();
-    return createHomebrewData({ ...s, saves: [{ ...s.saves[0], display: 'boxes', defaultMax: 4 }] });
+    return createHomebrewData({ ...s, saves: [{ id: 'chance', name: 'Chance', statId: null, display: 'boxes', defaultMax: 4 }] });
+  };
+  /** Sauvegarde reliée à FOR + rang d'Endurance physique : maximum = total du jet. */
+  const linked = () => {
+    const s = scoreStructure();
+    return createHomebrewData({ ...s, saves: [{ ...s.saves[0], display: 'boxes' }] });
   };
 
-  it('pleine au départ, au maximum du MJ', () => {
-    const data = tracked();
+  it('non reliée : pleine au départ, au maximum du MJ', () => {
+    const data = free();
+    expect(saveIsComputed(data.structure, data.structure.saves[0])).toBe(false);
     expect(saveTrack(data, data.structure.saves[0])).toEqual({ current: 4, max: 4 });
   });
 
-  it('valeur bornée, le maximum choisi par le joueur ramène la valeur dessous', () => {
-    let data = tracked();
+  it('non reliée : valeur bornée, le maximum du joueur ramène la valeur dessous', () => {
+    let data = free();
     const sv = data.structure.saves[0];
     data = setSaveTrack(data, sv, { current: 9 });
     expect(saveTrack(data, sv)).toEqual({ current: 4, max: 4 });
@@ -148,11 +155,24 @@ describe('sauvegarde suivie (compteur / cases)', () => {
     expect(saveTrack(data, sv).current).toBe(0);
   });
 
-  it('le jet calculé de la sauvegarde reste disponible', () => {
-    let data = tracked();
+  it('reliée : maximum = caractéristique + rang de la compétence, et il suit leurs changements', () => {
+    let data = linked();
+    const sv = data.structure.saves[0];
+    expect(saveIsComputed(data.structure, sv)).toBe(true);
+    data = setValue(data, 'stats', 'for', 4);
+    data = setValue(data, 'skills', 'endurance', { bonus: 0, prof: false, rank: 3 });
+    expect(saveTrack(data, sv)).toEqual({ current: 7, max: 7 });
+    data = setSaveTrack(data, sv, { current: 5 });
+    data = setValue(data, 'stats', 'for', 2);
+    expect(saveTrack(data, sv)).toEqual({ current: 5, max: 5 });
+  });
+
+  it('reliée : le joueur ne peut pas changer le maximum', () => {
+    let data = linked();
+    const sv = data.structure.saves[0];
     data = setValue(data, 'stats', 'for', 3);
-    data = setSaveTrack(data, data.structure.saves[0], { current: 1 });
-    expect(rollTotal(data, data.structure.saves[0], 'saves').total).toBe(3);
+    data = setSaveTrack(data, sv, { max: 10 });
+    expect(saveTrack(data, sv).max).toBe(3);
   });
 });
 

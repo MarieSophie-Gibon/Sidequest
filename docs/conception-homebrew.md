@@ -359,3 +359,6 @@ Remplace la décision 10.5 (« les fiches déjà créées gardent leur structure
 modèle, ses propres fiches rattachées (`game_system_id`) reçoivent la nouvelle structure (`applyStructure`).
 Les valeurs du joueur sont gardées, y compris celles d'éléments retirés ; une jauge ajoutée démarre pleine.
 Les fiches des autres joueurs dépendent de leur propre copie du système et ne sont pas touchées.
+- Sauvegarde suivie **reliée** à une caractéristique (ou au rang d'une compétence) : son maximum est le total
+  de son jet et suit les changements de la fiche ; pas de « Max par défaut ». Non reliée : maximum fixé par le
+  MJ, modifiable par le joueur.

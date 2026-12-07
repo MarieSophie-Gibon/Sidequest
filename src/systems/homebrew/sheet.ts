@@ -194,20 +194,33 @@ export function rollTotal(data: HomebrewData, item: HbSkill | HbSave, kind: 'ski
 /** Maximum de départ d'une sauvegarde suivie, si le MJ n'en donne pas. */
 export const DEFAULT_SAVE_MAX = 3;
 
-/** Valeur suivie d'une sauvegarde (compteur / cases) : pleine au départ, au maximum choisi par le joueur. */
+/**
+ * Sauvegarde reliée à une caractéristique (ou au rang d'une compétence) : son maximum est le total
+ * calculé du jet. Sinon, maximum fixé par le MJ (defaultMax) puis modifiable par le joueur.
+ */
+export function saveIsComputed(structure: HomebrewStructure, save: HbSave): boolean {
+  const statLinked = !!save.statId && structure.stats.some(st => st.id === save.statId);
+  const skillLinked = !!structure.skillRanks && !!save.skillId && structure.skills.some(sk => sk.id === save.skillId);
+  return statLinked || skillLinked;
+}
+
+/** Valeur suivie d'une sauvegarde (compteur / cases) : pleine au départ ; maximum calculé ou choisi. */
 export function saveTrack(data: HomebrewData, save: HbSave): { current: number; max: number } {
   const v = data.values.saves[save.id];
-  const max = Math.max(0, v?.max ?? save.defaultMax ?? DEFAULT_SAVE_MAX);
+  const max = saveIsComputed(data.structure, save)
+    ? Math.max(0, rollTotal(data, save, 'saves').total)
+    : Math.max(0, v?.max ?? save.defaultMax ?? DEFAULT_SAVE_MAX);
   return { max, current: Math.max(0, Math.min(max, v?.current ?? max)) };
 }
 
-/** Met à jour la valeur suivie d'une sauvegarde (le maximum ramène la valeur actuelle dessous). */
+/** Met à jour la valeur suivie d'une sauvegarde (le maximum ne se change que s'il n'est pas calculé). */
 export function setSaveTrack(data: HomebrewData, save: HbSave, next: { current?: number; max?: number }): HomebrewData {
   const prev = data.values.saves[save.id] ?? { bonus: 0, prof: false };
   const track = saveTrack(data, save);
-  const max = Math.max(0, next.max ?? track.max);
+  const computed = saveIsComputed(data.structure, save);
+  const max = computed ? track.max : Math.max(0, next.max ?? track.max);
   const current = Math.max(0, Math.min(max, next.current ?? track.current));
-  return setValue(data, 'saves', save.id, { ...prev, current, max });
+  return setValue(data, 'saves', save.id, computed ? { ...prev, current } : { ...prev, current, max });
 }
 
 /** Valeur de défense ou de combat : base saisie + mod. de la caractéristique reliée. */

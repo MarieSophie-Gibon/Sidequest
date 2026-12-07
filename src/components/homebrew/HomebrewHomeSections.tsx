@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Coins, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { combatTotal, rollTotal, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
+import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
 import { HomebrewPowers } from './HomebrewPowers';
 
@@ -116,9 +116,9 @@ export function HomebrewHomeSections({ data, onChange }: Props) {
                       max={track.max}
                       display={display}
                       onSetCurrent={current => onChange(setSaveTrack(data, sv, { current }))}
-                      onLabelClick={() => setEditingSave(editing ? null : sv.id)}
+                      onLabelClick={saveIsComputed(structure, sv) ? undefined : () => setEditingSave(editing ? null : sv.id)}
                     />
-                    {/* Sauvegarde reliée à une caractéristique ou une compétence : le jet reste affiché. */}
+                    {/* Sauvegarde reliée : détail du total, qui donne aussi le maximum. */}
                     {bd.parts.length > 0 && (
                       <p className="px-3 flex items-center justify-between gap-2">
                         <HbBreakdownText breakdown={bd} />
