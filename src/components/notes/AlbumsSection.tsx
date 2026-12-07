@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ArrowLeft, Check, CirclePlus, ImagePlus, Images, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, CirclePlus, FileText, ImagePlus, Images, Pencil, Trash2 } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { useCharacterAlbums } from '../../hooks/useCharacterAlbums';
-import { ALBUM_TITLE_MAX } from '../../utils/photos';
+import { ALBUM_ACCEPT, ALBUM_TITLE_MAX, isPdfPath } from '../../utils/photos';
 import { PhotoViewer } from './PhotoViewer';
 
 interface Props {
@@ -40,10 +40,10 @@ export function AlbumsSection({ characterId, userId, onError }: Props) {
 
   const uploadButton = (albumId: string) => (
     <label className={`flex items-center justify-center gap-1.5 py-2 rounded-xl border border-dashed ${t.cardBorder} text-[11px] font-semibold ${t.textSecondary} cursor-pointer hover:brightness-110 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-      <ImagePlus size={13} /> {uploading ? `Envoi… (${uploading} restante${uploading > 1 ? 's' : ''})` : 'Ajouter des photos'}
+      <ImagePlus size={13} /> {uploading ? `Envoi… (${uploading} restant${uploading > 1 ? 's' : ''})` : 'Ajouter des photos ou PDF'}
       <input
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept={ALBUM_ACCEPT}
         multiple
         className="hidden"
         onChange={e => {
@@ -77,7 +77,7 @@ export function AlbumsSection({ characterId, userId, onError }: Props) {
 
         {confirmDelete && (
           <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-[11px] text-rose-100">
-            <span>Supprimer l’album et ses {albumPhotos.length} photo{albumPhotos.length > 1 ? 's' : ''} ?</span>
+            <span>Supprimer l’album et ses {albumPhotos.length} élément{albumPhotos.length > 1 ? 's' : ''} ?</span>
             <span className="flex gap-3 font-semibold shrink-0">
               <button type="button" onClick={() => setConfirmDelete(false)}>Annuler</button>
               <button type="button" className="text-rose-300" onClick={async () => { if (await deleteAlbum(album.id)) setOpenId(null); setConfirmDelete(false); }}>Supprimer</button>
@@ -93,11 +93,16 @@ export function AlbumsSection({ characterId, userId, onError }: Props) {
               <button
                 key={p.id}
                 type="button"
-                aria-label={`Voir la photo ${i + 1} en plein écran`}
+                aria-label={`Voir l’élément ${i + 1} en plein écran`}
                 onClick={() => setViewIndex(i)}
                 className={`relative aspect-square rounded-lg overflow-hidden ${t.inputBg} border ${t.cardBorder} active:scale-95 transition-all`}
               >
-                {urls[p.path] && <img src={urls[p.path]} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
+                {isPdfPath(p.path) ? (
+                  <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-1.5 bg-rose-500/10">
+                    <FileText size={22} className="text-rose-300" />
+                    <span className={`w-full text-center text-[9px] font-semibold ${t.textSecondary} line-clamp-2 break-all`}>{p.name || 'PDF'}</span>
+                  </span>
+                ) : urls[p.path] && <img src={urls[p.path]} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />}
               </button>
             ))}
           </div>
@@ -107,7 +112,7 @@ export function AlbumsSection({ characterId, userId, onError }: Props) {
         {viewIndex !== null && albumPhotos.length > 0 && (
           <PhotoViewer
             title={album.title || 'Album'}
-            images={albumPhotos.map(p => urls[p.path] ?? null)}
+            items={albumPhotos.map(p => ({ url: urls[p.path] ?? null, pdf: isPdfPath(p.path), name: p.name ?? null }))}
             startIndex={viewIndex}
             onClose={() => setViewIndex(null)}
             onDelete={index => deletePhoto(albumPhotos[index])}
@@ -141,7 +146,9 @@ export function AlbumsSection({ characterId, userId, onError }: Props) {
         <div className="grid grid-cols-2 tablet:grid-cols-3 gap-2">
           {albums.map(a => {
             const list = photos.filter(p => p.album_id === a.id);
-            const cover = list[0] && urls[list[0].path];
+            // Couverture : la première image (les PDF n'ont pas d'aperçu).
+            const firstImage = list.find(p => !isPdfPath(p.path));
+            const cover = firstImage && urls[firstImage.path];
             return (
               <button
                 key={a.id}
@@ -154,7 +161,7 @@ export function AlbumsSection({ characterId, userId, onError }: Props) {
                   : <span className={`absolute inset-0 flex items-center justify-center ${t.textMuted}`}><Images size={24} /></span>}
                 <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-2 pt-4 pb-1.5">
                   <span className="block text-[11px] font-bold text-white truncate">{a.title || 'Sans titre'}</span>
-                  <span className="block text-[9px] text-white/75">{list.length} photo{list.length > 1 ? 's' : ''}</span>
+                  <span className="block text-[9px] text-white/75">{list.length} élément{list.length > 1 ? 's' : ''}</span>
                 </span>
               </button>
             );

@@ -1,7 +1,10 @@
-/** Photos des albums d'un personnage (bucket privé, un dossier par joueur puis par personnage). */
+/** Photos et PDF des albums d'un personnage (bucket privé, un dossier par joueur puis par personnage). */
 export const PHOTO_BUCKET = 'character-photos';
-/** Limite du bucket (10 Mo) ; les grandes images sont d'abord réduites. */
-export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+/** Limite du bucket (20 Mo) ; les grandes images sont d'abord réduites. */
+export const PHOTO_MAX_BYTES = 20 * 1024 * 1024;
+/** Types acceptés par le champ d'ajout. */
+export const ALBUM_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf';
+export const FILE_NAME_MAX = 200;
 /** Durée de validité d'un lien d'affichage. */
 export const PHOTO_URL_SECONDS = 3600;
 /** Côté le plus long d'une photo enregistrée (au-delà, elle est réduite). */
@@ -9,12 +12,23 @@ export const PHOTO_MAX_SIDE = 2400;
 export const ALBUM_TITLE_MAX = 80;
 
 const EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'application/pdf': 'pdf',
 };
 
-/** Extension d'un type d'image accepté, ou null si le type est refusé. */
+/** Extension d'un type de fichier accepté (image ou PDF), ou null si le type est refusé. */
 export function photoExtension(mime: string): string | null {
   return EXTENSIONS[mime] ?? null;
+}
+
+/** Le fichier de l'album est-il un PDF ? (d'après son chemin) */
+export function isPdfPath(path: string): boolean {
+  return path.toLowerCase().endsWith('.pdf');
+}
+
+/** Type d'un fichier choisi : certains navigateurs ne donnent pas de type aux PDF, on se fie alors à l'extension. */
+export function fileMime(file: { type: string; name: string }): string {
+  if (file.type) return file.type;
+  return file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : '';
 }
 
 /** Chemin d'une nouvelle photo : <user_id>/<character_id>/<uuid>.<ext>. */
@@ -40,26 +54,28 @@ export function fitSize(width: number, height: number, max = PHOTO_MAX_SIDE): { 
 }
 
 /**
- * Prépare une image avant envoi : les grandes photos sont réduites et réencodées en WebP.
- * Les GIF (animation) et les petites images restent telles quelles. Renvoie null si le type est refusé.
+ * Prépare un fichier avant envoi : les grandes photos sont réduites et réencodées en WebP.
+ * Les PDF, les GIF (animation) et les petites images restent tels quels. Renvoie null si le type est refusé.
  */
-export async function preparePhoto(file: File): Promise<Blob | null> {
-  if (!photoExtension(file.type)) return null;
-  if (file.type === 'image/gif') return file;
+export async function preparePhoto(file: File): Promise<{ blob: Blob; mime: string } | null> {
+  const mime = fileMime(file);
+  if (!photoExtension(mime)) return null;
+  const original = { blob: file as Blob, mime };
+  if (mime === 'application/pdf' || mime === 'image/gif') return original;
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    return file;
+    return original;
   }
   const size = fitSize(bitmap.width, bitmap.height);
   const needsResize = size.width < bitmap.width || file.size > 2 * 1024 * 1024;
-  if (!needsResize) { bitmap.close(); return file; }
+  if (!needsResize) { bitmap.close(); return original; }
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
   canvas.getContext('2d')?.drawImage(bitmap, 0, 0, size.width, size.height);
   bitmap.close();
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
-  return blob && blob.size < file.size ? blob : file;
+  return blob && blob.size < file.size ? { blob, mime: 'image/webp' } : original;
 }

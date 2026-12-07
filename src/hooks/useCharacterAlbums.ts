@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import {
-  ALBUM_TITLE_MAX, characterPhotoFolder, newPhotoPath, PHOTO_BUCKET, PHOTO_MAX_BYTES, PHOTO_URL_SECONDS, photoExtension, preparePhoto,
+  ALBUM_TITLE_MAX, characterPhotoFolder, FILE_NAME_MAX, newPhotoPath, PHOTO_BUCKET, PHOTO_MAX_BYTES, PHOTO_URL_SECONDS, photoExtension, preparePhoto,
 } from '../utils/photos';
 
 export interface Album { id: string; character_id: string; title: string; created_at: string }
-export interface Photo { id: string; album_id: string; path: string; position: number; created_at: string }
+/** Fichier d'un album : photo ou PDF (name = nom du fichier d'origine, affiché pour les PDF). */
+export interface Photo { id: string; album_id: string; path: string; position: number; created_at: string; name?: string | null }
 
 /** Supprime tous les fichiers photo d'un personnage (avant de supprimer le personnage). */
 export async function removeCharacterPhotos(userId: string, characterId: string): Promise<void> {
@@ -18,7 +19,7 @@ export async function removeCharacterPhotos(userId: string, characterId: string)
 async function fetchAlbums(characterId: string): Promise<{ albums: Album[]; photos: Photo[] }> {
   const [{ data: a, error }, { data: p }] = await Promise.all([
     supabase.from('character_albums').select('id, character_id, title, created_at').eq('character_id', characterId).order('created_at', { ascending: false }),
-    supabase.from('character_photos').select('id, album_id, path, position, created_at').eq('character_id', characterId).order('position').order('created_at'),
+    supabase.from('character_photos').select('*').eq('character_id', characterId).order('position').order('created_at'),
   ]);
   if (error) return { albums: [], photos: [] };
   return { albums: (a ?? []) as Album[], photos: (p ?? []) as Photo[] };
@@ -98,28 +99,37 @@ export function useCharacterAlbums(characterId: string | undefined, userId: stri
     const rejected: string[] = [];
     setUploading(files.length);
     for (const file of files) {
-      const blob = await preparePhoto(file);
-      const ext = blob && photoExtension(blob.type);
-      if (!blob || !ext || blob.size > PHOTO_MAX_BYTES) { rejected.push(file.name); setUploading(n => n - 1); continue; }
+      const prepared = await preparePhoto(file);
+      const ext = prepared && photoExtension(prepared.mime);
+      if (!prepared || !ext || prepared.blob.size > PHOTO_MAX_BYTES) { rejected.push(file.name); setUploading(n => n - 1); continue; }
       const path = newPhotoPath(userId, characterId, ext);
-      const { error: upError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: blob.type });
+      const { error: upError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, prepared.blob, { contentType: prepared.mime });
       if (upError) { rejected.push(file.name); setUploading(n => n - 1); continue; }
       const { data, error } = await supabase.from('character_photos')
-        .insert([{ album_id: albumId, character_id: characterId, path, position }])
-        .select('id, album_id, path, position, created_at').single();
+        .insert([{ album_id: albumId, character_id: characterId, path, position, name: file.name.slice(0, FILE_NAME_MAX) }])
+        .select('*').single();
       if (error || !data) {
         await supabase.storage.from(PHOTO_BUCKET).remove([path]);
         rejected.push(file.name);
       } else {
         position += 1;
+        // Affichage immédiat depuis le fichier local, sans attendre le lien du serveur.
+        const local = URL.createObjectURL(prepared.blob);
+        setUrls(prev => ({ ...prev, [path]: local }));
         setPhotos(prev => [...prev, data as Photo]);
-        await sign([path]);
       }
       setUploading(n => n - 1);
     }
     setUploading(0);
+    // Resynchronise avec la base (ordre, ajouts faits ailleurs) et crée les liens du serveur.
+    const fresh = await fetchAlbums(characterId);
+    if (fresh.albums.length > 0) {
+      setPhotos(fresh.photos);
+      void sign(fresh.photos.filter(p => p.album_id === albumId).map(p => p.path));
+    }
     if (rejected.length > 0) {
-      onError(`${rejected.length} photo${rejected.length > 1 ? 's' : ''} non ajoutée${rejected.length > 1 ? 's' : ''} (JPEG, PNG, WebP ou GIF, 10 Mo au plus) : ${rejected.join(', ')}`);
+      const n = rejected.length;
+      onError(`${n} fichier${n > 1 ? 's' : ''} non ajouté${n > 1 ? 's' : ''} (images JPEG, PNG, WebP, GIF ou PDF, 20 Mo au plus) : ${rejected.join(', ')}`);
     }
   };
 
