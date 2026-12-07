@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { characterPhotoFolder, fileMime, fitSize, isPdfPath, newPhotoPath, photoExtension, wrapIndex } from './photos';
 
 describe('photos des albums', () => {
-  it('accepte JPEG, PNG, WebP, GIF (et PDF), pas le reste', () => {
+  it('accepte JPEG, PNG, WebP, GIF, pas le reste (ni PDF)', () => {
     expect(photoExtension('image/jpeg')).toBe('jpg');
     expect(photoExtension('image/webp')).toBe('webp');
     expect(photoExtension('image/svg+xml')).toBeNull();
-    
+    expect(photoExtension('application/pdf')).toBeNull();
   });
 
   it('range chaque photo dans le dossier du joueur puis du personnage', () => {
@@ -28,9 +28,8 @@ describe('photos des albums', () => {
   });
 });
 
-describe('PDF dans les albums', () => {
-  it('accepte les PDF, même sans type donné par le navigateur', () => {
-    expect(photoExtension('application/pdf')).toBe('pdf');
+describe('anciens PDF des albums', () => {
+  it('reconnaît un PDF (déjà ajouté, encore affiché)', () => {
     expect(fileMime({ type: '', name: 'Carte.PDF' })).toBe('application/pdf');
     expect(fileMime({ type: '', name: 'notes.txt' })).toBe('');
     expect(isPdfPath('u/c/x.pdf')).toBe(true);

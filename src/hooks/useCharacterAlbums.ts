@@ -63,14 +63,14 @@ export function useCharacterAlbums(characterId: string | undefined, userId: stri
   }, [characterId, sign]);
 
   /** Les liens expirent au bout d'une heure : on les recrée à l'ouverture d'un album. */
-  const refreshUrls = useCallback((albumId: string) => sign(photos.filter(p => p.album_id === albumId).map(p => p.path)), [photos, sign]);
+  const refreshUrls = useCallback((albumId?: string) => sign(photos.filter(p => !albumId || p.album_id === albumId).map(p => p.path)), [photos, sign]);
 
   const createAlbum = async (title: string): Promise<Album | null> => {
     if (!characterId) return null;
     const { data, error } = await supabase.from('character_albums')
       .insert([{ character_id: characterId, title: title.trim().slice(0, ALBUM_TITLE_MAX) }])
       .select('id, character_id, title, created_at').single();
-    if (error || !data) { onError('Impossible de créer l’album.'); return null; }
+    if (error || !data) { onError(`Impossible de créer l’album : ${error?.message ?? 'réponse vide'}`); return null; }
     setAlbums(prev => [data as Album, ...prev]);
     return data as Album;
   };
@@ -92,25 +92,40 @@ export function useCharacterAlbums(characterId: string | undefined, userId: stri
     return true;
   };
 
-  /** Ajoute des photos à la fin d'un album ; les fichiers refusés sont signalés à la fin. */
-  const addPhotos = async (albumId: string, files: File[]) => {
+  /**
+   * Ajoute des photos à la fin d'un album ; sans album, dans l'album du personnage (le plus ancien,
+   * créé au premier ajout). Les fichiers refusés sont signalés à la fin, avec la raison.
+   */
+  const addPhotos = async (albumId: string | null, files: File[]) => {
     if (!characterId || !userId || files.length === 0) return;
+    if (!albumId) {
+      const oldest = albums[albums.length - 1];
+      albumId = oldest?.id ?? (await createAlbum('Album'))?.id ?? null;
+      if (!albumId) return;
+    }
     let position = Math.max(-1, ...photos.filter(p => p.album_id === albumId).map(p => p.position)) + 1;
     const rejected: string[] = [];
+    const reasons = new Set<string>();
     setUploading(files.length);
     for (const file of files) {
       const prepared = await preparePhoto(file);
       const ext = prepared && photoExtension(prepared.mime);
-      if (!prepared || !ext || prepared.blob.size > PHOTO_MAX_BYTES) { rejected.push(file.name); setUploading(n => n - 1); continue; }
+      if (!prepared || !ext || prepared.blob.size > PHOTO_MAX_BYTES) {
+        rejected.push(file.name);
+        reasons.add(`type ou taille refusé (${file.type || 'type inconnu'}, ${Math.round(file.size / 1024 / 1024)} Mo)`);
+        setUploading(n => n - 1);
+        continue;
+      }
       const path = newPhotoPath(userId, characterId, ext);
       const { error: upError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, prepared.blob, { contentType: prepared.mime });
-      if (upError) { rejected.push(file.name); setUploading(n => n - 1); continue; }
+      if (upError) { rejected.push(file.name); reasons.add(`envoi : ${upError.message}`); setUploading(n => n - 1); continue; }
       const { data, error } = await supabase.from('character_photos')
         .insert([{ album_id: albumId, character_id: characterId, path, position, name: file.name.slice(0, FILE_NAME_MAX) }])
         .select('*').single();
       if (error || !data) {
         await supabase.storage.from(PHOTO_BUCKET).remove([path]);
         rejected.push(file.name);
+        reasons.add(`enregistrement : ${error?.message ?? 'réponse vide'}`);
       } else {
         position += 1;
         // Affichage immédiat depuis le fichier local, sans attendre le lien du serveur.
@@ -124,12 +139,15 @@ export function useCharacterAlbums(characterId: string | undefined, userId: stri
     // Resynchronise avec la base (ordre, ajouts faits ailleurs) et crée les liens du serveur.
     const fresh = await fetchAlbums(characterId);
     if (fresh.albums.length > 0) {
+      setAlbums(fresh.albums);
       setPhotos(fresh.photos);
       void sign(fresh.photos.filter(p => p.album_id === albumId).map(p => p.path));
     }
     if (rejected.length > 0) {
       const n = rejected.length;
-      onError(`${n} fichier${n > 1 ? 's' : ''} non ajouté${n > 1 ? 's' : ''} (images JPEG, PNG, WebP, GIF ou PDF, 20 Mo au plus) : ${rejected.join(', ')}`);
+      onError(`${n} fichier${n > 1 ? 's' : ''} non ajouté${n > 1 ? 's' : ''} : ${rejected.join(', ')}.
+Images seulement (JPEG, PNG, WebP, GIF, HEIC), 20 Mo au plus.
+Raison : ${[...reasons].join(' ; ')}`);
     }
   };
 
