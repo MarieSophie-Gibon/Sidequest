@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterShowsHp, characterSystemLabel, homeBlocksOf, hpConfigOf, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
+import { characterShowsHp, characterSystemLabel, featureFromLegacyPower, featureTypesOf, homeBlocksOf, hpConfigOf, migrateLegacyPowers, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
 import {
   applyStructure, boxValue, createHomebrewData, normalizeHomebrewData,
   rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, statModifier,
@@ -146,6 +146,42 @@ describe('modèle modifié après la création de la fiche', () => {
 
   it('données illisibles : rien n’est écrit', () => {
     expect(applyStructure(null, scoreStructure())).toBeNull();
+  });
+});
+
+describe('anciens réglages des capacités', () => {
+  /** Système avec l'ancien bloc de capacités notées et d'anciennes options de capacité. */
+  const legacy = (): HomebrewStructure => ({
+    ...presetStructure('libre'),
+    featureTypes: [{ id: 'classe', name: 'Capacités de classe' }],
+    sections: { ...presetStructure('libre').sections, features: false, powers: true },
+    powers: {
+      title: 'Pouvoirs', kinds: ['Pouvoir', 'Gadget'], ratingLabel: 'Niveau', ratingMin: 1, ratingMax: 10,
+      reserveDie: 'd6', relaunchLabel: '', backlashLabel: '', masteryLabel: 'Maîtrises', masteryBonus: '+1d8',
+    },
+    featureFields: [{ id: 'x', name: 'Niveau', kind: 'value' }],
+  } as HomebrewStructure);
+
+  it('le bloc devient des types de capacité, les options disparaissent', () => {
+    const s = migrateLegacyPowers(legacy());
+    expect(s.sections.features).toBe(true);
+    expect(s.powers).toBeUndefined();
+    expect('featureFields' in s).toBe(false);
+    expect(featureTypesOf(s).map(ty => ty.name)).toEqual(['Capacités de classe', 'Pouvoir', 'Gadget']);
+  });
+
+  it('même résultat à chaque appel et sur la fiche', () => {
+    const once = migrateLegacyPowers(legacy());
+    expect(migrateLegacyPowers(once)).toBe(once);
+    expect(sheetStructure(legacy())).toEqual(sheetStructure(once));
+  });
+
+  it('une capacité notée devient une capacité, ses maîtrises dans la description', () => {
+    const row = featureFromLegacyPower(legacy(), 'c1', {
+      id: 'p', name: 'Télékinésie', kind: 'Gadget', rating: 6, current: 4, reserve: 2, description: 'Déplace les objets', masteries: ['Lancer'],
+    });
+    expect(row).toMatchObject({ character_id: 'c1', name: 'Télékinésie', description: 'Déplace les objets\n\nMaîtrises : Lancer' });
+    expect(featureTypesOf(migrateLegacyPowers(legacy())).find(ty => ty.id === row.type)?.name).toBe('Gadget');
   });
 });
 

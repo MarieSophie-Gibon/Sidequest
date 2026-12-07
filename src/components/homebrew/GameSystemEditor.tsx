@@ -6,8 +6,8 @@ import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureField, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
-import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featureFieldsOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
+import type { GameSystemRecord, HbAttackType, HbBioField, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
 import { HbSelect } from './ui';
@@ -543,8 +543,8 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         {s.sections.features && <Pf1Collapsible title="Capacités">
           <div className="space-y-3">
             <p className={hint}>
-              Une capacité a un nom et une description (obligatoire). Le joueur peut la relier à une caractéristique
-              et/ou à une ressource, et remplit les options ci-dessous.
+              Une capacité a un nom, une description (facultative) et un bonus éventuel. Le joueur peut la relier
+              à une caractéristique et/ou à une ressource.
             </p>
             <div className="space-y-2">
               <span className={label}>Types ({featureTypesOf(s).length})</span>
@@ -556,51 +556,6 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                 addLabel="Ajouter un type de capacité"
                 emptyText="Aucun type : l’onglet Capacités n’aura pas de groupe."
               />
-            </div>
-            <div className="space-y-2">
-            <span className={label}>Options ({featureFieldsOf(s).length})</span>
-            <p className={hint}>
-              Ajoutées à chaque capacité : une valeur (niveau de puissance, rang…) ou un texte (bonus, malus si relance…).
-              Une valeur « suivie » a un actuel et un max, avec − / + sur la fiche ; un repos « recharge automatique » la remet au max.
-            </p>
-            <ListEditor<HbFeatureField>
-              items={featureFieldsOf(s)}
-              onChange={v => set('featureFields', v)}
-              createItem={(): HbFeatureField => ({ id: newId(), name: '', kind: 'value' })}
-              addLabel="Ajouter une option"
-              placeholder="Nom de l’option"
-              emptyText="Aucune option."
-              renderExtra={(item, update) => {
-                const bound = (v: string) => (v === '' ? undefined : Math.trunc(Number(v)) || 0);
-                return (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <HbSelect
-                      value={item.kind}
-                      onChange={e => update(e.target.value === 'text'
-                        ? { kind: 'text', min: undefined, max: undefined, tracked: undefined }
-                        : { kind: 'value' })}
-                      aria-label="Type d’option"
-                    >
-                      <option value="value">Valeur</option>
-                      <option value="text">Texte</option>
-                    </HbSelect>
-                    {item.kind === 'value' && (
-                      <>
-                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                          Min
-                          <input type="number" value={item.min ?? ''} placeholder="—" onChange={e => update({ min: bound(e.target.value) })} className={`${smallInput} w-14 font-mono`} />
-                        </label>
-                        <label className={`flex items-center gap-1.5 text-[10px] ${t.textMuted}`}>
-                          Max
-                          <input type="number" value={item.max ?? ''} placeholder="—" onChange={e => update({ max: bound(e.target.value) })} className={`${smallInput} w-14 font-mono`} />
-                        </label>
-                        {check(!!item.tracked, v => update({ tracked: v || undefined }), 'Suivie (actuel / max)', `tracked-${item.id}`)}
-                      </>
-                    )}
-                  </div>
-                );
-              }}
-            />
             </div>
           </div>
         </Pf1Collapsible>}

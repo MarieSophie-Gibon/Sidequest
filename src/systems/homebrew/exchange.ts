@@ -88,7 +88,7 @@ export function parseSystemFile(text: string): ParseResult {
     const err = checkList(s, key, true);
     if (err) return { ok: false, error: err };
   }
-  for (const key of ['featureTypes', 'resources', 'rests', 'itemCategories', 'helpArticles', 'biographyFields', 'featureFields']) {
+  for (const key of ['featureTypes', 'resources', 'rests', 'itemCategories', 'helpArticles', 'biographyFields']) {
     const err = checkList(s, key, false);
     if (err) return { ok: false, error: err };
   }
@@ -137,12 +137,6 @@ export function parseSystemFile(text: string): ParseResult {
   }
   if (structure.helpArticles) {
     structure.helpArticles = structure.helpArticles.map(a => ({ id: a.id, name: a.name, body: typeof a.body === 'string' ? a.body : '' }));
-  }
-  if (structure.featureFields) {
-    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : undefined);
-    structure.featureFields = structure.featureFields.map(f => (f.kind === 'value'
-      ? { id: f.id, name: f.name, kind: 'value' as const, ...(num(f.min) !== undefined && { min: num(f.min) }), ...(num(f.max) !== undefined && { max: num(f.max) }), ...(f.tracked && { tracked: true }) }
-      : { id: f.id, name: f.name, kind: 'text' as const }));
   }
   const sec = structure.sections;
   structure.sections = {

@@ -69,10 +69,9 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `currencies` | oui | liste | Monnaies : `{ "id", "name" }`. |
 | `sections` | oui | objet | Onglets et blocs : `features`, `resources`, `rests`, `spells`, `inventory`, `familiars`, `biography`, `notes` (booléens). |
 | `featureTypes` | non | liste | Groupes de l'onglet Capacités : `{ "id", "name" }`. |
-| `featureFields` | non | liste | Options ajoutées à chaque capacité, voir [Options des capacités](#options-des-capacités). |
 | `resources` | non | liste | Ressources créées sur chaque nouvelle fiche : `{ "id", "name", "defaultMax", "display", "values", "restId", "restAmount" }`. |
 | `homeBlocks` | non | objet | Blocs affichés sur l’accueil de la fiche : `combat`, `specials`, `saves`, `currencies`, `help` (booléens). Absent = tout sauf `combat` ; sans onglet Capacités, `combat` est toujours sur l’accueil. |
-| `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges, sauvegardes suivies et valeurs suivies des capacités au maximum. |
+| `rests` | non | liste | Repos : `{ "id", "name", "auto", "hp", "gauges" }`. `auto: true` remet PV, jauges et sauvegardes suivies au maximum. |
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |
 | `biographyFields` | non | liste | Champs de l’onglet Personnage, dans l’ordre : `{ "id", "name", "column" }`. `column` (facultatif) relie un champ prédéfini : `"backstory"`, `"traits_principaux"`, `"defauts"`, `"description_physique"`, `"alignement"`, `"ideaux"` ou `"liens"` ; sans `column`, c’est un champ libre. Absent = histoire, traits et défauts. |
@@ -96,26 +95,14 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 - `race` / `class` : libellé du champ correspondant (`""` si absent de `fields`).
 - `extra` : les champs de `fields` sans `column` (gardé pour les anciennes fiches).
 
-### Options des capacités
+### Capacités
 
-Chaque capacité a un nom, une description et un coût. `featureFields` ajoute des champs propres à ton jeu,
-que le joueur remplit sur chaque capacité (niveau de puissance, bonus, malus si relance…).
+Une capacité a un nom, une description (facultative) et un bonus éventuel (texte libre, ex. `+1d8`).
+Le joueur peut la relier à une caractéristique et/ou à une ressource. Le système ne définit que les types
+(`featureTypes`).
 
-```json
-"featureFields": [
-  { "id": "puissance", "name": "Puissance", "kind": "value", "min": 1, "max": 5, "tracked": true },
-  { "id": "relance", "name": "Malus si relance", "kind": "text" }
-]
-```
-
-| Champ | Description |
-|---|---|
-| `kind` | `"value"` (nombre) ou `"text"` (texte libre). |
-| `min`, `max` | Bornes d'une valeur (facultatives). |
-| `tracked` | Valeur suivie : un actuel et un max, avec − / + sur la fiche. Un repos `auto` la remet au max. |
-
-Un ancien fichier avec `sections.powers` et `powers` (bloc « capacités notées ») est converti à l'import :
-ses types deviennent des `featureTypes`, sa valeur un champ suivi et ses maîtrises un champ texte.
+Un ancien fichier avec `sections.powers` et `powers` (bloc « capacités notées ») est converti à l’import :
+ses types deviennent des `featureTypes`. Un ancien `featureFields` est ignoré.
 
 ## Exemple minimal
 
@@ -148,8 +135,7 @@ ses types deviennent des `featureTypes`, sa valeur un champ suivi et ses maîtri
     "spellSlots": false,
     "currencies": [],
     "sections": { "features": true, "spells": false, "inventory": true, "familiars": false, "biography": true, "notes": true },
-    "featureTypes": [{ "id": "dons", "name": "Dons" }],
-    "featureFields": [{ "id": "niveau", "name": "Niveau", "kind": "value", "min": 1, "max": 5, "tracked": true }]
+    "featureTypes": [{ "id": "dons", "name": "Dons" }]
   }
 }
 ```

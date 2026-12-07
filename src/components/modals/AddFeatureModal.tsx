@@ -2,8 +2,6 @@ import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { useState } from 'react';
 import type { NewFeatureState } from '../../hooks/useCharacterData';
 import type { Resource } from '../../types/rpg.types';
-import type { HbFeatureField } from '../../systems/homebrew/types';
-import { numberValue, setFieldValue, textValue, trackedValue } from '../../systems/homebrew/featureFields';
 import { ModalActions, ModalHeader } from './ModalControls';
 
 interface Props {
@@ -17,8 +15,6 @@ interface Props {
   perDayOnly?: boolean;
   /** Homebrew : types de capacités définis par le MJ. */
   typeOptions?: { id: string; name: string }[];
-  /** Homebrew : champs propres à chaque capacité (valeur, texte) définis par le MJ. */
-  customFields?: HbFeatureField[];
   /** Homebrew : caractéristiques du système, auxquelles une capacité peut être reliée. */
   statOptions?: { id: string; name: string }[];
 }
@@ -31,7 +27,7 @@ const DEFAULT_TYPES = [
 
 type UsageMode = 'uses' | 'resource';
 
-export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit, onDelete, onClose, perDayOnly, typeOptions, customFields = [], statOptions = [] }: Props) {
+export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit, onDelete, onClose, perDayOnly, typeOptions, statOptions = [] }: Props) {
   const t = useThemeClasses();
   const [maxInput, setMaxInput] = useState(String(Math.max(1, newFeature.max)));
   const [resourceCostInput, setResourceCostInput] = useState(String(Math.max(1, newFeature.resource_cost)));
@@ -52,18 +48,6 @@ export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit
     }
   }
 
-  const fieldInput = `${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none`;
-  const setCustom = (field: HbFeatureField, raw: string) => setNewFeature(prev => {
-    if (field.kind === 'text') return { ...prev, custom: setFieldValue(prev.custom, field, raw) };
-    if (raw === '') return prev;
-    const n = Math.trunc(Number(raw));
-    if (!Number.isFinite(n)) return prev;
-    if (!field.tracked) return { ...prev, custom: setFieldValue(prev.custom, field, n) };
-    // Nouveau maximum : une valeur pleine reste pleine, sinon l'actuel est gardé (borné au max).
-    const old = trackedValue(prev.custom, field);
-    const max = trackedValue({ [field.id]: n }, field).max;
-    return { ...prev, custom: setFieldValue(prev.custom, field, { current: old.current >= old.max ? max : Math.min(old.current, max), max }) };
-  });
 
   const toggleClass = (selected: boolean) =>
     selected ? `${t.accentBg} ${t.accentBorder} ${t.accent}` : `${t.inputBg} ${t.inputBorder} ${t.textMuted}`;
@@ -199,34 +183,23 @@ export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit
             </div>
           )}
 
-          {customFields.length > 0 && (
-            <div className="grid grid-cols-2 gap-2">
-              {customFields.map(field => (
-                <div key={field.id} className={field.kind === 'text' ? 'col-span-2' : ''}>
-                  <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>
-                    {field.name || 'Champ'}{field.kind === 'value' && field.tracked ? ' (max)' : ''}
-                  </label>
-                  {field.kind === 'text' ? (
-                    <input type="text" value={textValue(newFeature.custom, field)} maxLength={200} onChange={e => setCustom(field, e.target.value)} className={fieldInput} />
-                  ) : (
-                    <input
-                      type="number"
-                      min={field.min}
-                      max={field.max}
-                      value={field.tracked ? trackedValue(newFeature.custom, field).max : numberValue(newFeature.custom, field)}
-                      onChange={e => setCustom(field, e.target.value)}
-                      className={`${fieldInput} font-mono`}
-                    />
-                  )}
-                </div>
-              ))}
+          {typeOptions && (
+            <div>
+              <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Bonus (facultatif)</label>
+              <input
+                type="text"
+                placeholder="Ex. +2, +1d8"
+                maxLength={60}
+                value={newFeature.bonus ?? ''}
+                onChange={e => setNewFeature(prev => ({ ...prev, bonus: e.target.value }))}
+                className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none font-mono`}
+              />
             </div>
           )}
 
           <div>
             <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Description</label>
-            {/* Homebrew : une capacité a toujours une description. */}
-            <textarea required={!!typeOptions} placeholder="Description..." value={newFeature.description} onChange={(e) => setNewFeature(prev => ({ ...prev, description: e.target.value }))} className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs h-16 focus:outline-none`} />
+            <textarea placeholder="Description..." value={newFeature.description} onChange={(e) => setNewFeature(prev => ({ ...prev, description: e.target.value }))} className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs h-16 focus:outline-none`} />
           </div>
         </div>
 

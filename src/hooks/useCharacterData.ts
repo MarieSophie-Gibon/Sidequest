@@ -8,8 +8,7 @@ import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
 import { createHomebrewData, normalizeHomebrewData, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
-import { featureFieldsOf, resourcesEnabled, restsOf, sheetStructure } from '../systems/homebrew/presets';
-import { cleanCustom, featureFromLegacyPower, restoreTracked, type FeatureCustom } from '../systems/homebrew/featureFields';
+import { featureFromLegacyPower, resourcesEnabled, restsOf, sheetStructure } from '../systems/homebrew/presets';
 import type { HomebrewStructure } from '../systems/homebrew/types';
 import { computePf1Sheet } from '../systems/pf1e/rules';
 import type { Pf1CraftProject, Pf1Data } from '../systems/pf1e/types';
@@ -27,8 +26,8 @@ export interface NewFeatureState {
   current?: number;
   resource_id: string;
   resource_cost: number;
-  /** Homebrew : valeurs des champs de capacité du système. */
-  custom?: FeatureCustom | null;
+  /** Homebrew : bonus éventuel (texte libre). */
+  bonus?: string | null;
   /** Homebrew : caractéristique reliée (id) ou null. */
   stat_id?: string | null;
 }
@@ -519,13 +518,10 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       description: newFeature.description || '',
       resource_id: usesResource ? newFeature.resource_id : null,
       resource_cost: usesResource ? (newFeature.resource_cost || 1) : 0,
-      // Homebrew : champs de capacité du système (Puissance, Bonus…).
+      // Homebrew : bonus éventuel et caractéristique reliée.
       ...(activeChar.system === 'homebrew' && {
+        bonus: newFeature.bonus?.trim() || null,
         stat_id: newFeature.stat_id || null,
-        custom: cleanCustom(newFeature.custom, (() => {
-          const hb = normalizeHomebrewData(activeChar.system_data);
-          return hb ? featureFieldsOf(hb.structure) : [];
-        })()),
       }),
     };
 
@@ -672,16 +668,6 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       const toRestore = features.filter(f => f.category === 'active');
       setFeatures(prev => prev.map(f => (f.category === 'active' ? { ...f, current: f.max } : f)));
       await Promise.all(toRestore.map(f => supabase.from('features').update({ current: f.max }).eq('id', f.id)));
-      // Champs de capacité suivis (ex. Puissance actuelle) : remis au maximum.
-      const fields = featureFieldsOf(hb.structure);
-      const restoredCustom = features
-        .map(f => ({ id: f.id, custom: restoreTracked(f.custom, fields) }))
-        .filter((x): x is { id: string; custom: FeatureCustom } => x.custom !== null);
-      if (restoredCustom.length > 0) {
-        const byId = new Map(restoredCustom.map(x => [x.id, x.custom]));
-        setFeatures(prev => prev.map(f => (byId.has(f.id) ? { ...f, custom: byId.get(f.id) } : f)));
-        await Promise.all(restoredCustom.map(x => supabase.from('features').update({ custom: x.custom }).eq('id', x.id)));
-      }
     }
 
     showAlert(rest.name || 'Repos', rest.auto ? 'PV, jauges et ressources rechargés.' : 'Récupération appliquée.');
@@ -693,13 +679,6 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       setFeatures(prev => prev.filter(f => f.id !== id));
       showAlert("Retiré", `${name} a été supprimé de la fiche.`);
     }
-  }
-
-  /** Homebrew : valeurs des champs de capacité modifiées depuis la fiche (− / + d'une valeur suivie). */
-  async function handleSetFeatureCustom(featId: string, custom: FeatureCustom) {
-    setFeatures(prev => prev.map(f => (f.id === featId ? { ...f, custom } : f)));
-    const { error } = await supabase.from('features').update({ custom }).eq('id', featId);
-    if (error) showAlert('Erreur', getNetworkAwareMessage(error.message, 'La capacité n’a pas pu être enregistrée.'));
   }
 
   /**
@@ -1842,7 +1821,6 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     handleToggleResourceBullet: guard(handleToggleResourceBullet),
     handleHomebrewRest: guard(handleHomebrewRest),
     toggleFeatureUse: guard(toggleFeatureUse),
-    handleSetFeatureCustom: guard(handleSetFeatureCustom),
     convertLegacyPowers,
     handleToggleSpellSlot: guard(handleToggleSpellSlot),
     handleAddSpell: guard(handleAddSpell),

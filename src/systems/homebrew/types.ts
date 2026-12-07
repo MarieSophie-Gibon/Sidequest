@@ -112,23 +112,6 @@ export interface HbCurrency { id: string; name: string }
 export interface HbFeatureType { id: string; name: string }
 
 /**
- * Champ que chaque capacité du système possède, défini par le MJ :
- * - « value » : un nombre (Puissance, Rang…), borné par min / max ; `tracked` = valeur suivie actuel / max
- *   (− et + sur la fiche, remise au maximum par un repos automatique) ;
- * - « text » : un texte (Bonus, Malus si relance, Coût…).
- */
-export interface HbFeatureField {
-  id: string;
-  name: string;
-  kind: 'value' | 'text';
-  min?: number;
-  max?: number;
-  tracked?: boolean;
-}
-
-/** Valeur d'un champ sur une capacité : texte, nombre, ou valeur suivie. */
-export type HbFeatureFieldValue = string | number | { current: number; max: number };
-/**
  * Ressource prévue par le MJ (Ki, Rage…), créée sur chaque nouvelle fiche issue du modèle.
  * display : puces simples (defaultMax puces) ou puces avec une valeur chacune (values).
  */
@@ -213,8 +196,6 @@ export interface HomebrewStructure {
   sections: HbSections;
   /** Types de capacités ; absent = Classe / Race / Dons (ids 'classe', 'espece', 'don'). */
   featureTypes?: HbFeatureType[];
-  /** Champs que chaque capacité possède (Puissance, Bonus…) ; absent = aucun. */
-  featureFields?: HbFeatureField[];
   /** Ressources pré-remplies sur les nouvelles fiches. */
   resources?: HbResource[];
   /** Blocs affichés sur l'accueil de la fiche ; absent = réglage par défaut (voir homeBlocksOf). */
