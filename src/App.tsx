@@ -474,7 +474,12 @@ export default function App() {
             <GameSystemEditor
               key={editingSystem.id}
               system={editingSystem}
-              onSave={(fields) => gameSystems.saveSystem(editingSystem.id, fields)}
+              onSave={async (fields) => {
+                const ok = await gameSystems.saveSystem(editingSystem.id, fields);
+                // Les fiches rattachées au modèle viennent d'être mises à jour : cartes de l'accueil à jour.
+                if (ok) await data.fetchCharactersList();
+                return ok;
+              }}
               onDelete={() => gameSystems.deleteSystem(editingSystem.id)}
               onRegenerateLink={() => gameSystems.regenerateShareLink(editingSystem.id)}
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}

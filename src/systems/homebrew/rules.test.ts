@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { characterShowsHp, hpConfigOf, presetStructure } from './presets';
 import {
-  backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
+  applyStructure, backlashDice, boxValue, createHomebrewData, newPower, normalizeHomebrewData, powersOf, recoverPowers, relaunchPower,
   rollTotal, saveTrack, setPowers, setSaveTrack, setValue, spendReserve, statModifier,
 } from './sheet';
 import type { HomebrewStructure } from './types';
@@ -153,5 +153,27 @@ describe('sauvegarde suivie (compteur / cases)', () => {
     data = setValue(data, 'stats', 'for', 3);
     data = setSaveTrack(data, data.structure.saves[0], { current: 1 });
     expect(rollTotal(data, data.structure.saves[0], 'saves').total).toBe(3);
+  });
+});
+
+describe('modèle modifié après la création de la fiche', () => {
+  it('la fiche reçoit la nouvelle structure et garde les valeurs du joueur', () => {
+    let data = createHomebrewData(scoreStructure());
+    data = setValue(data, 'stats', 'for', 5);
+    data = setValue(data, 'gauges', 'old', { current: 1, max: 4 });
+    const next = {
+      ...scoreStructure(),
+      hp: { show: false, name: 'PV', display: 'bar' as const },
+      gauges: [{ id: 'old', name: 'Ancienne', defaultMax: 4 }, { id: 'ep', name: 'État physique', defaultMax: 5, display: 'boxes' as const }],
+    };
+    const updated = applyStructure(JSON.parse(JSON.stringify(data)), next)!;
+    expect(updated.structure.hp?.show).toBe(false);
+    expect(updated.values.stats.for).toBe(5);
+    expect(updated.values.gauges.old).toEqual({ current: 1, max: 4 });
+    expect(updated.values.gauges.ep).toEqual({ current: 5, max: 5 });
+  });
+
+  it('données illisibles : rien n’est écrit', () => {
+    expect(applyStructure(null, scoreStructure())).toBeNull();
   });
 });

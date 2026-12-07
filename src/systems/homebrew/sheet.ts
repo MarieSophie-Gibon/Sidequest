@@ -88,6 +88,19 @@ export function createHomebrewData(structure: HomebrewStructure): HomebrewData {
   };
 }
 
+/**
+ * Applique une nouvelle structure (modèle modifié) à une fiche existante. Les valeurs du joueur sont
+ * gardées, même celles d'éléments retirés (elles reviennent si l'élément est remis) ; une jauge ajoutée
+ * démarre pleine. `structure` doit déjà être la structure de fiche (sheetStructure du modèle).
+ */
+export function applyStructure(raw: unknown, structure: HomebrewStructure): HomebrewData | null {
+  const data = normalizeHomebrewData(raw);
+  if (!data) return null;
+  const gauges = { ...data.values.gauges };
+  for (const g of structure.gauges) gauges[g.id] ??= { current: g.defaultMax, max: g.defaultMax };
+  return { ...data, structure: structuredClone(structure), values: { ...data.values, gauges } };
+}
+
 /** Relit system_data et complète les valeurs manquantes (fiche ancienne ou partielle). */
 export function normalizeHomebrewData(raw: unknown): HomebrewData | null {
   if (!raw || typeof raw !== 'object') return null;

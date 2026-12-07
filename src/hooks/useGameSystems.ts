@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import type { GameSystemRecord, HomebrewBase, HomebrewStructure } from '../systems/homebrew/types';
-import { presetStructure } from '../systems/homebrew/presets';
+import { presetStructure, sheetStructure } from '../systems/homebrew/presets';
+import { applyStructure } from '../systems/homebrew/sheet';
 import type { ImportedSystem } from '../systems/homebrew/exchange';
 
 /** Lien à envoyer pour partager un système : la personne qui l'ouvre en reçoit une copie. */
@@ -106,7 +107,30 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
       return false;
     }
     setSystems(prev => prev.map(s => (s.id === id ? data as GameSystemRecord : s)));
+    await syncCharacters(id, fields.structure);
     return true;
+  }
+
+  /**
+   * Reporte la structure du modèle sur les fiches de l'utilisateur rattachées à ce modèle
+   * (valeurs du joueur conservées). Les autres joueurs ont leur propre copie du système : pas touchés.
+   */
+  async function syncCharacters(systemId: string, structure: HomebrewStructure) {
+    if (!userId) return;
+    const { data: chars, error } = await supabase
+      .from('characters')
+      .select('id, system_data')
+      .eq('game_system_id', systemId)
+      .eq('user_id', userId);
+    if (error || !chars?.length) return;
+    const sheet = sheetStructure(structure);
+    const results = await Promise.all(chars.map(c => {
+      const next = applyStructure(c.system_data, sheet);
+      return next ? supabase.from('characters').update({ system_data: next }).eq('id', c.id) : null;
+    }));
+    if (results.some(r => r?.error)) {
+      showAlert('Erreur', 'Le modèle est enregistré, mais certaines fiches n’ont pas pu être mises à jour.');
+    }
   }
 
   async function deleteSystem(id: string) {

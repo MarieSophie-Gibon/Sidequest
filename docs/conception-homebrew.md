@@ -352,3 +352,10 @@ Choix : copie plutôt qu'accès partagé, car la fiche garde déjà une copie fi
   compteur ou en cases (`defaultMax`, maximum modifiable par le joueur en touchant le nom). Si elle est reliée
   à une caractéristique ou une compétence, le jet calculé reste affiché dessous. Un repos automatique la remet
   au maximum.
+
+### 11.2 Modèle modifié : fiches existantes mises à jour (2026-12-07)
+
+Remplace la décision 10.5 (« les fiches déjà créées gardent leur structure ») : quand le MJ enregistre son
+modèle, ses propres fiches rattachées (`game_system_id`) reçoivent la nouvelle structure (`applyStructure`).
+Les valeurs du joueur sont gardées, y compris celles d'éléments retirés ; une jauge ajoutée démarre pleine.
+Les fiches des autres joueurs dépendent de leur propre copie du système et ne sont pas touchées.
