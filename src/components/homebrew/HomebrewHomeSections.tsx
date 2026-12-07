@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { BookOpen, Coins, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
+import { BookOpen, Coins, Gauge, IdCard, Shield, ShieldHalf, Star } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { combatTotal, rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, signed, type HomebrewData } from '../../systems/homebrew/sheet';
 import { GaugeTrack, HbBreakdownText, MiniNum } from './ui';
 import { HomebrewPowers } from './HomebrewPowers';
 import { HelpPdfViewer } from './HelpPdfViewer';
+import { HomebrewGauge } from './HomebrewGauge';
 
 interface Props {
   data: HomebrewData;
@@ -25,10 +26,22 @@ export function HomebrewHomeSections({ data, onChange, helpPdf }: Props) {
   const numberSpecials = structure.specials.filter(sp => sp.type === 'number');
   const checkSpecials = structure.specials.filter(sp => sp.type === 'checkbox').slice(1); // la 1re est dans l'en-tête
 
+  // Jauges placées sur l'accueil (les autres sont dans l'en-tête).
+  const homeGauges = structure.gauges.filter(g => g.placement === 'home');
+
   const identityFields = (structure.identity.extra ?? []).filter(f => (values.identity[f.id] ?? '').trim());
 
   return (
     <>
+      {homeGauges.length > 0 && (
+        <section className={`${card} border-sky-400/22 bg-sky-500/4`}>
+          <h4 className={heading}><Gauge size={12} /> Jauges</h4>
+          <div className="space-y-1.5">
+            {homeGauges.map(g => <HomebrewGauge key={g.id} data={data} gauge={g} onChange={onChange} />)}
+          </div>
+        </section>
+      )}
+
       {helpPdf && (
         <button
           type="button"

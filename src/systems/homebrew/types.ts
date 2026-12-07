@@ -35,7 +35,9 @@ export interface HbSave {
   display?: HbSaveDisplay;
   defaultMax?: number;
 }
-export interface HbGauge { id: string; name: string; defaultMax: number; display?: HbGaugeDisplay }
+/** Emplacement d'une jauge sur la fiche : en-tête (par défaut) ou accueil, sous l'en-tête. */
+export type HbGaugePlacement = 'header' | 'home';
+export interface HbGauge { id: string; name: string; defaultMax: number; display?: HbGaugeDisplay; placement?: HbGaugePlacement }
 /**
  * Points de vie de la fiche : affichés ou non (jeu sans PV), nom affiché et forme
  * (barre comme en D&D, compteur ou cases). Absent = PV affichés en barre.

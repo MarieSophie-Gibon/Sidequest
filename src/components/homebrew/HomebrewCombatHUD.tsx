@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AlertTriangle, Heart, Sparkles } from 'lucide-react';
 import type { Character } from '../../types/rpg.types';
 import { useThemeClasses, useAppSettings, intStatColor } from '../../contexts/AppSettingsContext';
 import { DND_CONDITIONS } from '../modals/EditConditionsModal';
 import { setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
 import { hpConfigOf } from '../../systems/homebrew/presets';
-import { GaugeTrack, MiniNum } from './ui';
+import { GaugeTrack } from './ui';
+import { HomebrewGauge } from './HomebrewGauge';
 
 
 interface Props {
@@ -37,7 +38,6 @@ export function HomebrewCombatHUD({
   const identity = [activeChar.class, activeChar.race].filter(Boolean).join(' • ');
   const inspiration = structure.specials.find(sp => sp.type === 'checkbox');
   const hp = hpConfigOf(structure);
-  const [editingGauge, setEditingGauge] = useState<string | null>(null);
 
   return (
     <header className={`relative ${t.cardBg} border ${t.cardBorder} rounded-2xl mb-2 shadow-md ${t.cardShadow} overflow-hidden shrink-0`}>
@@ -87,39 +87,10 @@ export function HomebrewCombatHUD({
             </div>
           </div>}
 
-          {/* Jauges du système (Mana, Stress…) ; toucher le nom permet de changer le maximum. */}
-          {structure.gauges.map(g => {
-            const v = data.values.gauges[g.id] ?? { current: g.defaultMax, max: g.defaultMax };
-            const editing = editingGauge === g.id;
-            return (
-              <div key={g.id} className="space-y-1">
-                <GaugeTrack
-                  label={g.name}
-                  current={v.current}
-                  max={v.max}
-                  display={g.display ?? 'counter'}
-                  onSetCurrent={current => onChange(setValue(data, 'gauges', g.id, { ...v, current }))}
-                  onLabelClick={() => setEditingGauge(editing ? null : g.id)}
-                />
-                {editing && (
-                  <div className={`flex items-center justify-between gap-2 px-3 text-[10px] ${t.textMuted}`}>
-                    <span>Maximum de {g.name}</span>
-                    <span className="flex items-center gap-2">
-                      <MiniNum
-                        label={`Maximum ${g.name}`}
-                        min={0}
-                        max={99}
-                        value={v.max}
-                        // Baisser le maximum ramène la valeur actuelle dessous.
-                        onChange={max => onChange(setValue(data, 'gauges', g.id, { max, current: Math.min(v.current, max) }))}
-                      />
-                      <button type="button" onClick={() => setEditingGauge(null)} className={`font-semibold ${t.accent}`}>OK</button>
-                    </span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {/* Jauges du système placées dans l'en-tête (les autres sont sur l'accueil). */}
+          {structure.gauges.filter(g => (g.placement ?? 'header') === 'header').map(g => (
+            <HomebrewGauge key={g.id} data={data} gauge={g} onChange={onChange} />
+          ))}
 
           <div className="grid grid-cols-2 gap-1.5">
             <button

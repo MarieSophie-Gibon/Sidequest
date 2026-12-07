@@ -375,3 +375,5 @@ Les fiches des autres joueurs dépendent de leur propre copie du système et ne 
 - Un MJ qui consulte la fiche partagée d'un joueur ne voit pas l'aide-mémoire du système du joueur : il a le
   sien, dans sa propre copie du système.
 - Non inclus dans l'export JSON.
+- `gauge.placement` : jauge dans l'en-tête de la fiche (par défaut) ou dans un encart « Jauges » en haut de
+  l'accueil, sous l'en-tête.

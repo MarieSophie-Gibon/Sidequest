@@ -6,7 +6,7 @@ import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, powersConfigOf, saveIsComputed } from '../../systems/homebrew/sheet';
 import { systemShareLink } from '../../hooks/useGameSystems';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import type { GameSystemRecord, HbAttackType, HbGaugeDisplay, HbGaugePlacement, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
@@ -701,7 +701,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               </>
             )}
           />
-          <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max). Reliée à une caractéristique ou une compétence, son maximum est le total du jet ; sinon, c’est le « Max par défaut », que le joueur peut changer en touchant son nom. Pour une valeur de l’en-tête de la fiche (état physique, mana…), règle plutôt l’affichage dans « Jauges ».</p>
+          <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max). Reliée à une caractéristique ou une compétence, son maximum est le total du jet ; sinon, c’est le « Max par défaut », que le joueur peut changer en touchant son nom. Pour une valeur à suivre comme l’état physique ou le mana, utilise plutôt une jauge (encart « Jauges »).</p>
           </div>
         </Pf1Collapsible>}
 
@@ -730,7 +730,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
 
         {cat.gauges && <Pf1Collapsible title={`Jauges (${s.gauges.length})`}>
           <div className="space-y-2">
-            <p className={hint}>Valeurs affichées dans l’en-tête de la fiche, en plus des PV (Mana, Stress, État mental…), en compteur ou en cases (losanges, comme les emplacements de sorts). Le joueur peut changer le maximum en touchant le nom de la jauge.</p>
+            <p className={hint}>Valeurs en plus des PV (Mana, Stress, État mental…), dans l’en-tête de la fiche ou sur l’accueil juste en dessous, en compteur ou en cases (losanges, comme les emplacements de sorts). Le joueur peut changer le maximum en touchant le nom de la jauge.</p>
             <ListEditor
               items={s.gauges}
               onChange={v => set('gauges', v)}
@@ -744,6 +744,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
                   </label>
                   <select value={item.display ?? 'counter'} onChange={e => update({ display: e.target.value as HbGaugeDisplay })} className={select} aria-label="Affichage">
                     {gaugeDisplayOptions}
+                  </select>
+                  <select value={item.placement ?? 'header'} onChange={e => update({ placement: e.target.value as HbGaugePlacement })} className={select} aria-label="Emplacement">
+                    <option value="header">Dans l’en-tête</option>
+                    <option value="home">Sur l’accueil</option>
                   </select>
                 </>
               )}
