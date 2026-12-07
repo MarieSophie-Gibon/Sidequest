@@ -701,7 +701,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
               </>
             )}
           />
-          <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max). Reliée à une caractéristique ou une compétence, son maximum est le total du jet ; sinon, c’est le « Max par défaut », que le joueur peut changer en touchant son nom.</p>
+          <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max). Reliée à une caractéristique ou une compétence, son maximum est le total du jet ; sinon, c’est le « Max par défaut », que le joueur peut changer en touchant son nom. Pour une valeur de l’en-tête de la fiche (état physique, mana…), règle plutôt l’affichage dans « Jauges ».</p>
           </div>
         </Pf1Collapsible>}
 
@@ -730,7 +730,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
 
         {cat.gauges && <Pf1Collapsible title={`Jauges (${s.gauges.length})`}>
           <div className="space-y-2">
-            <p className={hint}>Jauges en plus des PV (Mana, Stress, État mental…). Le joueur peut changer le maximum sur sa fiche en touchant le nom de la jauge.</p>
+            <p className={hint}>Valeurs affichées dans l’en-tête de la fiche, en plus des PV (Mana, Stress, État mental…), en compteur ou en cases (losanges, comme les emplacements de sorts). Le joueur peut changer le maximum en touchant le nom de la jauge.</p>
             <ListEditor
               items={s.gauges}
               onChange={v => set('gauges', v)}

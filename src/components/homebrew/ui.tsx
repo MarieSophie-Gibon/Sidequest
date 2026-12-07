@@ -2,12 +2,14 @@ import { useState, type ReactNode } from 'react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { boxValue, signed, type HbBreakdown } from '../../systems/homebrew/sheet';
 import type { HbGaugeDisplay } from '../../systems/homebrew/types';
+import { SpellSlotGem } from '../DnDSpellcasting';
 
 /** Au-delà, les cases deviennent illisibles : on repasse en compteur. */
 const MAX_BOXES = 30;
 
 /**
- * Jauge de la fiche (PV ou jauge du système) : compteur « actuel/max » avec − et +, ou cases à cocher.
+ * Jauge de la fiche (PV, jauge ou sauvegarde suivie) : compteur « actuel/max » avec − et +, ou cases à cocher
+ * au style des emplacements de sorts D&D (losange plein = disponible).
  * Toucher le nom appelle onLabelClick (ex. modifier le maximum).
  */
 export function GaugeTrack({ label, icon, current, max, display, onSetCurrent, onLabelClick, extra, valueClass = 'text-sky-300' }: {
@@ -38,7 +40,7 @@ export function GaugeTrack({ label, icon, current, max, display, onSetCurrent, o
           {name}
           <span className="text-[10px] font-mono font-bold text-sky-300 shrink-0">{current}<span className={`${t.textMuted} font-normal`}>/{max}</span>{extra}</span>
         </div>
-        <div className="flex flex-wrap gap-1" role="group" aria-label={`${label} : ${current} sur ${max}`}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${label} : ${current} sur ${max}`}>
           {Array.from({ length: max }, (_, i) => (
             <button
               key={i}
@@ -46,8 +48,10 @@ export function GaugeTrack({ label, icon, current, max, display, onSetCurrent, o
               aria-label={`${label} ${i + 1}`}
               aria-pressed={i < current}
               onClick={() => set(boxValue(current, i))}
-              className={`w-4 h-4 rounded-sm border transition-all active:scale-90 ${i < current ? 'bg-sky-400 border-sky-300' : `bg-transparent ${t.cardBorder}`}`}
-            />
+              className="focus:outline-none active:scale-90 transition-transform"
+            >
+              <SpellSlotGem available={i < current} />
+            </button>
           ))}
         </div>
       </div>
