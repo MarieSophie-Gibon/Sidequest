@@ -50,7 +50,7 @@ const SECTION_LABELS: Record<keyof HbSections, string> = {
   familiars: 'Familiers',
   biography: 'Biographie',
   notes: 'Notes',
-  powers: 'Capacités notées (accueil)',
+  powers: 'Capacités notées',
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
