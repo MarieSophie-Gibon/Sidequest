@@ -237,7 +237,14 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
   /** Ajoute des PDF à l'aide-mémoire du système (à la suite des existants). */
   async function addHelpPdfs(id: string, files: File[]): Promise<boolean> {
     const system = systems.find(s => s.id === id);
-    if (!system || !userId || files.length === 0) return false;
+    if (files.length === 0) {
+      showAlert('Aide-mémoire', 'Aucun fichier reçu : choisis à nouveau le PDF.');
+      return false;
+    }
+    if (!system || !userId) {
+      showAlert('Aide-mémoire', 'Système introuvable : recharge la page puis réessaie.');
+      return false;
+    }
     const current = helpPdfsOf(system);
     if (current.length + files.length > HELP_PDF_MAX_COUNT) {
       showAlert('Aide-mémoire', `${HELP_PDF_MAX_COUNT} PDF au plus par système.`);
@@ -251,19 +258,26 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
       return false;
     }
     const added: HelpPdf[] = [];
-    for (const file of files) {
-      const path = newHelpPdfPath(userId);
-      const { error } = await supabase.storage.from(HELP_PDF_BUCKET).upload(path, file, { contentType: 'application/pdf' });
-      if (error) {
-        if (added.length) await supabase.storage.from(HELP_PDF_BUCKET).remove(added.map(p => p.path));
-        showAlert('Aide-mémoire', error.message || `Impossible d’envoyer « ${file.name} ».`);
-        return false;
+    try {
+      for (const file of files) {
+        const path = newHelpPdfPath(userId);
+        const { error } = await supabase.storage.from(HELP_PDF_BUCKET).upload(path, file, { contentType: 'application/pdf' });
+        if (error) {
+          if (added.length) await supabase.storage.from(HELP_PDF_BUCKET).remove(added.map(p => p.path));
+          showAlert('Aide-mémoire', error.message || `Impossible d’envoyer « ${file.name} ».`);
+          return false;
+        }
+        added.push({ path, name: helpPdfDisplayName(file.name) });
       }
-      added.push({ path, name: helpPdfDisplayName(file.name) });
+      const saved = await updateHelpPdfs(id, [...current, ...added]);
+      if (!saved) await supabase.storage.from(HELP_PDF_BUCKET).remove(added.map(p => p.path));
+      return !!saved;
+    } catch (err) {
+      // Erreur inattendue (réseau coupé…) : on le dit, plutôt que de laisser l'envoi en suspens.
+      if (added.length) void supabase.storage.from(HELP_PDF_BUCKET).remove(added.map(p => p.path));
+      showAlert('Aide-mémoire', `L’envoi a échoué : ${err instanceof Error ? err.message : String(err)}`);
+      return false;
     }
-    const saved = await updateHelpPdfs(id, [...current, ...added]);
-    if (!saved) await supabase.storage.from(HELP_PDF_BUCKET).remove(added.map(p => p.path));
-    return !!saved;
   }
 
   /** Retire un PDF de l'aide-mémoire ; le fichier est supprimé s'il est dans son dossier. */

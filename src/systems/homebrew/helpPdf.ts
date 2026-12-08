@@ -24,7 +24,11 @@ export function checkHelpPdf(file: { name: string; type: string; size: number })
 
 /** Nouveau chemin de fichier dans le dossier de l'utilisateur. */
 export function newHelpPdfPath(userId: string): string {
-  return `${userId}/${crypto.randomUUID()}.pdf`;
+  // randomUUID absent des navigateurs anciens : repli sur un identifiant aléatoire équivalent.
+  const id = typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  return `${userId}/${id}.pdf`;
 }
 
 /** Le fichier est-il dans le dossier de l'utilisateur (il peut alors le supprimer) ? */

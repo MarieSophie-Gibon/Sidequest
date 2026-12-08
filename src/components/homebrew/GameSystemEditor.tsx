@@ -492,10 +492,8 @@ export function GameSystemEditor({ system, role, attachedCharacters = [], onSave
                   onChange={async (e) => {
                     const files = Array.from(e.target.files ?? []);
                     e.target.value = '';
-                    if (!files.length) return;
                     setPdfBusy(true);
-                    await onAddHelpPdfs(files);
-                    setPdfBusy(false);
+                    try { await onAddHelpPdfs(files); } finally { setPdfBusy(false); }
                   }}
                 />
               </label>
