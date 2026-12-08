@@ -271,7 +271,7 @@ const DND_SKILLS: [string, keyof typeof STAT_ID][] = [
   ['Acrobaties', 'dex'], ['Arcanes', 'int'], ['Athlétisme', 'str'], ['Discrétion', 'dex'], ['Dressage', 'wis'],
   ['Escamotage', 'dex'], ['Histoire', 'int'], ['Intimidation', 'cha'], ['Intuition', 'wis'], ['Investigation', 'int'],
   ['Médecine', 'wis'], ['Nature', 'int'], ['Perception', 'wis'], ['Persuasion', 'cha'], ['Religion', 'int'],
-  ['Représentation', 'cha'], ['Supercherie', 'cha'], ['Survie', 'wis'],
+  ['Représentation', 'cha'], ['Survie', 'wis'], ['Tromperie', 'cha'],
 ];
 
 function slug(name: string): string {
