@@ -486,7 +486,8 @@ export function GameSystemEditor({ system, role, attachedCharacters = [], onSave
                 <Upload size={11} /> {pdfBusy ? 'Envoi…' : helpPdfs.length ? 'Ajouter des PDF' : 'Joindre des PDF'}
                 <input
                   type="file"
-                  accept="application/pdf,.pdf"
+                  // Pas de filtre « PDF » : sur Android (appli installée), il fait ouvrir Google Drive comme une appli à part,
+                  // et SideQuest est relancée au retour (fichier perdu). Le type est vérifié après le choix (checkHelpPdf).
                   multiple
                   className="hidden"
                   onChange={async (e) => {
