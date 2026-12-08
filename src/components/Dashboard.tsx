@@ -9,7 +9,7 @@ const SYSTEM_BADGE: Record<GameSystem, string> = {
   homebrew: 'text-emerald-300 bg-emerald-500/12 border-emerald-400/35',
 };
 import { useThemeClasses } from '../contexts/AppSettingsContext';
-import { BookMarked, ChevronRight, Coffee, Mail, MessageSquare, Swords, Upload, User } from 'lucide-react';
+import { BookMarked, ChevronRight, Coffee, KeyRound, Mail, MessageSquare, Swords, Upload, User } from 'lucide-react';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystemRecord, HomebrewStructure } from '../systems/homebrew/types';
 import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
@@ -18,6 +18,7 @@ import { ContactAdminModal } from './modals/ContactAdminModal';
 import { KOFI_URL } from '../config';
 import { KofiModal } from './modals/KofiModal';
 import { avatarImageStyle } from '../utils/avatarFrame';
+import { formatShareCode, normalizeShareCode, SHARE_CODE_LENGTH } from '../utils/shareCode';
 
 interface Props {
   characters: Character[];
@@ -40,11 +41,13 @@ interface Props {
   onOpenGameSystem: (id: string) => void;
   /** Importe un modèle depuis le contenu d'un fichier JSON ; renvoie le modèle créé (null si refusé). */
   onImportSystem: (text: string) => Promise<GameSystemRecord | null>;
+  /** Saisie d'un code de partage (fiche d'un joueur ou système) ; false si le code est refusé. */
+  onRedeemShareCode: (code: string) => Promise<boolean>;
 }
 
 export function Dashboard({
   characters, sharedCharacters, onLeaveShare, campaigns, onCreateCampaign, onRenameCampaign, onDeleteCampaign, onAssignCampaign,
-  emailConfirmed, onLoadCharacter, onCreateCharacter, gameSystems, onStartNewModel, onOpenGameSystem, onImportSystem,
+  emailConfirmed, onLoadCharacter, onCreateCharacter, gameSystems, onStartNewModel, onOpenGameSystem, onImportSystem, onRedeemShareCode,
 }: Props) {
   const [isCreateHeroModalOpen, setIsCreateHeroModalOpen] = useState(false);
   const [newHeroNameInput, setNewHeroNameInput] = useState('Nouveau Héros');
@@ -61,6 +64,10 @@ export function Dashboard({
   const [contactOpen, setContactOpen] = useState(false);
   const [contactSent, setContactSent] = useState(false);
   const [kofiOpen, setKofiOpen] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
+  const [redeeming, setRedeeming] = useState(false);
+  const codeComplete = normalizeShareCode(codeInput).length === SHARE_CODE_LENGTH;
   const t = useThemeClasses();
 
   return (
@@ -193,6 +200,14 @@ export function Dashboard({
           </div>
         )}
 
+        <button
+          type="button"
+          onClick={() => { setCodeInput(''); setCodeOpen(true); }}
+          className={`w-full mt-2 flex items-center justify-center gap-2 ${t.btnSecondaryBg} border ${t.btnSecondaryBorder} ${t.textSecondary} rounded-2xl py-2 text-[11px] font-semibold hover:brightness-110 active:scale-[0.98] transition-all`}
+        >
+          <KeyRound size={13} /> J’ai un code de partage
+        </button>
+
         {/* Aide et soutien : discret, sous l'action principale */}
         <div className="flex items-center justify-center gap-2 mt-2">
           <button
@@ -220,6 +235,57 @@ export function Dashboard({
           onSent={() => { setContactOpen(false); setContactSent(true); }}
           onClose={() => setContactOpen(false)}
         />
+      )}
+
+      {codeOpen && (
+        <div className={`fixed inset-0 ${t.modalOverlay} z-50 flex items-center justify-center p-4`} onClick={() => !redeeming && setCodeOpen(false)}>
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!codeComplete || redeeming) return;
+              setRedeeming(true);
+              const ok = await onRedeemShareCode(normalizeShareCode(codeInput));
+              setRedeeming(false);
+              if (ok) setCodeOpen(false);
+            }}
+            className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-4 w-full max-w-sm space-y-3 shadow-xl`}
+          >
+            <h3 className={`text-sm font-bold ${t.textPrimary} flex items-center gap-2`}><KeyRound size={15} className={t.accent} /> Code de partage</h3>
+            <p className={`text-[11px] ${t.textMuted}`}>
+              Saisis le code reçu : la fiche d’un joueur (tu la suis en lecture seule, comme MJ) ou un système de jeu
+              (tu en reçois ta propre copie dans « Mes modèles »).
+            </p>
+            <input
+              autoFocus
+              value={formatShareCode(codeInput)}
+              onChange={(e) => setCodeInput(normalizeShareCode(e.target.value))}
+              placeholder="XXXX-XXXX"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              aria-label="Code de partage"
+              className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-center text-xl font-mono font-bold tracking-[0.25em] uppercase focus:outline-none focus:ring-1 focus:ring-blue-400/50`}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setCodeOpen(false)}
+                disabled={redeeming}
+                className={`${t.btnSecondaryBg} ${t.btnSecondaryText} font-bold py-2.5 rounded-xl text-xs uppercase border ${t.btnSecondaryBorder} tracking-wider transition-all hover:brightness-105 active:scale-95`}
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={!codeComplete || redeeming}
+                className={`bg-linear-to-b ${t.btnPrimaryFrom} ${t.btnPrimaryTo} ${t.btnPrimaryText} font-bold shadow-md hover:brightness-110 active:scale-95 border ${t.btnPrimaryBorder} py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all disabled:opacity-40`}
+              >
+                {redeeming ? 'Vérification…' : 'Valider'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {isCreateHeroModalOpen && (

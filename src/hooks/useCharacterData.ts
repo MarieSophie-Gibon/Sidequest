@@ -3,7 +3,6 @@ import type { Pf1ItemStats } from '../systems/pf1e/types';
 import { applyPf1Equipment, formatPf1Crit, pf1StatsForCategory } from '../systems/pf1e/equipment';
 import { supabase } from '../supabaseClient';
 import { removeCharacterPhotos } from './useCharacterAlbums';
-import { PUBLIC_URL } from '../config';
 import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
@@ -293,14 +292,14 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     }
   }
 
-  /** Crée un lien d'invitation (7 jours) pour la fiche ; renvoie l'URL à envoyer au MJ. */
-  async function createShareLink(characterId: string): Promise<string | null> {
-    const { data, error } = await supabase.from('share_invites').insert([{ character_id: characterId }]).select('token').single();
+  /** Crée une invitation (7 jours) pour la fiche ; renvoie le code à donner au MJ. */
+  async function createShareCode(characterId: string): Promise<string | null> {
+    const { data, error } = await supabase.from('share_invites').insert([{ character_id: characterId }]).select('code').single();
     if (error || !data) {
-      showAlert('Erreur', getNetworkAwareMessage(error?.message, 'Impossible de créer le lien de partage.'));
+      showAlert('Erreur', getNetworkAwareMessage(error?.message, 'Impossible de créer le code de partage.'));
       return null;
     }
-    return `${PUBLIC_URL}/?share=${data.token}`;
+    return data.code as string;
   }
 
   async function fetchCharacterViewers(characterId: string): Promise<CharacterViewer[]> {
@@ -323,15 +322,10 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     return true;
   }
 
-  /** Le MJ ouvre un lien de partage : accès rattaché à son compte, puis ouverture de la fiche. */
-  async function acceptShare(token: string) {
-    const { data: characterId, error } = await supabase.rpc('accept_share', { p_token: token });
-    if (error || !characterId) {
-      showAlert('Partage', error?.message || 'Ce lien de partage est invalide ou a expiré.');
-      return;
-    }
+  /** Code de fiche saisi par le MJ (accès déjà rattaché à son compte) : ouverture de la fiche. */
+  async function openReceivedCharacter(characterId: string) {
     await fetchSharedCharacters();
-    await loadCharacterData(characterId as string);
+    await loadCharacterData(characterId);
   }
 
   // Init: check session
@@ -1814,10 +1808,10 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     // Partage MJ
     readOnly,
     sharedCharacters,
-    createShareLink,
+    createShareCode,
     fetchCharacterViewers,
     removeCharacterViewer,
-    acceptShare,
+    openReceivedCharacter,
     campaigns,
     createCampaign,
     renameCampaign,

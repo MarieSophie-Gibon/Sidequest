@@ -335,10 +335,11 @@ de dés) sans l'inscrire dans le code ni le rendre visible à tous.
      ignorées.
 2. **Fichier JSON** : export depuis l'éditeur, import depuis « Forger un nouveau héros ».
    Format : [format-systeme-json.md](format-systeme-json.md).
-3. **Partage par lien** (`?system=<share_token>`) : la fonction `import_shared_system` crée une **copie**
-   dans le compte de la personne qui ouvre le lien (colonne `copied_from`, une seule copie par personne et
+3. **Partage par code** (`game_systems.share_code`, saisi via `redeem_share_code`) : la fonction
+   `import_shared_system` crée une **copie** dans le compte de la personne qui saisit le code (colonne `copied_from`, une seule copie par personne et
    par original). La copie se modifie et se repartage ; les changements de l'original ne sont pas reportés.
-   « Régénérer le lien » révoque l'ancien. Le partage des fiches vers le MJ reste celui de `share_invites`.
+   « Régénérer le code » révoque l'ancien. Le partage des fiches vers le MJ reste celui de `share_invites`
+   (code `share_invites.code`, 7 jours), saisi au même endroit.
 
 Choix : copie plutôt qu'accès partagé, car la fiche garde déjà une copie figée de la structure et la RLS
 « propriétaire seul » de `game_systems` reste inchangée.
@@ -372,7 +373,7 @@ Les fiches des autres joueurs dépendent de leur propre copie du système et ne 
 - Stockage : bucket privé `system-files`, fichiers rangés par propriétaire (`<user_id>/<uuid>.pdf`) ;
   colonnes `game_systems.help_pdf_path` et `help_pdf_name`. Lecture : son dossier, ou un fichier référencé
   par un de ses systèmes ; écriture et suppression : son dossier uniquement.
-- Partage par lien : la copie référence d'abord le PDF de l'original, puis le client le copie dans le dossier
+- Partage par code : la copie référence d'abord le PDF de l'original, puis le client le copie dans le dossier
   de la personne. Chacun garde ainsi son PDF même si l'auteur remplace ou retire le sien.
 - Un MJ qui consulte la fiche partagée d'un joueur ne voit pas l'aide-mémoire du système du joueur : il a le
   sien, dans sa propre copie du système.

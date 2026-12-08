@@ -31,7 +31,7 @@ L'application s'ouvre en plein écran, comme une application native.
 
 ## Systèmes homebrew
 
-Un MJ peut créer son propre modèle de fiche, le partager par lien ou l'exporter en fichier JSON.
+Un MJ peut créer son propre modèle de fiche, le partager par code ou l'exporter en fichier JSON.
 Le format du fichier est décrit dans [docs/format-systeme-json.md](docs/format-systeme-json.md).
 
 ## Développement

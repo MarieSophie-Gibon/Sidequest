@@ -255,11 +255,12 @@ export interface GameSystemRecord {
   description: string | null;
   base: HomebrewBase;
   structure: HomebrewStructure;
-  share_token: string;
+  /** Code de partage (8 caractères) : la personne qui le saisit reçoit une copie du système. */
+  share_code?: string | null;
   /** PDF d'aide-mémoire (bucket « system-files ») et son nom d'origine ; null = aucun. */
   help_pdf_path?: string | null;
   help_pdf_name?: string | null;
-  /** Système d'origine si celui-ci a été reçu par un lien de partage. */
+  /** Système d'origine si celui-ci a été reçu par un code de partage. */
   copied_from?: string | null;
   created_at: string;
   updated_at: string;

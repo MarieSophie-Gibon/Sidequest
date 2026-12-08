@@ -4,7 +4,7 @@ import { HELP_PDF_MAX_BYTES } from '../../systems/homebrew/helpPdf';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
-import { systemShareLink } from '../../hooks/useGameSystems';
+import { formatShareCode } from '../../utils/shareCode';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf, purseModeOf, setPurseMode } from '../../systems/homebrew/presets';
@@ -16,8 +16,8 @@ interface Props {
   system: GameSystemRecord;
   onSave: (fields: { name: string; description: string | null; structure: HomebrewStructure }) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
-  /** Nouveau lien de partage (l'ancien cesse de fonctionner). */
-  onRegenerateLink: () => Promise<GameSystemRecord | null>;
+  /** Nouveau code de partage (l'ancien cesse de fonctionner). */
+  onRegenerateCode: () => Promise<GameSystemRecord | null>;
   /** Joint ou remplace le PDF d'aide-mémoire (enregistré tout de suite). */
   onSetHelpPdf: (file: File) => Promise<boolean>;
   onRemoveHelpPdf: () => Promise<boolean>;
@@ -59,7 +59,7 @@ const SECTION_LABELS: Record<Exclude<keyof HbSections, 'powers'>, string> = {
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
-export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, onSetHelpPdf, onRemoveHelpPdf, onClose, heroName, onCreateHero }: Props) {
+export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onSetHelpPdf, onRemoveHelpPdf, onClose, heroName, onCreateHero }: Props) {
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
@@ -69,18 +69,22 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
   const [savingHero, setSavingHero] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [viewPdf, setViewPdf] = useState(false);
   const [confirmRemovePdf, setConfirmRemovePdf] = useState(false);
 
-  const copyLink = async () => {
+  // Absent tant que la migration des codes de partage n'est pas appliquée en base.
+  const shareCode = system.share_code ? formatShareCode(system.share_code) : null;
+
+  const copyCode = async () => {
+    if (!shareCode) return;
     try {
-      await navigator.clipboard.writeText(systemShareLink(system));
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 2000);
-    } catch { /* presse-papiers indisponible : le lien reste affiché */ }
+      await navigator.clipboard.writeText(shareCode);
+      setCodeCopied(true);
+      window.setTimeout(() => setCodeCopied(false), 2000);
+    } catch { /* presse-papiers indisponible : le code reste affiché */ }
   };
 
   /** Télécharge le système tel qu'il est dans l'éditeur (modifications non enregistrées comprises). */
@@ -275,28 +279,35 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
         <Pf1Collapsible title="Partage et fichier">
           <div className="space-y-2.5">
             <p className={hint}>
-              Envoie ce lien à ton MJ ou aux joueurs de la campagne : chacun reçoit sa propre copie du système
+              Donne ce code à ton MJ ou aux joueurs de la campagne : en le saisissant dans SideQuest (accueil →
+              « J’ai un code »), chacun reçoit sa propre copie du système
               (il peut la modifier et la partager à son tour). Ton système reste privé et tes modifications
               ultérieures ne sont pas reportées sur les copies.
             </p>
+            {shareCode ? (<>
             <div className="flex gap-2">
-              <input readOnly value={systemShareLink(system)} onFocus={e => e.target.select()} className={`${input} font-mono text-[10px]`} aria-label="Lien de partage du système" />
-              <button type="button" onClick={copyLink} className={`shrink-0 flex items-center gap-1 px-2.5 rounded-lg border text-[10px] font-semibold ${t.accentBg} ${t.accentBorder} ${t.accent}`}>
-                {linkCopied ? <><Check size={11} /> Copié</> : <><Copy size={11} /> Copier</>}
+              <span className={`${t.inputBg} border ${t.inputBorder} ${t.textPrimary} rounded-lg px-2.5 py-1.5 flex-1 text-center text-base font-mono font-bold tracking-[0.2em] select-all`} aria-label="Code de partage du système">{shareCode}</span>
+              <button type="button" onClick={copyCode} className={`shrink-0 flex items-center gap-1 px-2.5 rounded-lg border text-[10px] font-semibold ${t.accentBg} ${t.accentBorder} ${t.accent}`}>
+                {codeCopied ? <><Check size={11} /> Copié</> : <><Copy size={11} /> Copier</>}
               </button>
             </div>
             {confirmRegenerate ? (
               <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
-                <span>L’ancien lien ne fonctionnera plus (les copies déjà reçues restent).</span>
+                <span>L’ancien code ne fonctionnera plus (les copies déjà reçues restent).</span>
                 <span className="flex gap-3 font-semibold shrink-0">
                   <button type="button" onClick={() => setConfirmRegenerate(false)}>Annuler</button>
-                  <button type="button" onClick={async () => { await onRegenerateLink(); setConfirmRegenerate(false); }} className="text-amber-300">Régénérer</button>
+                  <button type="button" onClick={async () => { await onRegenerateCode(); setConfirmRegenerate(false); }} className="text-amber-300">Régénérer</button>
                 </span>
               </div>
             ) : (
               <button type="button" onClick={() => setConfirmRegenerate(true)} className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary}`}>
-                <RefreshCw size={11} /> Régénérer le lien (révoquer l’ancien)
+                <RefreshCw size={11} /> Régénérer le code (révoquer l’ancien)
               </button>
+            )}
+            </>) : (
+              <p className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
+                Code de partage indisponible pour l’instant (mise à jour de la base en attente).
+              </p>
             )}
             <button type="button" onClick={downloadFile} className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary}`}>
               <Download size={11} /> Exporter en fichier (.json)
@@ -310,7 +321,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateLink, o
             <span className={label}>PDF des règles</span>
             <p className={hint}>
               Joins les règles (PDF, {HELP_PDF_MAX_BYTES / 1024 / 1024} Mo au plus) : un bouton « Aide-mémoire » l’ouvre depuis chaque fiche
-              de ce système. Le fichier reste privé : seules les personnes qui ont reçu le système (par lien) y ont accès,
+              de ce système. Le fichier reste privé : seules les personnes qui ont reçu le système (par code) y ont accès,
               chacune avec sa propre copie. Il n’est pas inclus dans l’export JSON.
             </p>
             {system.help_pdf_path ? (

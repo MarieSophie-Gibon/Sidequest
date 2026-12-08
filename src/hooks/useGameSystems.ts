@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import { PUBLIC_URL } from '../config';
 import type { GameSystemRecord, HomebrewBase, HomebrewStructure } from '../systems/homebrew/types';
 import { presetStructure, sheetStructure } from '../systems/homebrew/presets';
 import { applyStructure } from '../systems/homebrew/sheet';
@@ -11,11 +10,6 @@ import { checkHelpPdf, HELP_PDF_BUCKET, HELP_PDF_URL_SECONDS, helpPdfDisplayName
 export async function helpPdfUrl(path: string): Promise<string | null> {
   const { data, error } = await supabase.storage.from(HELP_PDF_BUCKET).createSignedUrl(path, HELP_PDF_URL_SECONDS);
   return error || !data ? null : data.signedUrl;
-}
-
-/** Lien à envoyer pour partager un système : la personne qui l'ouvre en reçoit une copie. */
-export function systemShareLink(system: GameSystemRecord): string {
-  return `${PUBLIC_URL}/?system=${system.share_token}`;
 }
 
 /** Systèmes homebrew du MJ connecté (table game_systems). */
@@ -75,29 +69,21 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     return data as GameSystemRecord;
   }
 
-  /** Nouveau lien de partage : l'ancien ne fonctionne plus (les copies déjà reçues restent). */
-  async function regenerateShareLink(id: string): Promise<GameSystemRecord | null> {
-    const { data, error } = await supabase
-      .from('game_systems')
-      .update({ share_token: crypto.randomUUID() })
-      .eq('id', id)
-      .select('*')
-      .single();
-    if (error || !data) {
-      showAlert('Erreur', error?.message || 'Impossible de régénérer le lien.');
+  /** Nouveau code de partage : l'ancien ne fonctionne plus (les copies déjà reçues restent). */
+  async function regenerateShareCode(id: string): Promise<GameSystemRecord | null> {
+    const { data: code, error } = await supabase.rpc('regenerate_system_share_code', { p_id: id });
+    if (error || !code) {
+      showAlert('Erreur', error?.message || 'Impossible de régénérer le code.');
       return null;
     }
-    setSystems(prev => prev.map(s => (s.id === id ? data as GameSystemRecord : s)));
-    return data as GameSystemRecord;
+    const current = systems.find(s => s.id === id);
+    const updated = current ? { ...current, share_code: code as string } : null;
+    setSystems(prev => prev.map(s => (s.id === id ? { ...s, share_code: code as string } : s)));
+    return updated;
   }
 
-  /** Lien de système ouvert : copie le système dans le compte connecté, renvoie la copie. */
-  async function acceptSystemShare(token: string): Promise<GameSystemRecord | null> {
-    const { data: id, error } = await supabase.rpc('import_shared_system', { p_token: token });
-    if (error || !id) {
-      showAlert('Partage de système', error?.message || 'Ce lien de système est invalide ou a été révoqué.');
-      return null;
-    }
+  /** Système reçu par code (copie déjà créée en base) : finalise la copie et la renvoie. */
+  async function receiveSystem(id: string): Promise<GameSystemRecord | null> {
     let list = await loadSystems();
     const copy = list.find(s => s.id === id) ?? null;
     // Copie reçue avec le PDF de l'original : on le copie dans son propre dossier, pour que la copie
@@ -216,7 +202,7 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
   }
 
   return {
-    systems, loaded, fetchSystems, createSystem, importSystem, regenerateShareLink, acceptSystemShare,
+    systems, loaded, fetchSystems, createSystem, importSystem, regenerateShareCode, receiveSystem,
     saveSystem, deleteSystem, setHelpPdf, removeHelpPdf,
   };
 }

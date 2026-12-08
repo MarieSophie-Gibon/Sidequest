@@ -2,7 +2,7 @@
 
 Un système homebrew (modèle de fiche) peut être **exporté** dans un fichier `.json`, puis **importé** par
 quelqu'un d'autre. Ce fichier décrit seulement la structure de la fiche : il ne contient ni personnages, ni
-lien de partage, ni le PDF d'aide-mémoire (il voyage avec le lien de partage, pas avec le fichier). Les
+code de partage, ni le PDF d'aide-mémoire (il voyage avec le code de partage, pas avec le fichier). Les
 articles de l'aide-mémoire, eux, font partie du fichier.
 
 - **Exporter** : éditeur du modèle → « Partage et fichier » → « Exporter en fichier (.json) ».
@@ -11,8 +11,8 @@ articles de l'aide-mémoire, eux, font partie du fichier.
 
 Le plus simple pour écrire un fichier est de partir d'un export, puis de le modifier.
 
-> Pour partager un système sans passer par un fichier, utilise plutôt le **lien de partage** de l'éditeur
-> (voir [Partage](#partage-par-lien)).
+> Pour partager un système sans passer par un fichier, utilise plutôt le **code de partage** de l'éditeur
+> (voir [Partage](#partage-par-code)).
 
 ## Enveloppe
 
@@ -169,18 +169,19 @@ L'import est refusé, avec un message, si :
 - `structure`, `structure.identity`, `structure.sections` ou une liste obligatoire manque ;
 - un élément de liste n'a pas d'`id` ou de `name`, ou deux éléments d'une même liste ont le même `id`.
 
-## Partage par lien
+## Partage par code
 
-L'éditeur du modèle (encart « Partage et fichier ») donne un lien `…/?system=<jeton>`.
+L'éditeur du modèle (encart « Partage et fichier ») donne un code de 8 caractères (ex. `K7QM-3XPA`).
 
-- La personne qui ouvre le lien, une fois connectée, reçoit **sa propre copie** du système. Elle peut la
-  modifier, créer des héros avec, et la partager à son tour avec son propre lien.
+- La personne qui saisit le code dans l'app (accueil → « J’ai un code de partage »), une fois connectée,
+  reçoit **sa propre copie** du système. Elle peut la modifier, créer des héros avec, et la partager à son
+  tour avec son propre code.
 - Le système d'origine reste privé. Les modifications faites ensuite sur l'original **ne sont pas reportées**
-  sur les copies. Pour transmettre une nouvelle version, renvoie un lien ou un fichier.
-- « Régénérer le lien » rend l'ancien lien inutilisable. Les copies déjà reçues restent.
-- Pour que le MJ suive une fiche, son propriétaire la partage comme d'habitude (lien de partage de fiche, en
-  lecture seule).
+  sur les copies. Pour transmettre une nouvelle version, renvoie le code ou un fichier.
+- « Régénérer le code » rend l'ancien code inutilisable. Les copies déjà reçues restent.
+- Pour que le MJ suive une fiche, son propriétaire la partage comme d'habitude (code de partage de fiche, valable
+  7 jours, en lecture seule).
 
-Exemple de circuit pour une campagne : l'auteur du système envoie le lien au MJ ; le MJ ouvre le lien, puis
-envoie **son** lien aux joueurs ; chaque joueur crée son héros avec le système reçu, puis partage sa fiche
+Exemple de circuit pour une campagne : l'auteur du système donne le code au MJ ; le MJ le saisit, puis
+donne **son** code aux joueurs ; chaque joueur crée son héros avec le système reçu, puis partage sa fiche
 avec le MJ.

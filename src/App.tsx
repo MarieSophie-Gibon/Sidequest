@@ -77,8 +77,6 @@ const HOME_THEME: CharacterTheme = { themeName: 'violet', bgChoice: 'light', bgO
 
 /** Fenêtres de pure consultation, autorisées sur une fiche en lecture seule. */
 const READ_ONLY_MODALS = new Set(['pf1_help']);
-const PENDING_SHARE_KEY = 'sidequest_pending_share';
-const PENDING_SYSTEM_KEY = 'sidequest_pending_system';
 
 export default function App() {
   const t = useThemeClasses();
@@ -159,42 +157,29 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.activeChar?.id, sheetModel?.id, sheetModel?.updated_at]);
 
-  // Liens de partage (?share=<jeton> : fiche pour le MJ ; ?system=<jeton> : système de jeu) :
-  // mis de côté jusqu'à la connexion, puis acceptés.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    let changed = false;
-    for (const [param, key] of [['share', PENDING_SHARE_KEY], ['system', PENDING_SYSTEM_KEY]] as const) {
-      const token = params.get(param);
-      if (!token) continue;
-      try { sessionStorage.setItem(key, token); } catch { /* stockage indisponible */ }
-      params.delete(param);
-      changed = true;
-    }
-    if (!changed) return;
-    const query = params.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
-  }, []);
   const userId = auth.user?.id;
-  const { acceptShare } = data;
-  useEffect(() => {
-    if (!userId) return;
-    const take = (key: string) => {
-      try { const v = sessionStorage.getItem(key); sessionStorage.removeItem(key); return v; } catch { return null; }
-    };
-    const token = take(PENDING_SHARE_KEY);
-    if (token) acceptShare(token);
-    const systemToken = take(PENDING_SYSTEM_KEY);
-    if (systemToken) {
-      gameSystems.acceptSystemShare(systemToken).then(copy => {
-        if (!copy) return;
-        showAlert('Système reçu', `« ${copy.name} » est maintenant dans tes modèles. Tu peux créer un héros avec, ou le partager à ton tour.`);
-        setEditingSystemId(copy.id);
-      });
+
+  /**
+   * Code de partage saisi à l'accueil : fiche d'un joueur (accès MJ en lecture seule, ouverte aussitôt)
+   * ou système homebrew (copie ajoutée aux modèles, ouverte dans l'éditeur). Renvoie false si refusé.
+   */
+  const redeemShareCode = async (code: string): Promise<boolean> => {
+    const { data: result, error } = await supabase.rpc('redeem_share_code', { p_code: code });
+    const target = result as { kind: 'character' | 'system'; id: string } | null;
+    if (error || !target?.id) {
+      showAlert('Code de partage', error?.message || 'Ce code est invalide, a expiré ou a été révoqué.');
+      return false;
     }
-    // acceptShare change d'identité à chaque rendu : on ne réagit qu'à la connexion.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+    if (target.kind === 'character') {
+      await data.openReceivedCharacter(target.id);
+      return true;
+    }
+    const copy = await gameSystems.receiveSystem(target.id);
+    if (!copy) return false;
+    showAlert('Système reçu', `« ${copy.name} » est maintenant dans tes modèles. Tu peux créer un héros avec, ou le partager à ton tour.`);
+    setEditingSystemId(copy.id);
+    return true;
+  };
 
   // Thème : sur une fiche, celui du personnage (ou le thème de l'app s'il n'en a pas) ;
   // hors fiche (accueil, sélection du PJ, connexion), le thème d'accueil (violet + fond de l'app).
@@ -527,7 +512,7 @@ export default function App() {
                 return ok;
               }}
               onDelete={() => gameSystems.deleteSystem(editingSystem.id)}
-              onRegenerateLink={() => gameSystems.regenerateShareLink(editingSystem.id)}
+              onRegenerateCode={() => gameSystems.regenerateShareCode(editingSystem.id)}
               onSetHelpPdf={(file) => gameSystems.setHelpPdf(editingSystem.id, file)}
               onRemoveHelpPdf={() => gameSystems.removeHelpPdf(editingSystem.id)}
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}
@@ -563,6 +548,7 @@ export default function App() {
                 return true;
               }}
               onOpenGameSystem={setEditingSystemId}
+              onRedeemShareCode={redeemShareCode}
               onImportSystem={async (text) => {
                 const parsed = parseSystemFile(text);
                 if (!parsed.ok) {
@@ -896,7 +882,7 @@ export default function App() {
                     shareSection={!data.readOnly && (
                       <CharacterShareCard
                         characterId={data.activeChar.id}
-                        createShareLink={data.createShareLink}
+                        createShareCode={data.createShareCode}
                         fetchCharacterViewers={data.fetchCharacterViewers}
                         removeCharacterViewer={data.removeCharacterViewer}
                       />
