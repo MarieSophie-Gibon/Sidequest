@@ -272,6 +272,10 @@ export interface GameSystemRecord {
   illustration_frame?: AvatarFrame | null;
   /** Système d'origine si celui-ci a été reçu par un code de partage. */
   copied_from?: string | null;
+  /** Version du contenu (augmente à chaque modification, en base). */
+  revision?: number;
+  /** Copie reçue : version de l'original qu'elle a reprise. */
+  synced_revision?: number | null;
   created_at: string;
   updated_at: string;
 }

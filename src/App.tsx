@@ -139,6 +139,8 @@ export default function App() {
 
   // Accueil : modèle de fiche (système homebrew) ouvert dans l'éditeur.
   const [editingSystemId, setEditingSystemId] = useState<string | null>(null);
+  /** Incrémenté après une mise à jour depuis l'original : recrée l'éditeur avec le nouveau contenu. */
+  const [editorGeneration, setEditorGeneration] = useState(0);
   // Héros en attente : créé une fois son nouveau modèle configuré dans l'éditeur.
   const [pendingHero, setPendingHero] = useState<{ name: string; race: string } | null>(null);
   const gameSystems = useGameSystems(auth.user?.id, showAlert);
@@ -166,13 +168,23 @@ export default function App() {
    */
   const redeemShareCode = async (code: string): Promise<boolean> => {
     const { data: result, error } = await supabase.rpc('redeem_share_code', { p_code: code });
-    const target = result as { kind: 'character' | 'system'; id: string } | null;
+    const target = result as { kind: 'character' | 'system' | 'transfer'; id: string } | null;
     if (error || !target?.id) {
       showAlert('Code de partage', error?.message || 'Ce code est invalide, a expiré ou a été révoqué.');
       return false;
     }
     if (target.kind === 'character') {
       await data.openReceivedCharacter(target.id);
+      return true;
+    }
+    if (target.kind === 'transfer') {
+      const received = await gameSystems.receiveTransfer(target.id);
+      if (!received) return false;
+      if (received.merged) await data.fetchCharactersList();
+      showAlert('Système transféré', received.merged
+        ? `« ${received.system.name} » est maintenant à toi. Ta copie a été fusionnée : tes fiches utilisent désormais ce système, dans sa version actuelle.`
+        : `« ${received.system.name} » est maintenant à toi : tes modifications pourront être reprises par les joueurs qui l’ont reçu.`);
+      setEditingSystemId(received.system.id);
       return true;
     }
     const copy = await gameSystems.receiveSystem(target.id);
@@ -501,7 +513,8 @@ export default function App() {
 
           {data.view === 'dashboard' && editingSystem && (
             <GameSystemEditor
-              key={editingSystem.id}
+              // Après une mise à jour depuis l'original, l'éditeur repart du nouveau contenu.
+              key={`${editingSystem.id}-${editorGeneration}`}
               system={editingSystem}
               onSave={async (fields) => {
                 const ok = await gameSystems.saveSystem(editingSystem.id, fields);
@@ -517,6 +530,16 @@ export default function App() {
               onAddHelpPdfs={(files) => gameSystems.addHelpPdfs(editingSystem.id, files)}
               onRemoveHelpPdf={(path) => gameSystems.removeHelpPdf(editingSystem.id, path)}
               onSetIllustration={(illustration) => gameSystems.setIllustration(editingSystem.id, illustration)}
+              updateAvailable={!!gameSystems.updates[editingSystem.id]}
+              onPullUpdate={async () => {
+                const updated = await gameSystems.pullUpdate(editingSystem.id);
+                if (!updated) return false;
+                await data.fetchCharactersList();
+                setEditorGeneration(g => g + 1);
+                showAlert('Système mis à jour', `« ${updated.name} » a repris la dernière version de l’original, ainsi que les fiches qui l’utilisent.`);
+                return true;
+              }}
+              onCreateTransferCode={() => gameSystems.createTransferCode(editingSystem.id)}
               onError={showAlert}
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}
               heroName={pendingHero?.name}
@@ -542,6 +565,7 @@ export default function App() {
               onLoadCharacter={(id) => data.loadCharacterData(id)}
               onCreateCharacter={(name, race, system, homebrew) => data.handleCreateCharacter(name, race, system, homebrew)}
               gameSystems={gameSystems.systems}
+              systemUpdates={gameSystems.updates}
               onStartNewModel={async (modelName, heroName, heroRace) => {
                 // Tout nouveau modèle part de « Libre » (caractéristiques, Race et Classe de D&D par défaut).
                 const model = await gameSystems.createSystem(modelName, 'libre');

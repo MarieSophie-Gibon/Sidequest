@@ -176,12 +176,19 @@ L'éditeur du modèle (encart « Partage et fichier ») donne un code de 8 carac
 - La personne qui saisit le code dans l'app (accueil → « J’ai un code »), une fois connectée,
   reçoit **sa propre copie** du système. Elle peut la modifier, créer des héros avec, et la partager à son
   tour avec son propre code.
-- Le système d'origine reste privé. Les modifications faites ensuite sur l'original **ne sont pas reportées**
-  sur les copies. Pour transmettre une nouvelle version, renvoie le code ou un fichier.
+- Le système d'origine reste privé. Quand son propriétaire le modifie, chaque copie affiche « Nouvelle version
+  disponible » : un clic sur « Mettre à jour depuis l’original » reprend la nouvelle version (les modifications
+  faites sur la copie sont remplacées) et met à jour les fiches, en gardant leurs valeurs.
 - « Régénérer le code » rend l'ancien code inutilisable. Les copies déjà reçues restent.
+- **Confier un système** : si tu l'as créé pour quelqu'un d'autre (ton MJ), crée un **code de transfert**
+  (« Partage et fichier » → « Confier ce système », 7 jours, usage unique). La personne qui le saisit devient
+  propriétaire de l'original ; tu reçois une copie qui suit ses modifications, et tes fiches y sont
+  rattachées. Les copies déjà distribuées restent reliées au système. Le transfert marche dans les deux sens :
+  si la personne qui reprend le système en a déjà une copie, celle-ci est fusionnée (ses fiches passent sur
+  le système, les modifications faites sur sa copie sont perdues).
 - Pour que le MJ suive une fiche, son propriétaire la partage comme d'habitude (code de partage de fiche, valable
   7 jours, en lecture seule).
 
-Exemple de circuit pour une campagne : l'auteur du système donne le code au MJ ; le MJ le saisit, puis
-donne **son** code aux joueurs ; chaque joueur crée son héros avec le système reçu, puis partage sa fiche
-avec le MJ.
+Exemple de circuit pour une campagne : l'auteur du système le confie au MJ (code de transfert) ; le MJ
+donne le code de partage aux joueurs ; chaque joueur crée son héros avec le système reçu, puis partage sa
+fiche avec le MJ. Quand le MJ modifie le système, chacun récupère la nouvelle version en un clic.

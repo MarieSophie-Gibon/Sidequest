@@ -17,6 +17,8 @@ export async function helpPdfUrl(path: string): Promise<string | null> {
 export function useGameSystems(userId: string | undefined, showAlert: (title: string, text: string) => void) {
   const [systems, setSystems] = useState<GameSystemRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
+  /** Copies reçues dont l'original a changé depuis (id de la copie → version de l'original). */
+  const [updates, setUpdates] = useState<Record<string, number>>({});
 
   const loadSystems = useCallback(async (): Promise<GameSystemRecord[]> => {
     if (!userId) return [];
@@ -29,17 +31,30 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     return error ? [] : (data || []) as GameSystemRecord[];
   }, [userId]);
 
+  /** Mises à jour disponibles pour les copies reçues (vide si la base n'est pas encore à jour). */
+  const loadUpdates = useCallback(async (): Promise<Record<string, number>> => {
+    if (!userId) return {};
+    const { data, error } = await supabase.rpc('system_updates');
+    if (error || !Array.isArray(data)) return {};
+    return Object.fromEntries((data as { system_id: string; original_revision: number }[]).map(u => [u.system_id, u.original_revision]));
+  }, [userId]);
+
   useEffect(() => {
     let cancelled = false;
-    loadSystems().then(list => {
+    Promise.all([loadSystems(), loadUpdates()]).then(([list, pending]) => {
       if (cancelled) return;
       setSystems(list);
+      setUpdates(pending);
       setLoaded(true);
     });
     return () => { cancelled = true; };
-  }, [loadSystems]);
+  }, [loadSystems, loadUpdates]);
 
-  const fetchSystems = async () => setSystems(await loadSystems());
+  const fetchSystems = async () => {
+    const [list, pending] = await Promise.all([loadSystems(), loadUpdates()]);
+    setSystems(list);
+    setUpdates(pending);
+  };
 
   async function createSystem(name: string, base: HomebrewBase): Promise<GameSystemRecord | null> {
     const { data, error } = await supabase
@@ -83,28 +98,85 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     return updated;
   }
 
-  /** Système reçu par code (copie déjà créée en base) : finalise la copie et la renvoie. */
+  /**
+   * Copie dans son propre dossier les PDF du système qui sont encore dans le dossier de quelqu'un d'autre
+   * (système reçu, mis à jour ou transféré), pour qu'il garde son aide-mémoire même si l'autre personne
+   * retire les siens. En cas d'échec, la référence d'origine reste (lisible tant qu'elle existe).
+   * Renvoie true si la liste a changé.
+   */
+  async function localizeHelpPdfs(system: GameSystemRecord | null | undefined): Promise<boolean> {
+    const pdfs = helpPdfsOf(system);
+    if (!system || !userId || pdfs.every(pdf => isOwnHelpPdf(pdf.path, userId))) return false;
+    const copied = await Promise.all(pdfs.map(async (pdf): Promise<HelpPdf> => {
+      if (isOwnHelpPdf(pdf.path, userId)) return pdf;
+      const dest = newHelpPdfPath(userId);
+      const { error } = await supabase.storage.from(HELP_PDF_BUCKET).copy(pdf.path, dest);
+      return error ? pdf : { ...pdf, path: dest };
+    }));
+    if (!copied.some((pdf, i) => pdf.path !== pdfs[i].path)) return false;
+    const { error } = await supabase.from('game_systems').update({ help_pdfs: copied }).eq('id', system.id);
+    return !error;
+  }
+
+  /** Système reçu (copie créée) ou transféré (original repris) par code : finalise et le renvoie. */
   async function receiveSystem(id: string): Promise<GameSystemRecord | null> {
     let list = await loadSystems();
-    const copy = list.find(s => s.id === id) ?? null;
-    // Copie reçue avec les PDF de l'original : on les copie dans son propre dossier, pour que la copie
-    // garde son aide-mémoire même si l'auteur remplace ou retire les siens. En cas d'échec, la copie
-    // garde la référence à l'original (lisible tant qu'il existe).
-    const pdfs = helpPdfsOf(copy);
-    if (copy && userId && pdfs.some(pdf => !isOwnHelpPdf(pdf.path, userId))) {
-      const copied = await Promise.all(pdfs.map(async (pdf): Promise<HelpPdf> => {
-        if (isOwnHelpPdf(pdf.path, userId)) return pdf;
-        const dest = newHelpPdfPath(userId);
-        const { error: copyError } = await supabase.storage.from(HELP_PDF_BUCKET).copy(pdf.path, dest);
-        return copyError ? pdf : { ...pdf, path: dest };
-      }));
-      if (copied.some((pdf, i) => pdf.path !== pdfs[i].path)) {
-        await supabase.from('game_systems').update({ help_pdfs: copied }).eq('id', copy.id);
-        list = await loadSystems();
-      }
-    }
+    if (await localizeHelpPdfs(list.find(s => s.id === id))) list = await loadSystems();
     setSystems(list);
+    setUpdates(await loadUpdates());
     return list.find(s => s.id === id) ?? null;
+  }
+
+  /**
+   * Remplace la copie par la dernière version de son original, puis met à jour les fiches qui l'utilisent
+   * (valeurs des joueurs gardées). Les PDF de l'ancienne version qui ne servent plus sont supprimés.
+   */
+  async function pullUpdate(id: string): Promise<GameSystemRecord | null> {
+    const before = helpPdfsOf(systems.find(s => s.id === id)).map(p => p.path);
+    const { error } = await supabase.rpc('pull_system_update', { p_system_id: id });
+    if (error) {
+      showAlert('Mise à jour', error.message || 'Impossible de mettre à jour le système.');
+      return null;
+    }
+    let list = await loadSystems();
+    if (await localizeHelpPdfs(list.find(s => s.id === id))) list = await loadSystems();
+    const still = new Set(list.flatMap(s => helpPdfsOf(s).map(p => p.path)));
+    const orphans = before.filter(path => !still.has(path) && isOwnHelpPdf(path, userId));
+    if (orphans.length) await supabase.storage.from(HELP_PDF_BUCKET).remove(orphans);
+    setSystems(list);
+    setUpdates(prev => { const next = { ...prev }; delete next[id]; return next; });
+    const updated = list.find(s => s.id === id) ?? null;
+    if (updated) await syncCharacters(id, updated.structure, updated.name);
+    return updated;
+  }
+
+  /**
+   * Système repris par code de transfert (on en est maintenant propriétaire). Si on en avait une copie,
+   * la base l'a fusionnée : ses fiches sont passées sur l'original. On supprime alors les PDF de la copie
+   * qui ne servent plus, et on met ces fiches à la version de l'original. merged = une copie a été fusionnée.
+   */
+  async function receiveTransfer(id: string): Promise<{ system: GameSystemRecord; merged: boolean } | null> {
+    const oldCopies = systems.filter(s => s.copied_from === id);
+    const system = await receiveSystem(id);
+    if (!system) return null;
+    if (oldCopies.length) {
+      const list = await loadSystems();
+      const still = new Set(list.flatMap(s => helpPdfsOf(s).map(p => p.path)));
+      const orphans = oldCopies.flatMap(c => helpPdfsOf(c).map(p => p.path)).filter(path => !still.has(path) && isOwnHelpPdf(path, userId));
+      if (orphans.length) await supabase.storage.from(HELP_PDF_BUCKET).remove(orphans);
+      await syncCharacters(id, system.structure, system.name);
+    }
+    return { system, merged: oldCopies.length > 0 };
+  }
+
+  /** Code de transfert (7 jours, usage unique) : la personne qui le saisit devient propriétaire du système. */
+  async function createTransferCode(id: string): Promise<string | null> {
+    const { data, error } = await supabase.from('system_transfers').insert([{ system_id: id }]).select('code').single();
+    if (error || !data) {
+      showAlert('Transfert', error?.message || 'Impossible de créer le code de transfert.');
+      return null;
+    }
+    return data.code as string;
   }
 
   /** Enregistre la liste des PDF du système ; renvoie le système à jour (null si refusé). */
@@ -231,7 +303,7 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
   }
 
   return {
-    systems, loaded, fetchSystems, createSystem, importSystem, regenerateShareCode, receiveSystem,
+    systems, loaded, updates, fetchSystems, pullUpdate, createTransferCode, receiveTransfer, createSystem, importSystem, regenerateShareCode, receiveSystem,
     saveSystem, deleteSystem, addHelpPdfs, removeHelpPdf, setIllustration,
   };
 }

@@ -32,6 +32,8 @@ interface Props {
   onCreateCharacter: (name: string, race: string, system: GameSystem, homebrew?: { systemId: string; structure: HomebrewStructure; systemName?: string }) => Promise<Character | null | undefined>;
   /** Modèles homebrew du joueur (onglet Systèmes), proposés à la création d'un héros. */
   gameSystems: GameSystemRecord[];
+  /** Copies reçues dont l'original a changé (id → version de l'original). */
+  systemUpdates: Record<string, number>;
   /** Nouveau modèle depuis la création du héros : ouvre sa configuration, le héros est créé ensuite. */
   onStartNewModel: (modelName: string, heroName: string, heroRace: string) => Promise<boolean>;
   /** Ouvre un modèle dans l'éditeur de systèmes. */
@@ -44,7 +46,7 @@ interface Props {
 
 export function Dashboard({
   characters, sharedCharacters, onLeaveShare, campaigns, onCreateCampaign, onRenameCampaign, onDeleteCampaign, onAssignCampaign,
-  emailConfirmed, onLoadCharacter, onCreateCharacter, gameSystems, onStartNewModel, onOpenGameSystem, onImportSystem, onRedeemShareCode,
+  emailConfirmed, onLoadCharacter, onCreateCharacter, gameSystems, systemUpdates, onStartNewModel, onOpenGameSystem, onImportSystem, onRedeemShareCode,
 }: Props) {
   const [isCreateHeroModalOpen, setIsCreateHeroModalOpen] = useState(false);
   const [newHeroNameInput, setNewHeroNameInput] = useState('Nouveau Héros');
@@ -157,6 +159,9 @@ export function Dashboard({
                     <span className="flex items-center gap-2 min-w-0">
                       <span className={`text-xs font-bold ${t.textPrimary} truncate`}>{sys.name}</span>
                       <span className="shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none text-emerald-300 bg-emerald-500/12 border-emerald-400/35">Modèle</span>
+                      {systemUpdates[sys.id] && (
+                        <span className="shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none text-sky-300 bg-sky-500/12 border-sky-400/40">Mise à jour</span>
+                      )}
                     </span>
                     <span className={`block text-[10px] ${t.textMuted} truncate`}>
                       {sys.structure.stats.length} caract. · {sys.structure.skills.length} compétences

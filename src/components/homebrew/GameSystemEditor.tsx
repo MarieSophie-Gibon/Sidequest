@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, BookMarked, Camera, Check, Copy, Crop, Download, FileText, RefreshCw, Save, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, BookMarked, Camera, Check, Copy, Crop, Download, FileText, RefreshCw, Save, Trash2, Upload, UserRoundCog } from 'lucide-react';
 import { HELP_PDF_MAX_BYTES, HELP_PDF_MAX_COUNT, helpPdfsOf } from '../../systems/homebrew/helpPdf';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { AvatarFrameEditor } from '../modals/AvatarFrameEditor';
@@ -28,6 +28,12 @@ interface Props {
   onSetIllustration: (illustration: { url: string | null; frame: AvatarFrame | null }) => Promise<boolean>;
   /** Message d'erreur (fichier refusé…). */
   onError: (title: string, text: string) => void;
+  /** Copie reçue dont l'original a changé depuis. */
+  updateAvailable: boolean;
+  /** Reprend la dernière version de l'original (fiches mises à jour) ; false si refusé. */
+  onPullUpdate: () => Promise<boolean>;
+  /** Code de transfert : la personne qui le saisit devient propriétaire du système. */
+  onCreateTransferCode: () => Promise<string | null>;
   onClose: () => void;
   /** Création d'un héros en cours : nom du héros et création une fois le modèle configuré. */
   heroName?: string;
@@ -66,7 +72,7 @@ const SECTION_LABELS: Record<Exclude<keyof HbSections, 'powers'>, string> = {
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
-export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onAddHelpPdfs, onRemoveHelpPdf, onSetIllustration, onError, onClose, heroName, onCreateHero }: Props) {
+export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onAddHelpPdfs, onRemoveHelpPdf, onSetIllustration, onError, updateAvailable, onPullUpdate, onCreateTransferCode, onClose, heroName, onCreateHero }: Props) {
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
@@ -81,6 +87,11 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
   const [pdfBusy, setPdfBusy] = useState(false);
   const [illustrationBusy, setIllustrationBusy] = useState(false);
   const [framing, setFraming] = useState(false);
+  const [confirmPull, setConfirmPull] = useState(false);
+  const [pulling, setPulling] = useState(false);
+  const [transferCode, setTransferCode] = useState<string | null>(null);
+  const [transferBusy, setTransferBusy] = useState(false);
+  const [transferCopied, setTransferCopied] = useState(false);
   const [viewPdf, setViewPdf] = useState<HelpPdf | null>(null);
   /** Chemin du PDF dont on confirme le retrait. */
   const [confirmRemovePdf, setConfirmRemovePdf] = useState<string | null>(null);
@@ -276,6 +287,43 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
         </div>
       )}
 
+      {updateAvailable && (
+        <div className="mb-2 rounded-xl border border-sky-400/40 bg-sky-500/12 px-3 py-2.5 space-y-2 shrink-0">
+          <p className="text-[11px] text-sky-100">
+            <span className="font-bold text-sky-300">Nouvelle version disponible.</span> La personne qui t’a partagé ce système l’a modifié depuis.
+          </p>
+          {confirmPull ? (
+            <div className="space-y-2">
+              <p className="text-[11px] text-sky-100">
+                Le système reprend la version d’origine : tes propres modifications de ce système sont remplacées.
+                Tes fiches sont mises à jour en gardant leurs valeurs.
+              </p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setConfirmPull(false)} disabled={pulling} className={`flex-1 py-1.5 rounded-lg border text-[11px] font-semibold ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textSecondary}`}>Annuler</button>
+                <button
+                  type="button"
+                  disabled={pulling}
+                  onClick={async () => { setPulling(true); const ok = await onPullUpdate(); setPulling(false); if (ok) setConfirmPull(false); }}
+                  className="flex-1 py-1.5 rounded-lg border border-sky-400/50 bg-sky-500/20 text-sky-200 text-[11px] font-bold disabled:opacity-40"
+                >
+                  {pulling ? 'Mise à jour…' : 'Mettre à jour'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={dirty}
+              onClick={() => setConfirmPull(true)}
+              className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-sky-400/50 bg-sky-500/20 text-sky-200 text-[11px] font-bold disabled:opacity-40"
+            >
+              <RefreshCw size={11} /> Mettre à jour depuis l’original
+            </button>
+          )}
+          {dirty && !confirmPull && <p className="text-[10px] text-sky-200/80">Enregistre ou annule d’abord tes modifications en cours.</p>}
+        </div>
+      )}
+
       <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pb-6 tab-grid">
         <Pf1Collapsible title="Général" defaultOpen>
           <div className="space-y-2">
@@ -381,6 +429,48 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
                 Code de partage indisponible pour l’instant (mise à jour de la base en attente).
               </p>
             )}
+            {system.copied_from && !updateAvailable && (
+              <p className={hint}>Copie reçue par code : à jour avec la version d’origine.</p>
+            )}
+            <div className={`pt-2 border-t ${t.cardBorder} space-y-2`}>
+              <span className={`${label} flex items-center gap-1`}><UserRoundCog size={11} /> Confier ce système</span>
+              <p className={hint}>
+                Tu as créé ce système pour quelqu’un d’autre (ton MJ, par exemple) ? Donne-lui un code de transfert : en le
+                saisissant (accueil → « J’ai un code »), il devient propriétaire du système et le modifie pour tout le monde.
+                Tu gardes une copie qui suit ses modifications, et tes fiches y sont rattachées. Les joueurs qui ont déjà reçu
+                le système restent reliés. Il pourra te le rendre de la même façon : si la personne qui reprend le système en a
+                déjà une copie, celle-ci est fusionnée (ses fiches passent sur le système, les modifications de sa copie sont perdues).
+              </p>
+              {transferCode ? (
+                <>
+                  <div className="flex gap-2">
+                    <span className={`${t.inputBg} border ${t.inputBorder} ${t.textPrimary} rounded-lg px-2.5 py-1.5 flex-1 text-center text-base font-mono font-bold tracking-[0.2em] select-all`} aria-label="Code de transfert">{transferCode}</span>
+                    <button
+                      type="button"
+                      onClick={async () => { try { await navigator.clipboard.writeText(transferCode); setTransferCopied(true); } catch { /* copie manuelle */ } }}
+                      className={`shrink-0 flex items-center gap-1 px-2.5 rounded-lg border text-[10px] font-semibold ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textSecondary}`}
+                    >
+                      {transferCopied ? <><Check size={11} /> Copié</> : <><Copy size={11} /> Copier</>}
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-amber-200/90">Valable 7 jours, une seule fois. Ne le donne qu’à la personne qui doit reprendre le système.</p>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={transferBusy}
+                  onClick={async () => {
+                    setTransferBusy(true);
+                    const code = await onCreateTransferCode();
+                    setTransferBusy(false);
+                    if (code) { setTransferCode(formatShareCode(code)); setTransferCopied(false); }
+                  }}
+                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary} disabled:opacity-40`}
+                >
+                  <UserRoundCog size={11} /> {transferBusy ? 'Création…' : 'Créer un code de transfert'}
+                </button>
+              )}
+            </div>
             <button type="button" onClick={downloadFile} className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary}`}>
               <Download size={11} /> Exporter en fichier (.json)
             </button>

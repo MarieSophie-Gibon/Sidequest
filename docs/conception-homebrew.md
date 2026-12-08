@@ -389,3 +389,19 @@ Les fiches des autres joueurs dépendent de leur propre copie du système et ne 
   dans `illustration_frame` (même format que `characters.avatar_frame`, même outil « Cadrer »).
 - Affichée sur la carte du système à l'accueil (fondue vers la droite, comme les portraits des héros).
 - Reprise dans la copie reçue par code ; non incluse dans l'export JSON.
+
+### 11.5 Mises à jour depuis l'original et transfert (2026-12-11)
+
+- `game_systems.revision` augmente (trigger) à chaque changement de contenu : nom, description, base,
+  structure, noms des PDF, illustration. Une copie retient `synced_revision`, la version de l'original reprise.
+- `system_updates()` liste les copies en retard (badge « Mise à jour » à l'accueil, bandeau dans l'éditeur) ;
+  `pull_system_update(id)` remplace le contenu de la copie par celui de l'original. Le client recopie ensuite les
+  PDF dans le dossier de la personne, supprime ceux qui ne servent plus et met à jour les fiches rattachées.
+- Transfert : `system_transfers` (code de 8 caractères, 7 jours, usage unique, créé par le propriétaire).
+  `accept_system_transfer` (via `redeem_share_code`) donne l'original à la personne qui saisit le code ;
+  l'ancien propriétaire reçoit une copie qui suit l'original, et ses fiches y sont rattachées. Le code de partage
+  et les copies déjà distribuées restent attachés à l'original. Si la personne qui reprend le système en avait
+  une copie, elle est fusionnée (fiches rattachées à l'original, copie supprimée, PDF nettoyés par le client) :
+  on peut se repasser un système sans créer de doublon.
+- Choix : le rôle ne se choisit pas à la saisie du code de partage (tous les joueurs l'ont) ; c'est le
+  propriétaire qui décide à qui confier le système.
