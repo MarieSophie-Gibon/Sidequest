@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, BookMarked, Camera, Check, Copy, Crop, Download, FileText, RefreshCw, Save, Trash2, Upload, UserRoundCog } from 'lucide-react';
 import { HELP_PDF_MAX_BYTES, HELP_PDF_MAX_COUNT, helpPdfsOf } from '../../systems/homebrew/helpPdf';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { AvatarFrameEditor } from '../modals/AvatarFrameEditor';
+import { ConfirmDeleteModal, DeleteTriggerButton } from '../modals/ConfirmDeleteModal';
 import { avatarImageStyle, isDefaultAvatarFrame, type AvatarFrame } from '../../utils/avatarFrame';
 import { prepareIllustration } from '../../utils/illustration';
 import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
@@ -35,6 +36,8 @@ interface Props {
   /** Code de transfert : la personne qui le saisit devient propriétaire du système. */
   onCreateTransferCode: () => Promise<string | null>;
   onClose: () => void;
+  /** Augmente à chaque « précédent » du téléphone : même effet que le bouton retour de l'éditeur. */
+  backSignal?: number;
   /** Création d'un héros en cours : nom du héros et création une fois le modèle configuré. */
   heroName?: string;
   onCreateHero?: (structure: HomebrewStructure) => Promise<void>;
@@ -72,7 +75,7 @@ const SECTION_LABELS: Record<Exclude<keyof HbSections, 'powers'>, string> = {
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
-export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onAddHelpPdfs, onRemoveHelpPdf, onSetIllustration, onError, updateAvailable, onPullUpdate, onCreateTransferCode, onClose, heroName, onCreateHero }: Props) {
+export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onAddHelpPdfs, onRemoveHelpPdf, onSetIllustration, onError, updateAvailable, onPullUpdate, onCreateTransferCode, onClose, backSignal = 0, heroName, onCreateHero }: Props) {
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
@@ -228,6 +231,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
   };
 
   const leave = () => (dirty ? setConfirmLeave(true) : onClose());
+  // « Précédent » du téléphone : comme le bouton retour (confirmation si modifications non enregistrées).
+  const leaveRef = useRef(leave);
+  useEffect(() => { leaveRef.current = leave; });
+  useEffect(() => { if (backSignal > 0) leaveRef.current(); }, [backSignal]);
 
   const numberSpecials = s.specials.filter(sp => sp.type === 'number');
   const toggleCatalog = (kind: (typeof SPECIAL_CATALOG)[number]['kind'], on: boolean) => {
@@ -494,26 +501,12 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
                   <div key={pdf.path} className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-2.5 py-2`}>
                     <FileText size={14} className="text-rose-300 shrink-0" />
                     <span className={`flex-1 min-w-0 text-[11px] ${t.textPrimary} truncate`}>{pdf.name || 'aide-memoire.pdf'}</span>
-                    {confirmRemovePdf === pdf.path ? (
-                      <span className="flex items-center gap-3 text-[10px] font-semibold shrink-0">
-                        <button type="button" onClick={() => setConfirmRemovePdf(null)} className={t.textMuted}>Annuler</button>
-                        <button
-                          type="button"
-                          disabled={pdfBusy}
-                          onClick={async () => { setPdfBusy(true); await onRemoveHelpPdf(pdf.path); setPdfBusy(false); setConfirmRemovePdf(null); }}
-                          className="text-rose-300 disabled:opacity-40"
-                        >
-                          Retirer
-                        </button>
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-3 text-[10px] font-semibold shrink-0">
+                    <span className="flex items-center gap-3 text-[10px] font-semibold shrink-0">
                         <button type="button" onClick={() => setViewPdf(pdf)} className={t.accent}>Voir</button>
                         <button type="button" disabled={pdfBusy} onClick={() => setConfirmRemovePdf(pdf.path)} className="text-rose-300 disabled:opacity-40" aria-label={`Retirer ${pdf.name}`}>
                           <Trash2 size={12} />
                         </button>
-                      </span>
-                    )}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -1241,19 +1234,29 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
         </Pf1Collapsible>}
 
         <div className="tab-full pt-2">
-          {confirmDelete ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-400/45 bg-rose-500/15 px-3 py-2 text-[11px] text-rose-100">
-              <span>Supprimer définitivement « {system.name} » ?</span>
-              <span className="flex gap-3 font-semibold">
-                <button type="button" onClick={() => setConfirmDelete(false)}>Annuler</button>
-                <button type="button" onClick={async () => { if (await onDelete()) onClose(); }} className="text-rose-300">Supprimer</button>
-              </span>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirmDelete(true)} className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl border border-rose-400/40 bg-rose-500/10 text-rose-300 text-[11px] font-semibold">
-              <Trash2 size={12} /> Supprimer ce système
-            </button>
+          <DeleteTriggerButton label="Supprimer ce système" onClick={() => setConfirmDelete(true)} />
+          {confirmDelete && (
+            <ConfirmDeleteModal
+              title={`Supprimer le système « ${system.name} » ?`}
+              onConfirm={async () => { const ok = await onDelete(); if (ok) onClose(); return ok; }}
+              onCancel={() => setConfirmDelete(false)}
+            >
+              <p>Ses PDF d’aide-mémoire sont supprimés. Les fiches créées avec ce système sont gardées, mais ne suivent plus ses modifications. Les copies déjà reçues par d’autres joueurs restent les leurs.</p>
+            </ConfirmDeleteModal>
           )}
+          {(() => {
+            const pdf = helpPdfs.find(p => p.path === confirmRemovePdf);
+            return pdf && (
+              <ConfirmDeleteModal
+                title={`Retirer « ${pdf.name || 'ce PDF'} » ?`}
+                confirmLabel="Retirer"
+                onConfirm={async () => { setPdfBusy(true); const ok = await onRemoveHelpPdf(pdf.path); setPdfBusy(false); return ok; }}
+                onCancel={() => setConfirmRemovePdf(null)}
+              >
+                <p>Le PDF disparaît de l’aide-mémoire de ce système et de ses fiches.</p>
+              </ConfirmDeleteModal>
+            );
+          })()}
         </div>
       </div>
 

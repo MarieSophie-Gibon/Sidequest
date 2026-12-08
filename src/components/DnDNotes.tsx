@@ -2,6 +2,7 @@ import { NotebookPen, CirclePlus, Trash2, ChevronDown } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useThemeClasses } from "../contexts/AppSettingsContext";
 import type { Note } from "../types/rpg.types";
+import { ConfirmDeleteModal } from "./modals/ConfirmDeleteModal";
 
 interface Props {
   notes: Note[];
@@ -24,9 +25,18 @@ function NoteCard({
   t: ReturnType<typeof useThemeClasses>;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const hasContent = !!note.content;
 
   return (
+    <>
+    {confirmDelete && (
+      <ConfirmDeleteModal
+        title={`Supprimer la note « ${note.title || 'Sans titre'} » ?`}
+        onConfirm={() => onDeleteNote(note.id)}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    )}
     <div
       onClick={() => onOpenEditNote(note)}
       className={`${t.inputBg} rounded-xl border ${t.cardBorder} cursor-pointer hover:brightness-105 active:scale-[0.99] transition-all`}
@@ -49,7 +59,7 @@ function NoteCard({
             </button>
           )}
           <button
-            onClick={(e) => { e.stopPropagation(); onDeleteNote(note.id); }}
+            onClick={(e) => { e.stopPropagation(); setConfirmDelete(true); }}
             className="w-6 h-6 flex items-center justify-center rounded-lg bg-rose-900/30 border border-rose-800/50 text-rose-400 active:scale-90 transition-all"
             aria-label="Supprimer"
           >
@@ -76,6 +86,7 @@ function NoteCard({
         </div>
       )}
     </div>
+    </>
   );
 }
 

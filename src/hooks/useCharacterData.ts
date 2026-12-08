@@ -1260,11 +1260,13 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     return createdCharacter;
   }
 
-  async function handleDeleteCharacter() {
-    if (!activeChar) return false;
+  /** Supprime un personnage de l'utilisateur (par défaut, celui ouvert). */
+  async function handleDeleteCharacter(characterId?: string) {
+    const target = characterId ? characters.find(c => c.id === characterId) : activeChar;
+    if (!target) return false;
 
-    const charId = activeChar.id;
-    const charName = activeChar.name;
+    const charId = target.id;
+    const charName = target.name;
     const { error } = await supabase.from('characters').delete().eq('id', charId);
 
     if (error) {
@@ -1276,6 +1278,11 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     // Les fichiers des albums photos ne sont pas supprimés en cascade avec le personnage.
     if (user?.id) void removeCharacterPhotos(user.id, charId).catch(() => undefined);
     setCharacters(prev => prev.filter(c => c.id !== charId));
+    // Personnage supprimé depuis l'accueil, sans être ouvert : rien d'autre à réinitialiser.
+    if (activeChar?.id !== charId) {
+      showAlert('Personnage supprimé', `${charName} a été effacé.`);
+      return true;
+    }
     setActiveChar(null);
     setFeatures([]);
     setSpells([]);

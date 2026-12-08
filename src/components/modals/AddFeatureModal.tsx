@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { NewFeatureState } from '../../hooks/useCharacterData';
 import type { Resource } from '../../types/rpg.types';
 import { ModalActions, ModalHeader } from './ModalControls';
+import { ConfirmDeleteModal, DeleteTriggerButton } from './ConfirmDeleteModal';
 
 interface Props {
   newFeature: NewFeatureState;
@@ -27,6 +28,7 @@ type UsageMode = 'uses' | 'resource';
 
 export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit, onDelete, onClose, perDayOnly, typeOptions }: Props) {
   const t = useThemeClasses();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [maxInput, setMaxInput] = useState(String(Math.max(1, newFeature.max)));
   const [resourceCostInput, setResourceCostInput] = useState(String(Math.max(1, newFeature.resource_cost)));
   // Une capacité active se décompte soit en nombre d'utilisations (rechargées au repos),
@@ -173,11 +175,15 @@ export function AddFeatureModal({ newFeature, setNewFeature, resources, onSubmit
           </div>
         </div>
 
-        {newFeature.id && (
-          <button type="button" onClick={() => { onDelete(newFeature.id!, newFeature.name); onClose(); }}
-            className="w-full bg-rose-500/20 border border-rose-500/40 text-rose-400 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:bg-rose-500/30 active:scale-95"
-          >🗑 Supprimer</button>
+        {newFeature.id && <DeleteTriggerButton onClick={() => setConfirmDelete(true)} />}
+        {confirmDelete && (
+          <ConfirmDeleteModal
+            title={`Supprimer « ${newFeature.name || 'cette capacité'} » ?`}
+            onConfirm={() => { onDelete(newFeature.id!, newFeature.name); onClose(); }}
+            onCancel={() => setConfirmDelete(false)}
+          ></ConfirmDeleteModal>
         )}
+
 
         <ModalActions onCancel={onClose} saveType="submit" saveLabel="Sauvegarder" />
       </form>

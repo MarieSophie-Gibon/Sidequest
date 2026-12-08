@@ -8,6 +8,7 @@ import { findPf1Class } from '../../systems/pf1e/data/classes';
 import { abilityMod, baseAttackBonus, baseSave, SAVE_STAT, signed, STAT_KEYS, STAT_SHORT } from '../../systems/pf1e/rules';
 import { PF1_HELP } from '../../systems/pf1e/help';
 import { FieldLabel, NumField, Pf1Modal, TextField, Toggle } from './ui';
+import { ConfirmDeleteModal, DeleteTriggerButton } from '../modals/ConfirmDeleteModal';
 import { useInputClass } from './useInputClass';
 
 const STAT_LABELS: Record<CharacterStatKey, string> = { str: 'Force', dex: 'Dextérité', con: 'Constitution', int: 'Intelligence', wis: 'Sagesse', cha: 'Charisme' };
@@ -287,6 +288,7 @@ export function Pf1AttackModal({ attack, weapons = [], onSave, onDelete, onClose
 }) {
   const t = useThemeClasses();
   const cls = useInputClass();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [draft, setDraft] = useState<Pf1Attack>(attack ?? {
     id: crypto.randomUUID(), name: '', attackStat: 'str', damageStat: 'str', damageDice: '1d8',
     enhancement: 0, attackMisc: 0, damageMisc: 0, critRange: '20', critMultiplier: 2, notes: '',
@@ -348,14 +350,13 @@ export function Pf1AttackModal({ attack, weapons = [], onSave, onDelete, onClose
         <textarea value={draft.notes ?? ''} onChange={e => set('notes', e.target.value)} rows={2} className={cls} placeholder="Ex. Danse du derviche : Dex au toucher et aux dégâts" />
       </div>
       <p className={`text-[10px] ${t.textMuted}`}>Attaque en finesse : choisis Dex au toucher. Danse du derviche : Dex aussi aux dégâts.</p>
-      {attack && (
-        <button
-          type="button"
-          onClick={() => onDelete(attack.id)}
-          className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border bg-rose-500/15 text-rose-400 border-rose-500/35 active:scale-95 transition-all"
-        >
-          <Trash2 size={13} /> Supprimer
-        </button>
+      {attack && <DeleteTriggerButton onClick={() => setConfirmDelete(true)} />}
+      {attack && confirmDelete && (
+        <ConfirmDeleteModal
+          title={`Supprimer l’attaque « ${attack.name || 'sans nom'} » ?`}
+          onConfirm={() => onDelete(attack.id)}
+          onCancel={() => setConfirmDelete(false)}
+        />
       )}
     </Pf1Modal>
   );

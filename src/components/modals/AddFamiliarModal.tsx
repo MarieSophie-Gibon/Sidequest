@@ -1,8 +1,9 @@
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { PawPrint, Trash2 } from 'lucide-react';
+import { PawPrint } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { NewFamiliarState } from '../../hooks/useCharacterData';
 import { ModalActions, ModalHeader } from './ModalControls';
+import { ConfirmDeleteModal, DeleteTriggerButton } from './ConfirmDeleteModal';
 
 interface Props {
   newFamiliar: NewFamiliarState;
@@ -27,6 +28,7 @@ const statusOptions: { key: NewFamiliarState['status']; label: string }[] = [
 
 export function AddFamiliarModal({ newFamiliar, setNewFamiliar, onSubmit, onDelete, onAvatarUpload, onClose, homebrew }: Props) {
   const t = useThemeClasses();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const isEditing = !!newFamiliar.id;
   const [numberInputs, setNumberInputs] = useState({
     hp_max: String(newFamiliar.hp_max),
@@ -280,12 +282,18 @@ export function AddFamiliarModal({ newFamiliar, setNewFamiliar, onSubmit, onDele
 
         </div>
 
-        {isEditing && onDelete && (
-          <button type="button" onClick={() => { onDelete(newFamiliar.id!, newFamiliar.name); onClose(); }} className="w-full bg-rose-500/20 border border-rose-500/40 text-rose-400 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:bg-rose-500/30 active:scale-95 flex items-center justify-center gap-1.5">
-            <Trash2 size={14} />
-            Retirer le familier
-          </button>
+        {isEditing && onDelete && <DeleteTriggerButton label="Retirer le familier" onClick={() => setConfirmDelete(true)} />}
+        {confirmDelete && (
+          <ConfirmDeleteModal
+            title={`Retirer « ${newFamiliar.name || 'ce familier'} » ?`}
+            confirmLabel="Retirer"
+            onConfirm={() => { onDelete?.(newFamiliar.id!, newFamiliar.name); onClose(); }}
+            onCancel={() => setConfirmDelete(false)}
+          >
+            <p>Le familier et sa fiche sont supprimés.</p>
+          </ConfirmDeleteModal>
         )}
+
 
         <ModalActions onCancel={onClose} saveType="submit" saveLabel="Sauvegarder" />
       </form>

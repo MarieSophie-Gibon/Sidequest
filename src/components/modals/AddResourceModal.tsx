@@ -1,8 +1,8 @@
-import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { NewResourceState } from '../../hooks/useCharacterData';
 import { ModalActions, ModalHeader } from './ModalControls';
+import { ConfirmDeleteModal, DeleteTriggerButton } from './ConfirmDeleteModal';
 import type { HbRest } from '../../systems/homebrew/types';
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
 
 export function AddResourceModal({ newResource, setNewResource, onSubmit, onDelete, onClose, perDayOnly, hbRests }: Props) {
   const t = useThemeClasses();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const isEditing = !!newResource.id;
   const [currentInput, setCurrentInput] = useState(String(newResource.current));
   const [maxInput, setMaxInput] = useState(String(newResource.max));
@@ -153,12 +154,15 @@ export function AddResourceModal({ newResource, setNewResource, onSubmit, onDele
             )}
           </div>
         </div>
-        {isEditing && onDelete && (
-          <button type="button" onClick={() => { onDelete(newResource.id!); onClose(); }} className="w-full bg-rose-500/20 border border-rose-500/40 text-rose-400 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:bg-rose-500/30 active:scale-95 flex items-center justify-center gap-1.5">
-            <Trash2 size={14} />
-            Supprimer
-          </button>
+        {isEditing && onDelete && <DeleteTriggerButton onClick={() => setConfirmDelete(true)} />}
+        {confirmDelete && (
+          <ConfirmDeleteModal
+            title={`Supprimer « ${newResource.name || 'cette ressource'} » ?`}
+            onConfirm={() => { onDelete?.(newResource.id!); onClose(); }}
+            onCancel={() => setConfirmDelete(false)}
+          ></ConfirmDeleteModal>
         )}
+
         <ModalActions onCancel={onClose} saveType="submit" saveLabel="Sauvegarder" />
       </form>
     </div>

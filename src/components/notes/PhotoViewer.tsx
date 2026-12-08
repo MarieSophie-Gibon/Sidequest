@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, ExternalLink, Maximize, Minimize, Trash2, X } from 'lucide-react';
 import { wrapIndex } from '../../utils/photos';
 import { PdfReader } from '../PdfReader';
+import { ConfirmDeleteModal } from '../modals/ConfirmDeleteModal';
 
 /** Élément affiché : lien (null = en cours de création), PDF ou image, nom du fichier. */
 export interface ViewerItem { url: string | null; pdf: boolean; name: string | null }
@@ -71,23 +72,9 @@ export function PhotoViewer({ title, items, startIndex, onClose, onDelete }: Pro
         {item?.pdf && src && (
           <a href={src} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le PDF dans un onglet" className={btn}><ExternalLink size={16} /></a>
         )}
-        {onDelete && (confirmDelete ? (
-          <span className="flex items-center gap-3 text-xs font-semibold px-1">
-            <button type="button" onClick={() => setConfirmDelete(false)} className="text-white/70">Annuler</button>
-            <button
-              type="button"
-              className="text-rose-400"
-              onClick={async () => {
-                const ok = await onDelete(current);
-                setConfirmDelete(false);
-                if (ok && count <= 1) onClose();
-                else if (ok && current >= count - 1) setIndex(current - 1);
-              }}
-            >Supprimer</button>
-          </span>
-        ) : (
+        {onDelete && (
           <button type="button" aria-label="Supprimer cet élément" onClick={() => setConfirmDelete(true)} className={btn}><Trash2 size={16} /></button>
-        ))}
+        )}
         {typeof document.documentElement.requestFullscreen === 'function' && (
           <button type="button" aria-label={isFullscreen ? 'Quitter l’écran entier' : 'Écran entier'} onClick={toggleFullscreen} className={btn}>
             {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
@@ -124,6 +111,20 @@ export function PhotoViewer({ title, items, startIndex, onClose, onDelete }: Pro
           </>
         )}
       </div>
+      {confirmDelete && onDelete && (
+        <ConfirmDeleteModal
+          title={item?.pdf ? `Supprimer « ${item.name || 'ce PDF'} » ?` : 'Supprimer cette photo ?'}
+          onConfirm={async () => {
+            const ok = await onDelete(current);
+            if (ok && count <= 1) onClose();
+            else if (ok && current >= count - 1) setIndex(current - 1);
+            return ok;
+          }}
+          onCancel={() => setConfirmDelete(false)}
+        >
+          <p>Elle est retirée de l’album « {title} ».</p>
+        </ConfirmDeleteModal>
+      )}
     </div>,
     document.body,
   );

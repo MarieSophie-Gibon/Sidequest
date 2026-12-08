@@ -1,8 +1,8 @@
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { NewSpellState } from '../../hooks/useCharacterData';
 import { ModalActions, ModalHeader } from './ModalControls';
+import { ConfirmDeleteModal, DeleteTriggerButton } from './ConfirmDeleteModal';
 import type { HbSpellField } from '../../systems/homebrew/types';
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
 
 export function AddSpellModal({ newSpell, setNewSpell, onSubmit, onDelete, onClose, hbFields, pf1 }: Props) {
   const t = useThemeClasses();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const isEditing = !!newSpell.id;
   const [levelInput, setLevelInput] = useState(String(newSpell.level));
   const showUpcastDamageInput = Number(levelInput) > 0;
@@ -190,12 +191,15 @@ export function AddSpellModal({ newSpell, setNewSpell, onSubmit, onDelete, onClo
             <textarea placeholder="Effets..." value={newSpell.desc} onChange={(e) => setNewSpell(prev => ({ ...prev, desc: e.target.value }))} className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs h-16 focus:outline-none`} />
           </div>
         </div>
-        {isEditing && onDelete && (
-          <button type="button" onClick={() => { onDelete(newSpell.id!, newSpell.name); onClose(); }} className="w-full bg-rose-500/20 border border-rose-500/40 text-rose-400 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:bg-rose-500/30 active:scale-95 flex items-center justify-center gap-1.5">
-            <Trash2 size={14} />
-            Supprimer
-          </button>
+        {isEditing && onDelete && <DeleteTriggerButton onClick={() => setConfirmDelete(true)} />}
+        {confirmDelete && (
+          <ConfirmDeleteModal
+            title={`Supprimer « ${newSpell.name || 'ce sort'} » ?`}
+            onConfirm={() => { onDelete?.(newSpell.id!, newSpell.name); onClose(); }}
+            onCancel={() => setConfirmDelete(false)}
+          ></ConfirmDeleteModal>
         )}
+
         <ModalActions onCancel={onClose} saveType="submit" saveLabel="Sauvegarder" />
       </form>
     </div>

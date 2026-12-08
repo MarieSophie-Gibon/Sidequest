@@ -5,6 +5,7 @@ import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystem } from '../types/rpg.types';
 import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
 import { avatarImageStyle } from '../utils/avatarFrame';
+import { ConfirmDeleteModal } from './modals/ConfirmDeleteModal';
 
 const SYSTEM_BADGE: Record<GameSystem, string> = {
   dnd5e: 'text-rose-300 bg-rose-500/12 border-rose-400/35',
@@ -165,11 +166,6 @@ export function SharedCharactersSection({
             <button type="button" onClick={() => { onRenameCampaign(campaign.id, editName); setEditingId(null); }} className={`${iconBtn} text-emerald-400`} aria-label="Valider le nom"><Check size={14} /></button>
             <button type="button" onClick={() => setEditingId(null)} className={iconBtn} aria-label="Annuler"><X size={14} /></button>
           </>
-        ) : confirmDeleteId === campaign.id ? (
-          <span className="flex items-center gap-2 text-[10px] shrink-0">
-            <button type="button" onClick={() => setConfirmDeleteId(null)} className={t.textMuted}>Garder</button>
-            <button type="button" onClick={() => { onDeleteCampaign(campaign.id); setConfirmDeleteId(null); }} className="text-rose-400 font-bold">Supprimer</button>
-          </span>
         ) : (
           <>
             <button type="button" onClick={() => { setEditingId(campaign.id); setEditName(campaign.name); }} className={`${iconBtn} hover:text-sky-300`} aria-label={`Renommer ${campaign.name}`}><Pencil size={12} /></button>
@@ -222,6 +218,19 @@ export function SharedCharactersSection({
           </div>
         </div>
       )}
+      {(() => {
+        const campaign = campaigns.find(c => c.id === confirmDeleteId);
+        return campaign && (
+          <ConfirmDeleteModal
+            title={`Supprimer la campagne « ${campaign.name} » ?`}
+            irreversible={false}
+            onConfirm={() => onDeleteCampaign(campaign.id)}
+            onCancel={() => setConfirmDeleteId(null)}
+          >
+            <p>Seul le dossier disparaît : ses fiches restent partagées avec toi et repassent « sans campagne ».</p>
+          </ConfirmDeleteModal>
+        );
+      })()}
     </>
   );
 }

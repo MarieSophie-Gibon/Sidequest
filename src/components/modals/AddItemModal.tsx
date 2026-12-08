@@ -1,8 +1,9 @@
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { NewItemState } from '../../hooks/useCharacterData';
 import { useState } from 'react';
-import { Package, Sword, Shield, Trash2, FlaskConical, ScrollText, WandSparkles, Leaf, Sparkles, X } from 'lucide-react';
+import { Package, Sword, Shield, FlaskConical, ScrollText, WandSparkles, Leaf, Sparkles, X } from 'lucide-react';
 import { ModalActions, ModalHeader } from './ModalControls';
+import { ConfirmDeleteModal, DeleteTriggerButton } from './ConfirmDeleteModal';
 import type { HbItemCategory } from '../../systems/homebrew/types';
 import { Pf1ItemFields } from '../pf1e/Pf1ItemFields';
 
@@ -20,6 +21,7 @@ interface Props {
 
 export function AddItemModal({ newItem, setNewItem, onSubmit, onDelete, onClose, hbCategories, pf1 }: Props) {
   const t = useThemeClasses();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const isEditing = !!newItem.id;
   const [quantityInput, setQuantityInput] = useState(String(newItem.quantity));
   const [defenseInput, setDefenseInput] = useState(String(newItem.defense_bonus));
@@ -197,16 +199,17 @@ export function AddItemModal({ newItem, setNewItem, onSubmit, onDelete, onClose,
           )}
         </div>
 
-        {isEditing && onDelete && (
-          <button
-            type="button"
-            onClick={() => { onDelete(newItem.id!, newItem.name); onClose(); }}
-            className="w-full bg-rose-500/20 border border-rose-500/40 text-rose-400 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:bg-rose-500/30 active:scale-95 flex items-center justify-center gap-1.5"
+        {isEditing && onDelete && <DeleteTriggerButton onClick={() => setConfirmDelete(true)} />}
+        {confirmDelete && (
+          <ConfirmDeleteModal
+            title={`Supprimer « ${newItem.name || 'cet objet'} » ?`}
+            onConfirm={() => { onDelete?.(newItem.id!, newItem.name); onClose(); }}
+            onCancel={() => setConfirmDelete(false)}
           >
-            <Trash2 size={14} />
-            Supprimer
-          </button>
+            <p>L’objet est retiré de l’inventaire.</p>
+          </ConfirmDeleteModal>
         )}
+
 
         <ModalActions onCancel={onClose} saveType="submit" saveLabel="Sauvegarder" />
       </form>

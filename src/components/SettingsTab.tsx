@@ -1,10 +1,11 @@
 import { useState, useRef, type ReactNode } from 'react';
 import { useAppSettings, useThemeClasses } from '../contexts/AppSettingsContext';
 import type { CharacterTheme, ThemeName } from '../contexts/AppSettingsContext';
-import { Sword, Sparkles, Shield, GraduationCap, Trash2, AlertTriangle, Check, Upload, X, Palette, MessageSquare, Coffee } from 'lucide-react';
+import { Sword, Sparkles, Shield, GraduationCap, Check, Upload, X, Palette, MessageSquare, Coffee } from 'lucide-react';
 import { ContactAdminModal } from './modals/ContactAdminModal';
 import { KOFI_URL } from '../config';
 import { KofiModal } from './modals/KofiModal';
+import { ConfirmDeleteModal, DeleteTriggerButton } from './modals/ConfirmDeleteModal';
 
 interface Props {
   activeCharacterName?: string;
@@ -303,41 +304,15 @@ export function SettingsTab({ activeCharacterName, onDeleteCharacter, characterT
           <p className={`text-[11px] ${t.textMuted} mb-3`}>
             Supprimer définitivement {activeCharacterName ? `"${activeCharacterName}"` : 'ce personnage'}.
           </p>
-          {!confirmDelete ? (
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(true)}
-              className="w-full py-2.5 rounded-xl bg-rose-500/20 border border-rose-400/55 text-rose-300 text-xs font-bold uppercase tracking-wider transition-all hover:bg-rose-500/30 active:scale-95 flex items-center justify-center gap-1.5"
+          <DeleteTriggerButton label="Supprimer le personnage" onClick={() => setConfirmDelete(true)} />
+          {confirmDelete && (
+            <ConfirmDeleteModal
+              title={`Supprimer ${activeCharacterName || 'ce personnage'} ?`}
+              onConfirm={() => onDeleteCharacter()}
+              onCancel={() => setConfirmDelete(false)}
             >
-              <Trash2 size={14} />
-              Supprimer le personnage
-            </button>
-          ) : (
-            <div className="space-y-2">
-              <div className="text-[11px] text-rose-200 flex items-center gap-1.5">
-                <AlertTriangle size={13} />
-                Cette action est irréversible.
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className={`${t.btnSecondaryBg} ${t.btnSecondaryText} border ${t.btnSecondaryBorder} py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all active:scale-95`}
-                >
-                  Annuler
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const ok = await onDeleteCharacter();
-                    if (!ok) setConfirmDelete(false);
-                  }}
-                  className="bg-rose-600/85 border border-rose-300/65 text-white py-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all hover:brightness-110 active:scale-95"
-                >
-                  Confirmer
-                </button>
-              </div>
-            </div>
+              <p>La fiche est effacée avec son inventaire, ses sorts, ses notes et ses albums photo. Les MJ avec qui elle était partagée n’y ont plus accès.</p>
+            </ConfirmDeleteModal>
           )}
         </div>
       )}

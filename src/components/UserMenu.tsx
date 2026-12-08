@@ -6,6 +6,7 @@ import { ChevronDown, Coffee, Pencil, Mail, Lock, LogOut, MessageSquare, Trash2 
 import { KOFI_URL } from '../config';
 import { ContactAdminModal } from './modals/ContactAdminModal';
 import { KofiModal } from './modals/KofiModal';
+import { ConfirmDeleteModal } from './modals/ConfirmDeleteModal';
 
 interface Props {
   username: string;
@@ -213,35 +214,14 @@ export function UserMenu({ username, onLogout, showAlert }: Props) {
       )}
 
       {isDeleteConfirmOpen && (
-        <div className={`fixed inset-0 ${t.modalOverlay} z-60 flex items-center justify-center p-4`}>
-          <div className={`${t.modalBg} border ${t.cardBorder} rounded-2xl p-5 w-full max-w-sm shadow-2xl ${t.cardShadow} space-y-4 animate-scaleUp`}>
-            <h3 className={`font-bold ${t.textPrimary} text-sm tracking-wide uppercase`}>Supprimer le compte</h3>
-            <p className={`text-xs ${t.textSecondary}`}>
-              Cette action est irreversible. Votre compte et tous vos personnages seront supprimes definitivement.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => setIsDeleteConfirmOpen(false)}
-                className={`${t.btnSecondaryBg} ${t.btnSecondaryText} border ${t.btnSecondaryBorder} py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:brightness-105 active:scale-95 disabled:opacity-50`}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                disabled={loading}
-                onClick={async () => {
-                  await handleDeleteAccount();
-                  setIsDeleteConfirmOpen(false);
-                }}
-                className="bg-rose-600/85 border border-rose-300/65 text-white py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all hover:brightness-110 active:scale-95 disabled:opacity-50"
-              >
-                {loading ? '...' : 'Confirmer'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeleteModal
+          title="Supprimer ton compte ?"
+          confirmLabel="Supprimer le compte"
+          onConfirm={handleDeleteAccount}
+          onCancel={() => setIsDeleteConfirmOpen(false)}
+        >
+          <p>Ton compte et tous tes personnages sont supprimés définitivement, ainsi que tes systèmes homebrew.</p>
+        </ConfirmDeleteModal>
       )}
 
       {/* Portail : l'en-tête (backdrop-blur) enfermerait sinon ces fenêtres plein écran dans sa boîte. */}

@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient';
 import { useAuth } from './hooks/useAuth';
 import { useCharacterData } from './hooks/useCharacterData';
 import { useSwipeNav } from './hooks/useSwipeNav';
+import { useHardwareBack } from './hooks/useHardwareBack';
 import { useThemeClasses, useAppSettings, intStatColor } from './contexts/AppSettingsContext';
 import type { CharacterTheme } from './contexts/AppSettingsContext';
 import type { Character, CoreAttribute, Feature, Item, Familiar, Spell } from './types/rpg.types';
@@ -145,6 +146,8 @@ export default function App() {
   const [pendingHero, setPendingHero] = useState<{ name: string; race: string } | null>(null);
   const gameSystems = useGameSystems(auth.user?.id, showAlert);
   const editingSystem = gameSystems.systems.find(s => s.id === editingSystemId) ?? null;
+  /** « Précédent » du téléphone dans l'éditeur de système (l'éditeur gère la confirmation). */
+  const [editorBackSignal, setEditorBackSignal] = useState(0);
   const [pf1AttackTarget, setPf1AttackTarget] = useState<Pf1Attack | null>(null);
 
   // Fiche homebrew ouverte par son propriétaire : si son modèle a changé depuis, la fiche reprend
@@ -426,6 +429,21 @@ export default function App() {
   };
 
   // Loading state
+  // Bouton « précédent » du téléphone : referme d'abord la fenêtre ouverte, puis revient à l'onglet
+  // Accueil de la fiche, puis à la liste des héros ; dans l'éditeur de système, le quitte. À l'accueil, quitte l'app.
+  const backLevel = !auth.user ? null
+    : modalType ? `modal:${modalType}`
+    : data.view === 'sheet' && data.activeChar ? `sheet:${activeTab}`
+    : editingSystem ? 'editor'
+    : null;
+  useHardwareBack(backLevel, () => {
+    if (modalType) setModalTypeState(null);
+    else if (data.view === 'sheet') {
+      if (activeTab !== 'home') requestTabChange('home');
+      else data.setView('dashboard');
+    } else if (editingSystem) setEditorBackSignal(n => n + 1);
+  });
+
   if (data.loading && data.view === 'dashboard' && auth.user) {
     return (
       <div className={`${t.pageBg} min-h-screen ${t.textSecondary} flex flex-col items-center justify-center font-mono relative overflow-hidden`}>
@@ -515,6 +533,7 @@ export default function App() {
             <GameSystemEditor
               // Après une mise à jour depuis l'original, l'éditeur repart du nouveau contenu.
               key={`${editingSystem.id}-${editorGeneration}`}
+              backSignal={editorBackSignal}
               system={editingSystem}
               onSave={async (fields) => {
                 const ok = await gameSystems.saveSystem(editingSystem.id, fields);
@@ -563,6 +582,7 @@ export default function App() {
               onAssignCampaign={data.assignCampaign}
               emailConfirmed={!!auth.user.email_confirmed_at}
               onLoadCharacter={(id) => data.loadCharacterData(id)}
+              onDeleteCharacter={(id) => data.handleDeleteCharacter(id)}
               onCreateCharacter={(name, race, system, homebrew) => data.handleCreateCharacter(name, race, system, homebrew)}
               gameSystems={gameSystems.systems}
               systemUpdates={gameSystems.updates}

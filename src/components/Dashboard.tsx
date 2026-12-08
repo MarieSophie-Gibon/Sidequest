@@ -10,6 +10,9 @@ const SYSTEM_BADGE: Record<GameSystem, string> = {
 };
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { BookMarked, ChevronRight, KeyRound, Mail, Swords, Upload, User } from 'lucide-react';
+import { useLongPress } from '../hooks/useLongPress';
+import { useSwipeOpen } from '../hooks/useSwipeOpen';
+import { ConfirmDeleteModal } from './modals/ConfirmDeleteModal';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystemRecord, HomebrewStructure } from '../systems/homebrew/types';
 import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
@@ -29,6 +32,8 @@ interface Props {
   onAssignCampaign: (characterId: string, campaignId: string | null) => void;
   emailConfirmed: boolean;
   onLoadCharacter: (charId: string) => void;
+  /** Suppression d'un de mes personnages (appui long sur sa carte). */
+  onDeleteCharacter: (charId: string) => Promise<boolean>;
   onCreateCharacter: (name: string, race: string, system: GameSystem, homebrew?: { systemId: string; structure: HomebrewStructure; systemName?: string }) => Promise<Character | null | undefined>;
   /** Modèles homebrew du joueur (onglet Systèmes), proposés à la création d'un héros. */
   gameSystems: GameSystemRecord[];
@@ -46,7 +51,7 @@ interface Props {
 
 export function Dashboard({
   characters, sharedCharacters, onLeaveShare, campaigns, onCreateCampaign, onRenameCampaign, onDeleteCampaign, onAssignCampaign,
-  emailConfirmed, onLoadCharacter, onCreateCharacter, gameSystems, systemUpdates, onStartNewModel, onOpenGameSystem, onImportSystem, onRedeemShareCode,
+  emailConfirmed, onLoadCharacter, onDeleteCharacter, onCreateCharacter, gameSystems, systemUpdates, onStartNewModel, onOpenGameSystem, onImportSystem, onRedeemShareCode,
 }: Props) {
   const [isCreateHeroModalOpen, setIsCreateHeroModalOpen] = useState(false);
   const [newHeroNameInput, setNewHeroNameInput] = useState('Nouveau Héros');
@@ -63,6 +68,11 @@ export function Dashboard({
   const [codeOpen, setCodeOpen] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [redeeming, setRedeeming] = useState(false);
+  // Appui long sur la carte d'un personnage : proposition de suppression.
+  const [deleteTarget, setDeleteTarget] = useState<Character | null>(null);
+  const longPress = useLongPress<Character>(setDeleteTarget);
+  // Glisser une carte de droite à gauche ouvre la fiche (mobile).
+  const swipeOpen = useSwipeOpen<string>(onLoadCharacter);
   const codeComplete = normalizeShareCode(codeInput).length === SHARE_CODE_LENGTH;
   const t = useThemeClasses();
 
@@ -75,8 +85,15 @@ export function Dashboard({
           characters.map(char => (
             <div
               key={char.id}
-              onClick={() => onLoadCharacter(char.id)}
-              className={`${t.cardBg} border ${t.cardBorder} rounded-2xl min-h-21 flex items-stretch cursor-pointer hover:scale-[1.01] active:scale-[0.98] transition-all shadow-md ${t.cardShadow} group relative overflow-hidden`}
+              {...longPress.bind(char)}
+              {...swipeOpen.bind(char.id)}
+              onClick={() => {
+                const fromSwipe = swipeOpen.consumeClick();
+                if (!longPress.consumeClick() && !fromSwipe) onLoadCharacter(char.id);
+              }}
+              title="Appui long : supprimer"
+              style={{ WebkitTouchCallout: 'none', ...swipeOpen.style(char.id) }}
+              className={`select-none ${t.cardBg} border ${t.cardBorder} rounded-2xl min-h-21 flex items-stretch cursor-pointer hover:scale-[1.01] active:scale-[0.98] transition-all shadow-md ${t.cardShadow} group relative overflow-hidden`}
             >
               {/* Glow effect on hover */}
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none rounded-2xl" style={{ boxShadow: `inset 0 0 30px ${t.glowAccent}`, zIndex: 1 }} />
@@ -222,6 +239,16 @@ export function Dashboard({
           <KeyRound size={14} /> J’ai un code
         </button>
       </div>
+
+      {deleteTarget && (
+        <ConfirmDeleteModal
+          title={`Supprimer ${deleteTarget.name} ?`}
+          onConfirm={() => onDeleteCharacter(deleteTarget.id)}
+          onCancel={() => setDeleteTarget(null)}
+        >
+          <p>La fiche est effacée avec son inventaire, ses sorts, ses notes et ses albums photo. Les MJ avec qui elle était partagée n’y ont plus accès.</p>
+        </ConfirmDeleteModal>
+      )}
 
       {codeOpen && (
         <div className={`fixed inset-0 ${t.modalOverlay} z-50 flex items-center justify-center p-4`} onClick={() => !redeeming && setCodeOpen(false)}>
