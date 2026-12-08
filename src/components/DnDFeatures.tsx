@@ -4,6 +4,7 @@ import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { ResourceTracker } from './ResourceTracker';
 import { Sword, Dna, Zap, CirclePlus, Star, PawPrint, Heart, ChevronDown } from 'lucide-react';
 import { Collapse } from './Collapse';
+import { CollapsibleCard } from './CollapsibleCard';
 
 interface DnDFeaturesProps {
   features: Feature[];
@@ -78,8 +79,6 @@ export function DnDFeatures({
   const t = useThemeClasses();
   const [expandedFamiliar, setExpandedFamiliar] = useState<string | null>(null);
   const [editingFamiliarHp, setEditingFamiliarHp] = useState<{ id: string; value: string } | null>(null);
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const toggle = (key: string) => setCollapsed(prev => ({ ...prev, [key]: !prev[key] }));
 
   const baseGroups = featureGroups ?? DEFAULT_GROUPS;
   const knownIds = new Set(baseGroups.map(g => g.id));
@@ -88,31 +87,19 @@ export function DnDFeatures({
   const groups = orphans.length > 0 ? [...baseGroups, { id: OTHER_GROUP, name: 'Autres capacités' }] : baseGroups;
   const groupIcon = (id: string) => (id === 'classe' ? <Sword size={14} /> : id === 'espece' ? <Dna size={14} /> : <Star size={14} />);
 
-  /** Titre d'un bloc : repliable seulement s'il a du contenu (sinon pas de flèche). */
-  const sectionTitle = (key: string, hasContent: boolean, title: ReactNode) => {
-    const h4 = <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider flex items-center gap-1.5 truncate`}>{title}</h4>;
-    if (!hasContent) return <div className="flex items-center gap-1.5 flex-1 min-w-0">{h4}</div>;
-    return (
-      <button type="button" onClick={() => toggle(key)} aria-expanded={!collapsed[key]} className="flex items-center gap-1.5 flex-1 min-w-0">
-        <ChevronDown size={12} className={`${t.textMuted} transition-transform duration-250 shrink-0 ${collapsed[key] ? '-rotate-90' : 'rotate-0'}`} />
-        {h4}
-      </button>
-    );
-  };
-
   const renderGroup = (group: FeatureGroup) => {
     const list = group.id === OTHER_GROUP ? orphans : features.filter(f => f.type === group.id);
-    const open = list.length > 0 && !collapsed[group.id];
     const hasInfo = !!(group.description?.trim() || group.roll || group.resourceName);
     return (
-      <div key={group.id} className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
-        <div className={`flex justify-between items-center ${open || hasInfo ? 'mb-2' : ''}`}>
-          {sectionTitle(group.id, list.length > 0, <>{groupIcon(group.id)} {group.name || 'Sans nom'}</>)}
-          {group.id !== OTHER_GROUP && <button onClick={() => onOpenCreateFeature(group.id)} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
-        </div>
-        {/* Homebrew : définition du MJ (description, calcul, ressource), commune aux capacités du groupe. */}
-        {hasInfo && (
-          <div className={`mb-2 space-y-0.5 text-[10px] ${t.textMuted} opacity-80`}>
+      <CollapsibleCard
+        key={group.id}
+        defaultOpen
+        collapsible={list.length > 0}
+        title={<>{groupIcon(group.id)} {group.name || 'Sans nom'}</>}
+        aside={group.id !== OTHER_GROUP && <button onClick={() => onOpenCreateFeature(group.id)} aria-label={`Ajouter dans ${group.name}`} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
+        // Homebrew : définition du MJ (description, calcul, ressource), commune aux capacités du groupe.
+        intro={hasInfo && (
+          <div className={`space-y-0.5 text-[10px] ${t.textMuted} opacity-80`}>
             {group.description?.trim() && <p className="leading-snug whitespace-pre-line italic">{group.description}</p>}
             {(group.roll || group.resourceName) && (
               <p className="flex flex-wrap items-center gap-x-1.5">
@@ -128,7 +115,8 @@ export function DnDFeatures({
             )}
           </div>
         )}
-        <Collapse open={open}><div className="space-y-3">
+      >
+        {list.length > 0 && <div className="space-y-3">
           {list.map((feat) => {
             const linkedResource = feat.resource_id ? resources.find(r => r.id === feat.resource_id) : null;
             return (
@@ -145,18 +133,19 @@ export function DnDFeatures({
               </div>
             );
           })}
-        </div></Collapse>
-      </div>
+        </div>}
+      </CollapsibleCard>
     );
   };
 
   const familiarSection = (
-    <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
-      <div className={`flex justify-between items-center ${familiars.length === 0 || !collapsed['familiers'] ? 'mb-3' : ''}`}>
-        {sectionTitle('familiers', familiars.length > 0, <><PawPrint size={14} /> Familiers & Compagnons</>)}
-        <button onClick={onOpenAddFamiliar} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>
-      </div>
-      {(familiars.length === 0 || !collapsed['familiers']) && (familiars.length === 0 ? (
+    <CollapsibleCard
+      defaultOpen
+      collapsible={familiars.length > 0}
+      title={<><PawPrint size={14} /> Familiers & Compagnons</>}
+      aside={<button onClick={onOpenAddFamiliar} aria-label="Ajouter un familier" className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
+    >
+      {familiars.length === 0 ? (
         <p className={`text-[10px] ${t.textMuted} italic text-center py-2`}>Aucun compagnon pour l'instant.</p>
       ) : (
         <div className="space-y-2">
@@ -314,8 +303,8 @@ export function DnDFeatures({
             );
           })}
         </div>
-      ))}
-    </div>
+      )}
+    </CollapsibleCard>
   );
 
   return (
@@ -338,12 +327,13 @@ export function DnDFeatures({
         );
       })()}
 
-      {showResources && resources.length !== 1 && <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
-        <div className={`flex justify-between items-center ${resources.length > 0 && !collapsed['ressources'] ? 'mb-3' : ''}`}>
-          {sectionTitle('ressources', resources.length > 0, <><Zap size={14} /> Ressources</>)}
-          {onOpenAddResource && <button onClick={onOpenAddResource} className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
-        </div>
-        {!collapsed['ressources'] && resources.length > 0 && (
+      {showResources && resources.length !== 1 && <CollapsibleCard
+        defaultOpen
+        collapsible={resources.length > 0}
+        title={<><Zap size={14} /> Ressources</>}
+        aside={onOpenAddResource && <button onClick={onOpenAddResource} aria-label="Ajouter une ressource" className={`w-6 h-6 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md backdrop-blur-xl hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
+      >
+        {resources.length > 0 && (
           <div className="space-y-2">
             {resources.map(res => (
               <div key={res.id} className={`${t.inputBg} rounded-xl px-3 py-2 border ${t.cardBorder} flex items-center justify-between gap-2`}>
@@ -353,7 +343,7 @@ export function DnDFeatures({
             ))}
           </div>
         )}
-      </div>}
+      </CollapsibleCard>}
 
       {showFeatures && groups.map(renderGroup)}
 

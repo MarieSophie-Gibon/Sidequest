@@ -3,7 +3,7 @@ import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { AlertTriangle } from 'lucide-react';
 import type { Breakdown, Pf1Data, Pf1ManeuverSettings, Pf1Sheet } from '../../systems/pf1e/types';
 import { signed } from '../../systems/pf1e/rules';
-import { Pf1Collapsible } from './ui';
+import { CollapsibleCard } from '../CollapsibleCard';
 
 /** Manœuvres de combat PF1 : d20 + BMO contre le DMD de la cible. */
 const MANEUVERS: { id: string; name: string; improvedFeat: string; effect: string }[] = [
@@ -41,7 +41,7 @@ export function Pf1ManeuversCard({ data, sheet, onChange }: { data: Pf1Data; she
   };
 
   return (
-    <Pf1Collapsible
+    <CollapsibleCard
       title="Manœuvres"
       aside={<>
         <span className={`text-[11px] ${t.textMuted} font-semibold`}>BMO <span className="font-mono font-bold text-emerald-500">{signed(sheet.cmb.total)}</span></span>
@@ -93,6 +93,6 @@ export function Pf1ManeuversCard({ data, sheet, onChange }: { data: Pf1Data; she
           );
         })}
       </div>
-    </Pf1Collapsible>
+    </CollapsibleCard>
   );
 }

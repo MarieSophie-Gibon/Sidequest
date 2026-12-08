@@ -12,7 +12,7 @@ import { formatShareCode } from '../../utils/shareCode';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { GameSystemRecord, HelpPdf, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf, purseModeOf, setPurseMode } from '../../systems/homebrew/presets';
-import { Pf1Collapsible } from '../pf1e/ui';
+import { CollapsibleCard } from '../CollapsibleCard';
 import { ListEditor } from './ListEditor';
 import { HbSelect, MiniNum } from './ui';
 
@@ -332,7 +332,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
       )}
 
       <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pb-6 tab-grid">
-        <Pf1Collapsible title="Général" defaultOpen>
+        <CollapsibleCard title="Général" defaultOpen>
           <div className="space-y-2">
             <div>
               <span className={label}>Illustration</span>
@@ -401,9 +401,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               <textarea value={description} maxLength={2000} onChange={e => { setDescription(e.target.value); setDirty(true); }} className={`${input} h-20 resize-none`} placeholder="Univers, ton, inspirations…" />
             </div>
           </div>
-        </Pf1Collapsible>
+        </CollapsibleCard>
 
-        <Pf1Collapsible title="Partage et fichier">
+        <CollapsibleCard title="Partage et fichier">
           <div className="space-y-2.5">
             <p className={hint}>
               Donne ce code à ton MJ ou aux joueurs de la campagne : en le saisissant dans SideQuest (accueil →
@@ -483,9 +483,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
             </button>
             <p className={hint}>Le fichier se réimporte depuis « Créer un nouvel aventurier » → Homebrew → Importer.</p>
           </div>
-        </Pf1Collapsible>
+        </CollapsibleCard>
 
-        <Pf1Collapsible title={`Aide-mémoire (${helpSummary})`}>
+        <CollapsibleCard title={`Aide-mémoire (${helpSummary})`}>
           <div className="space-y-2">
             <span className={label}>PDF des règles</span>
             <p className={hint}>
@@ -555,12 +555,12 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               )}
             />
           </div>
-        </Pf1Collapsible>
+        </CollapsibleCard>
         {viewPdf && (
           <HelpPdfViewer path={viewPdf.path} name={viewPdf.name || 'Aide-mémoire'} onClose={() => setViewPdf(null)} />
         )}
 
-        <Pf1Collapsible title={`Identité (${identityFields.length})`}>
+        <CollapsibleCard title={`Identité (${identityFields.length})`}>
           <div className="space-y-2">
             <p className={hint}>Par défaut Race et Classe (style D&D) : renomme-les, supprime-les (jeu sans races…) ou ajoute tes propres champs.</p>
             <ListEditor
@@ -582,9 +582,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
             )}
             {check(s.identity.showLevel, v => set('identity', { ...s.identity, showLevel: v }), 'Afficher le niveau')}
           </div>
-        </Pf1Collapsible>
+        </CollapsibleCard>
 
-        {s.sections.biography && <Pf1Collapsible title={`Personnage (${bioFields.length})`}>
+        {s.sections.biography && <CollapsibleCard title={`Personnage (${bioFields.length})`}>
           <div className="space-y-2">
             <p className={hint}>
               Champs de l’onglet Personnage, dans cet ordre. Par défaut : histoire, traits et défauts. Renomme-les,
@@ -618,9 +618,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               </div>
             )}
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        <Pf1Collapsible title="Éléments de la fiche" defaultOpen>
+        <CollapsibleCard title="Éléments de la fiche" defaultOpen>
           <div className="space-y-3">
             <p className={hint}>Coche ce qui existe dans ton jeu. Une catégorie décochée disparaît de la fiche (son contenu est gardé si tu la recoches).</p>
             <div>
@@ -697,9 +697,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               )}
             </div>
           </div>
-        </Pf1Collapsible>
+        </CollapsibleCard>
 
-        {s.sections.inventory && <Pf1Collapsible title={`Catégories d’inventaire (${itemCategoriesOf(s).length})`}>
+        {s.sections.inventory && <CollapsibleCard title={`Catégories d’inventaire (${itemCategoriesOf(s).length})`}>
           <div className="space-y-2">
             <p className={hint}>Chaque objet a toujours nom, description, quantité et « équipé ». Coche les champs en plus pour chaque catégorie.</p>
             <ListEditor
@@ -720,9 +720,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               )}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        <Pf1Collapsible title={`Argent : ${purseMode === 'none' ? 'aucun' : purseMode === 'simple' ? (s.currencies[0]?.name || 'devise unique') : `${s.currencies.length} pièce${s.currencies.length > 1 ? 's' : ''}`}`}>
+        <CollapsibleCard title={`Argent : ${purseMode === 'none' ? 'aucun' : purseMode === 'simple' ? (s.currencies[0]?.name || 'devise unique') : `${s.currencies.length} pièce${s.currencies.length > 1 ? 's' : ''}`}`}>
           <div className="space-y-2">
             <div className="grid grid-cols-3 gap-1.5">
               {([['none', 'Aucun', 'pas d’argent'], ['simple', 'Devise unique', 'ex. crédits'], ['coins', 'Plusieurs pièces', 'ex. po, pa, pc']] as const).map(([mode, title, sub]) => (
@@ -775,9 +775,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               </p>
             )}
           </div>
-        </Pf1Collapsible>
+        </CollapsibleCard>
 
-        {s.sections.features && <Pf1Collapsible title="Capacités">
+        {s.sections.features && <CollapsibleCard title="Capacités">
           <div className="space-y-3">
             <p className={hint}>
               Chaque capacité devient un groupe de l’onglet Capacités, où le joueur ajoute les siennes (nom et description).
@@ -893,9 +893,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               }}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        {restsEnabled(s) && <Pf1Collapsible title={`Repos (${rests.length})`}>
+        {restsEnabled(s) && <CollapsibleCard title={`Repos (${rests.length})`}>
           <div className="space-y-2">
             <p className={hint}>Un bouton par repos sur la fiche. « Recharge automatique » : PV et jauges reviennent au maximum. Sinon, indique ce que le repos rend (ex. 1 PV × niveau).</p>
             <ListEditor
@@ -922,9 +922,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               )}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        {resourcesEnabled(s) && <Pf1Collapsible title={`Ressources (${(s.resources ?? []).length})`}>
+        {resourcesEnabled(s) && <CollapsibleCard title={`Ressources (${(s.resources ?? []).length})`}>
           <div className="space-y-2">
             <p className={hint}>Ressources présentes d’office sur chaque nouvelle fiche (Ki, Rage…). Le joueur coche une puce quand il l’utilise, et peut ajouter ses propres ressources.</p>
             <ListEditor
@@ -994,10 +994,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               }}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
 
-        {cat.stats && <Pf1Collapsible title={`Caractéristiques (${s.stats.length})`}>
+        {cat.stats && <CollapsibleCard title={`Caractéristiques (${s.stats.length})`}>
           <div className="space-y-2.5">
           <label className={`flex items-center justify-between gap-2 text-[11px] ${t.textSecondary}`}>
             Modificateurs
@@ -1026,9 +1026,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
             )}
           />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        {cat.skills && <Pf1Collapsible title={`Compétences (${s.skills.length})`}>
+        {cat.skills && <CollapsibleCard title={`Compétences (${s.skills.length})`}>
           <div className="space-y-2">
             {check(s.proficiency, v => set('proficiency', v), 'Case de maîtrise sur les compétences et sauvegardes')}
             {s.skills.length === 0 && (
@@ -1044,9 +1044,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               renderExtra={(item, update) => statSelect(item.statId, v => update({ statId: v }))}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        {cat.saves && <Pf1Collapsible title={`Sauvegardes (${s.saves.length})`}>
+        {cat.saves && <CollapsibleCard title={`Sauvegardes (${s.saves.length})`}>
           <div className="space-y-2">
           {s.saves.length === 0 && (
             <button type="button" onClick={() => edit(prefillDnd(s, 'saves'))} className={`w-full py-2 rounded-xl border ${t.accentBorder} ${t.accentBg} ${t.accent} text-[11px] font-bold`}>
@@ -1094,9 +1094,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
           />
           <p className={hint}>« Compteur » ou « Cases » : la sauvegarde devient une valeur à suivre (actuel / max). Reliée à une caractéristique ou une compétence, son maximum est le total du jet ; sinon, c’est le « Max par défaut », que le joueur peut changer en touchant son nom. Pour une valeur à suivre comme l’état physique ou le mana, utilise plutôt une jauge (encart « Jauges »).</p>
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        <Pf1Collapsible title={`Points de vie : ${hp.show ? (hp.name || 'PV') : 'masqués'}`}>
+        <CollapsibleCard title={`Points de vie : ${hp.show ? (hp.name || 'PV') : 'masqués'}`}>
           <div className="space-y-2">
             {check(hp.show, v => set('hp', { ...hp, show: v }), 'Afficher les points de vie sur la fiche')}
             {hp.show ? (
@@ -1117,9 +1117,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               <p className={hint}>Jeu sans PV : utilise des jauges à la place (État physique, Stress…). Les jets contre la mort sont désactivés.</p>
             )}
           </div>
-        </Pf1Collapsible>
+        </CollapsibleCard>
 
-        {cat.gauges && <Pf1Collapsible title={`Jauges (${s.gauges.length})`}>
+        {cat.gauges && <CollapsibleCard title={`Jauges (${s.gauges.length})`}>
           <div className="space-y-2">
             <p className={hint}>Valeurs en plus des PV (Mana, Stress, État mental…), dans l’en-tête de la fiche ou sur l’accueil juste en dessous, en compteur ou en cases (losanges, comme les emplacements de sorts). Le joueur peut changer le maximum en touchant le nom de la jauge.</p>
             <ListEditor
@@ -1144,9 +1144,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               )}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        {cat.combat && <Pf1Collapsible title={`Défense et combat (${s.combat.length})`}>
+        {cat.combat && <CollapsibleCard title={`Défense et combat (${s.combat.length})`}>
           <div className="space-y-2">
             <p className={hint}>Affichées en haut de l’onglet Capacités. Reliée à une caractéristique : la fiche affiche base + modificateur (ex. CA = 10 + mod. DEX).</p>
             <ListEditor
@@ -1157,9 +1157,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               renderExtra={(item, update) => statSelect(item.statId, v => update({ statId: v }))}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        {cat.specials && <Pf1Collapsible id="hb-specials" openSignal={specialsSignal} title={`Valeurs spéciales (${s.specials.length})`}>
+        {cat.specials && <CollapsibleCard id="hb-specials" openSignal={specialsSignal} title={`Valeurs spéciales (${s.specials.length})`}>
           <div className="space-y-2.5">
             <div className="grid grid-cols-1 gap-1.5">
               {SPECIAL_CATALOG.map(c => {
@@ -1195,9 +1195,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               )}
             />
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
-        {cat.attacks && <Pf1Collapsible title="Attaques">
+        {cat.attacks && <CollapsibleCard title="Attaques">
           <div className="space-y-2.5">
 
 
@@ -1231,7 +1231,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
 
 
           </div>
-        </Pf1Collapsible>}
+        </CollapsibleCard>}
 
         <div className="tab-full pt-2">
           <DeleteTriggerButton label="Supprimer ce système" onClick={() => setConfirmDelete(true)} />

@@ -3,7 +3,7 @@ import { CirclePlus, Hand } from 'lucide-react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { Item } from '../../types/rpg.types';
 import type { HbItemCategory } from '../../systems/homebrew/types';
-import { Pf1Collapsible } from '../pf1e/ui';
+import { CollapsibleCard } from '../CollapsibleCard';
 
 interface Props {
   categories: HbItemCategory[];
@@ -43,9 +43,10 @@ export function HomebrewInventoryTab({ categories, items, onAddItem, onEditItem,
       {groups.map(cat => {
         const list = cat.id === OTHER ? orphans : items.filter(i => i.category === cat.id);
         return (
-          <Pf1Collapsible
+          <CollapsibleCard
             key={cat.id}
             defaultOpen
+            collapsible={list.length > 0}
             title={`${cat.name || 'Sans nom'}${list.length ? ` (${list.length})` : ''}`}
             aside={cat.id !== OTHER && (
               <button type="button" onClick={() => onAddItem(cat.id)} className={iconBtn} aria-label={`Ajouter dans ${cat.name}`}>
@@ -90,7 +91,7 @@ export function HomebrewInventoryTab({ categories, items, onAddItem, onEditItem,
                 ))}
               </div>
             )}
-          </Pf1Collapsible>
+          </CollapsibleCard>
         );
       })}
     </div>

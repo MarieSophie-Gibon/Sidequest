@@ -8,7 +8,8 @@ import { signed, spellChargeCount } from '../../systems/pf1e/rules';
 import { DnDSpellcasting, SpellDetailsBody, SpellSlotGem } from '../DnDSpellcasting';
 import { Pf1SpellHeader } from './Pf1SpellHeader';
 import { Pf1ManeuversCard } from './Pf1ManeuversCard';
-import { FieldLabel, NumField, Pf1Collapsible, Pf1Modal } from './ui';
+import { FieldLabel, NumField, Pf1Modal } from './ui';
+import { CollapsibleCard } from '../CollapsibleCard';
 
 interface Props {
   data: Pf1Data;
@@ -123,7 +124,8 @@ export function Pf1ActionsTab({ data, sheet, spells, slots, onChange, onToggleSl
 
   return (
     <div className="space-y-2 tab-grid">
-      <Pf1Collapsible
+      <CollapsibleCard
+        collapsible={sheet.attacks.length > 0}
         title={`Attaques${sheet.attacks.length ? ` (${sheet.attacks.length})` : ''}`}
         aside={
           <button onClick={() => onOpenAttack(null)} className={iconBtn} aria-label="Ajouter une attaque">
@@ -151,7 +153,7 @@ export function Pf1ActionsTab({ data, sheet, spells, slots, onChange, onToggleSl
             ))}
           </div>
         )}
-      </Pf1Collapsible>
+      </CollapsibleCard>
 
       <Pf1ManeuversCard data={data} sheet={sheet} onChange={onChange} />
 
@@ -169,7 +171,7 @@ export function Pf1ActionsTab({ data, sheet, spells, slots, onChange, onToggleSl
           onOpenGrimoire={() => setView('grimoire')}
         />
       ) : (
-      <Pf1Collapsible
+      <CollapsibleCard
         title={`Sorts préparés${prepared.length ? ` (${prepared.filter(p => !p.cast).length}/${prepared.length})` : ''}`}
         aside={
           <button type="button" onClick={() => setView('grimoire')} className={`${smallBtn} ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.btnSecondaryText}`}>
@@ -273,7 +275,7 @@ export function Pf1ActionsTab({ data, sheet, spells, slots, onChange, onToggleSl
                 );
               })}
             </div>
-      </Pf1Collapsible>
+      </CollapsibleCard>
       )}
       {chargesFor && (
         <SpellChargesModal
@@ -310,7 +312,7 @@ function Pf1KnownSpellsCard({ spells, perDay, bonusSpells, slots, hasSpellcastin
   ])).sort((a, b) => a - b);
 
   return (
-    <Pf1Collapsible
+    <CollapsibleCard
       title={`Sorts connus${spells.length ? ` (${spells.length})` : ''}`}
       aside={
         <button type="button" onClick={onOpenGrimoire} className={`${smallBtn} ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.btnSecondaryText}`}>
@@ -384,7 +386,7 @@ function Pf1KnownSpellsCard({ spells, perDay, bonusSpells, slots, hasSpellcastin
           );
         })}
       </div>
-    </Pf1Collapsible>
+    </CollapsibleCard>
   );
 }
 

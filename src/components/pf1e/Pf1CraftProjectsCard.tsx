@@ -4,7 +4,8 @@ import { Hammer, X } from 'lucide-react';
 import type { Pf1CraftProject, Pf1Sheet } from '../../systems/pf1e/types';
 import { signed } from '../../systems/pf1e/rules';
 import { formatCp, mundaneCheck } from '../../systems/pf1e/crafting';
-import { NumField, Pf1Collapsible } from './ui';
+import { NumField } from './ui';
+import { CollapsibleCard } from '../CollapsibleCard';
 
 interface Props {
   projects: Pf1CraftProject[];
@@ -26,7 +27,7 @@ export function Pf1CraftProjectsCard({ projects, sheet, onCheck, onAbandon }: Pr
   if (projects.length === 0) return null;
 
   return (
-    <Pf1Collapsible
+    <CollapsibleCard
       defaultOpen
       title={<span className="flex items-center gap-1.5"><Hammer size={13} /> Artisanat en cours ({projects.length})</span>}
       aside={<span className={`text-[11px] ${t.textMuted} font-semibold`}>Artisanat <span className="font-mono font-bold text-emerald-500">{signed(craftBonus)}</span></span>}
@@ -84,6 +85,6 @@ export function Pf1CraftProjectsCard({ projects, sheet, onCheck, onAbandon }: Pr
           );
         })}
       </div>
-    </Pf1Collapsible>
+    </CollapsibleCard>
   );
 }
