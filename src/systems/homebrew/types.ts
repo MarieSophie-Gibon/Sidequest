@@ -178,6 +178,7 @@ export interface HbSections {
   inventory: boolean;
   familiars: boolean;
   biography: boolean;
+  /** Ancien réglage, ignoré : l'onglet Notes (bloc-notes du joueur) est toujours sur la fiche. */
   notes: boolean;
   /** Ancien bloc de capacités notées (fusionné dans les capacités, voir migrateLegacyPowers). */
   powers?: boolean;

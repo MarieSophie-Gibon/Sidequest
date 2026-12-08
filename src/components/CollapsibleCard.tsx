@@ -1,8 +1,7 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { Collapse } from './Collapse';
-import { CardLockContext } from './cardLock';
 
 interface Props {
   title: ReactNode;
@@ -21,6 +20,8 @@ interface Props {
   /** Chaque changement de valeur ouvre la carte (ex. « Ajouter une valeur spéciale… »). */
   openSignal?: number;
   className?: string;
+  /** Sous-section discrète (retrait, fond léger, titre plus petit), ex. éléments de la fiche dans l'éditeur de système. */
+  nested?: boolean;
   children?: ReactNode;
 }
 
@@ -28,20 +29,17 @@ interface Props {
  * Carte repliable commune à toute l'app (fiches, inventaire, éditeur de système…) : titre avec flèche,
  * contenu déplié avec animation. Une section vide (`collapsible={false}`) s'affiche sans flèche.
  */
-export function CollapsibleCard({ title, aside, intro, collapsible = true, defaultOpen = false, id, openSignal = 0, className = '', children }: Props) {
+export function CollapsibleCard({ title, aside, intro, collapsible = true, defaultOpen = false, id, openSignal = 0, className = '', nested = false, children }: Props) {
   const t = useThemeClasses();
   const [open, setOpen] = useState(defaultOpen);
   const [lastSignal, setLastSignal] = useState(openSignal);
-  const locked = useContext(CardLockContext);
   if (openSignal !== lastSignal) { setLastSignal(openSignal); setOpen(true); }
 
-  const heading = <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider truncate flex items-center gap-1.5 min-w-0`}>{title}</h4>;
+  const heading = <h4 className={`${nested ? `text-[11px] font-semibold ${t.textSecondary}` : `text-xs font-semibold ${t.textPrimary}`} uppercase tracking-wider truncate flex items-center gap-1.5 min-w-0`}>{title}</h4>;
   const hasBody = children !== undefined && children !== null && children !== false;
-  // Lecture seule : un fieldset désactivé neutralise tous les champs et boutons du contenu.
-  const body = locked ? <fieldset disabled className="contents">{children}</fieldset> : children;
 
   return (
-    <div id={id} className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} scroll-mt-2 ${className}`}>
+    <div id={id} className={`${nested ? `${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-2.5 ml-3` : `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`} scroll-mt-2 ${className}`}>
       <div className="flex justify-between items-center gap-2 min-h-6">
         {collapsible ? (
           <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex items-center gap-1.5 flex-1 min-w-0 text-left">
@@ -55,8 +53,8 @@ export function CollapsibleCard({ title, aside, intro, collapsible = true, defau
       </div>
       {intro && <div className="pt-2">{intro}</div>}
       {hasBody && (collapsible
-        ? <Collapse open={open} className="pt-3">{body}</Collapse>
-        : <div className="pt-3">{body}</div>)}
+        ? <Collapse open={open} className="pt-3">{children}</Collapse>
+        : <div className="pt-3">{children}</div>)}
     </div>
   );
 }

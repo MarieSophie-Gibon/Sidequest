@@ -110,7 +110,6 @@ export default function App() {
     ...(hbData.structure.sections.features || resourcesEnabled(hbData.structure) ? [] : ['features']),
     ...(hbData.structure.sections.inventory ? [] : ['inventory']),
     ...(hbData.structure.sections.biography ? [] : ['biography']),
-    ...(hbData.structure.sections.notes ? [] : ['notes']),
     // Les caractéristiques sont dans l'en-tête : l'onglet Compétences n'existe que s'il y a des compétences.
     ...(hbData.structure.skills.length ? [] : ['attributes']),
   ] : []);
@@ -547,7 +546,18 @@ export default function App() {
                 return ok;
               }}
               role={systemRoleOf(editingSystem, userId)}
-              onDelete={() => systemRoleOf(editingSystem, userId) === 'editor' ? gameSystems.leaveSystem(editingSystem.id) : gameSystems.deleteSystem(editingSystem.id)}
+              attachedCharacters={data.characters.filter(c => c.game_system_id === editingSystem.id).map(c => c.name)}
+              onDelete={async () => {
+                const role = systemRoleOf(editingSystem, userId);
+                if (role === 'editor') return gameSystems.leaveSystem(editingSystem.id);
+                if (role === 'reader') {
+                  // Joueur qui quitte la table : ses personnages rattachés à la copie partent avec elle.
+                  for (const c of data.characters.filter(ch => ch.game_system_id === editingSystem.id)) {
+                    if (!await data.handleDeleteCharacter(c.id, { silent: true })) return false;
+                  }
+                }
+                return gameSystems.deleteSystem(editingSystem.id);
+              }}
               onFetchEditors={() => gameSystems.fetchEditors(editingSystem.id)}
               onRemoveEditor={(editorId) => gameSystems.removeEditor(editingSystem.id, editorId)}
               onRegenerateCode={() => gameSystems.regenerateShareCode(editingSystem.id)}

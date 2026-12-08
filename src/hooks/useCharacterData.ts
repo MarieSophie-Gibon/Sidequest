@@ -1261,7 +1261,8 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
   }
 
   /** Supprime un personnage de l'utilisateur (par défaut, celui ouvert). */
-  async function handleDeleteCharacter(characterId?: string) {
+  /** silent : pas de message de réussite (suppression groupée, ex. avec la copie d'un système). */
+  async function handleDeleteCharacter(characterId?: string, options?: { silent?: boolean }) {
     const target = characterId ? characters.find(c => c.id === characterId) : activeChar;
     if (!target) return false;
 
@@ -1280,7 +1281,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     setCharacters(prev => prev.filter(c => c.id !== charId));
     // Personnage supprimé depuis l'accueil, sans être ouvert : rien d'autre à réinitialiser.
     if (activeChar?.id !== charId) {
-      showAlert('Personnage supprimé', `${charName} a été effacé.`);
+      if (!options?.silent) showAlert('Personnage supprimé', `${charName} a été effacé.`);
       return true;
     }
     setActiveChar(null);
@@ -1295,7 +1296,7 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
     setActiveConditions([]);
     setBiography(null);
     setView('dashboard');
-    showAlert('Personnage supprimé', `${charName} a été effacé.`);
+    if (!options?.silent) showAlert('Personnage supprimé', `${charName} a été effacé.`);
     return true;
   }
 
