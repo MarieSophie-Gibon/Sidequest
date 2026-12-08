@@ -5,6 +5,8 @@ import type { CharacterStatKey } from '../../types/rpg.types';
 import type { Pf1Data, Pf1Sheet } from '../../systems/pf1e/types';
 import { signed, STAT_KEYS, STAT_SHORT } from '../../systems/pf1e/rules';
 import { BreakdownText } from './ui';
+import { SearchToggle } from '../SearchToggle';
+import { matchesSearch } from '../../utils/search';
 
 interface Props {
   data: Pf1Data;
@@ -15,6 +17,7 @@ interface Props {
 /** Onglet « Attributs » Pathfinder : compétences avec rangs (sauvegardes et défense sur l'accueil, attaques dans Actions). */
 export function Pf1SheetTab({ data, sheet, onChange }: Props) {
   const t = useThemeClasses();
+  const [query, setQuery] = useState('');
   const [openDetail, setOpenDetail] = useState<string | null>(null);
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-4 shadow-sm ${t.cardShadow}`;
   const title = `text-xs font-semibold ${t.textPrimary} uppercase tracking-wider`;
@@ -57,15 +60,19 @@ export function Pf1SheetTab({ data, sheet, onChange }: Props) {
   return (
     <div className="space-y-2">
       <div className={card}>
-        <div className="flex justify-between items-center mb-1">
+        <div className="flex justify-between items-center gap-2 mb-1 min-h-7">
           <h4 className={title}>Compétences</h4>
-          <span className={`text-[10px] font-mono font-bold ${remaining < 0 ? 'text-rose-400' : remaining === 0 ? 'text-emerald-500' : t.accent}`}>
-            {sheet.skillRanksSpent}/{sheet.skillRanksBudget} rangs
-          </span>
+          <div className="flex items-center gap-2 flex-1 min-w-0 justify-end">
+            <span className={`text-[10px] font-mono font-bold shrink-0 ${remaining < 0 ? 'text-rose-400' : remaining === 0 ? 'text-emerald-500' : t.accent}`}>
+              {sheet.skillRanksSpent}/{sheet.skillRanksBudget} rangs
+            </span>
+            <SearchToggle value={query} onChange={setQuery} label="Rechercher une compétence" defaultOpen />
+          </div>
         </div>
         <p className={`text-[10px] ${t.textMuted} mb-3`}>◆ = compétence de classe (+3 dès 1 rang). Max {sheet.level} rang{sheet.level > 1 ? 's' : ''} par compétence.</p>
+        {query.trim() && !sheet.skills.some(skill => matchesSearch(query, skill.name, STAT_SHORT[skill.stat])) && <p className={`text-[11px] ${t.textMuted} italic text-center py-3`}>Aucune compétence ne correspond à « {query.trim()} ».</p>}
         <div className="space-y-1.5 tablet:space-y-0 tablet:grid tablet:grid-cols-2 tablet:gap-1.5 tablet:items-start">
-          {sheet.skills.map(skill => {
+          {sheet.skills.filter(skill => matchesSearch(query, skill.name, STAT_SHORT[skill.stat])).map(skill => {
             const highlighted = skill.ranks > 0;
             return (
               <div key={skill.id} className={`px-3 py-2 rounded-xl border transition-all ${highlighted ? `${t.accentBg} ${t.accentBorder}` : `${t.inputBg} ${t.cardBorder}`}`}>

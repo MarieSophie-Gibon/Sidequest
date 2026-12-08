@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
+import { SearchToggle } from '../SearchToggle';
+import { matchesSearch } from '../../utils/search';
 import { rollTotal, setValue, signed, statModifier, statValue, type HomebrewData } from '../../systems/homebrew/sheet';
 import { MiniNum } from './ui';
 
@@ -13,6 +16,7 @@ interface Props {
  */
 export function HomebrewSkillsTab({ data, onChange }: Props) {
   const t = useThemeClasses();
+  const [query, setQuery] = useState('');
   const { structure, values } = data;
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const title = `text-xs font-semibold ${t.textPrimary} uppercase tracking-wider mb-3`;
@@ -25,13 +29,21 @@ export function HomebrewSkillsTab({ data, onChange }: Props) {
   const groups = [
     ...structure.stats.map(st => ({ id: st.id, stat: st, skills: structure.skills.filter(sk => sk.statId === st.id) })),
     { id: '__none__', stat: null, skills: structure.skills.filter(sk => !sk.statId || !structure.stats.some(st => st.id === sk.statId)) },
-  ].filter(g => g.skills.length > 0);
+  ]
+    // Recherche : nom de la compétence ou de sa caractéristique.
+    .map(g => ({ ...g, skills: g.skills.filter(sk => matchesSearch(query, sk.name, g.stat?.name)) }))
+    .filter(g => g.skills.length > 0);
 
   return (
     <div className="space-y-2 tab-grid">
+      <div className="tab-full flex items-center justify-between gap-2 px-1 min-h-7">
+        <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider truncate`}>Compétences</h4>
+        <SearchToggle value={query} onChange={setQuery} label="Rechercher une compétence" defaultOpen />
+      </div>
       {structure.proficiency && (
         <p className={`tab-full text-[10px] ${t.textMuted} px-1`}>Coche une compétence maîtrisée : le bonus de maîtrise s’ajoute.</p>
       )}
+      {groups.length === 0 && <div className="tab-full"><p className={`text-[11px] ${t.textMuted} italic text-center py-3`}>Aucune compétence ne correspond à « {query.trim()} ».</p></div>}
       {groups.map(g => (
         <div key={g.id} className={card}>
           <h4 className={`${title} flex items-center justify-between gap-2`}>

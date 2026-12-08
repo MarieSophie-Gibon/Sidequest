@@ -125,7 +125,7 @@ export default function App() {
     setIsTransitioning(true);
   };
 
-  const swipe = useSwipeNav(activeTab, requestTabChange, hiddenTabs);
+  const swipe = useSwipeNav(activeTab, requestTabChange, hiddenTabs, () => data.setView('dashboard'));
 
   const [modalType, setModalTypeState] = useState<string | null>(null);
   // Fiche en lecture seule (MJ) : seules les fenêtres de consultation s'ouvrent.

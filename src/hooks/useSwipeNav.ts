@@ -5,7 +5,11 @@ type TabKey = typeof TABS[number];
 
 const MIN_SWIPE_X = 55;
 
-export function useSwipeNav(activeTab: TabKey, setActiveTab: (tab: TabKey) => void, hiddenTabs?: Set<string>) {
+/**
+ * Glisser sur la fiche change d'onglet. Sur le premier onglet (Accueil), glisser vers l'onglet précédent
+ * (doigt de gauche à droite) appelle `onBeforeFirst` : retour à la liste des héros.
+ */
+export function useSwipeNav(activeTab: TabKey, setActiveTab: (tab: TabKey) => void, hiddenTabs?: Set<string>, onBeforeFirst?: () => void) {
   const startX = useRef<number | null>(null);
   const startY = useRef<number | null>(null);
 
@@ -28,6 +32,7 @@ export function useSwipeNav(activeTab: TabKey, setActiveTab: (tab: TabKey) => vo
     const idx = visible.indexOf(activeTab);
     if (dx < 0 && idx < visible.length - 1) setActiveTab(visible[idx + 1]);
     else if (dx > 0 && idx > 0) setActiveTab(visible[idx - 1]);
+    else if (dx > 0 && idx === 0) onBeforeFirst?.();
   };
 
   return { onTouchStart, onTouchEnd };

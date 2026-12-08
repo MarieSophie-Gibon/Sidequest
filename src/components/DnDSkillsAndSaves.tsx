@@ -1,5 +1,8 @@
 import type { Character, Skill, CharacterStatKey } from '../types/rpg.types';
+import { useState } from 'react';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
+import { SearchToggle } from './SearchToggle';
+import { matchesSearch } from '../utils/search';
 
 interface DnDSkillsAndSavesProps {
   activeChar: Character;
@@ -40,8 +43,10 @@ export function DnDSkillsAndSaves({
 }: DnDSkillsAndSavesProps) {
   const t = useThemeClasses();
 
+  const [query, setQuery] = useState('');
+  // Recherche : nom de la compétence ou de sa caractéristique.
   const skillsByAttr = ATTR_ORDER.reduce((acc, attr) => {
-    const group = skills.filter((s) => s.attr === attr);
+    const group = skills.filter((s) => s.attr === attr && matchesSearch(query, s.name, ATTR_LABELS[attr]));
     if (group.length > 0) acc.push({ attr, skills: group });
     return acc;
   }, [] as { attr: CharacterStatKey; skills: Skill[] }[]);
@@ -92,7 +97,11 @@ export function DnDSkillsAndSaves({
       )}
 
       <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-4 shadow-sm ${t.cardShadow}`}>
-        <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider mb-3`}>Compétences & Maîtrises</h4>
+        <div className="flex items-center justify-between gap-2 mb-3 min-h-7">
+          <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider truncate`}>Compétences & Maîtrises</h4>
+          <SearchToggle value={query} onChange={setQuery} label="Rechercher une compétence" defaultOpen />
+        </div>
+        {skillsByAttr.length === 0 && <p className={`text-[11px] ${t.textMuted} italic text-center py-3`}>Aucune compétence ne correspond à « {query.trim()} ».</p>}
         <div className="space-y-3 tablet:space-y-0 tablet:grid tablet:grid-cols-2 tablet:gap-x-3 tablet:gap-y-3 tablet:items-start">
           {skillsByAttr.map(({ attr, skills: groupSkills }) => (
             <div key={attr}>
