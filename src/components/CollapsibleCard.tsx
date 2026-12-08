@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { Collapse } from './Collapse';
+import { CardLockContext } from './cardLock';
 
 interface Props {
   title: ReactNode;
@@ -31,10 +32,13 @@ export function CollapsibleCard({ title, aside, intro, collapsible = true, defau
   const t = useThemeClasses();
   const [open, setOpen] = useState(defaultOpen);
   const [lastSignal, setLastSignal] = useState(openSignal);
+  const locked = useContext(CardLockContext);
   if (openSignal !== lastSignal) { setLastSignal(openSignal); setOpen(true); }
 
   const heading = <h4 className={`text-xs font-semibold ${t.textPrimary} uppercase tracking-wider truncate flex items-center gap-1.5 min-w-0`}>{title}</h4>;
   const hasBody = children !== undefined && children !== null && children !== false;
+  // Lecture seule : un fieldset désactivé neutralise tous les champs et boutons du contenu.
+  const body = locked ? <fieldset disabled className="contents">{children}</fieldset> : children;
 
   return (
     <div id={id} className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow} scroll-mt-2 ${className}`}>
@@ -51,8 +55,8 @@ export function CollapsibleCard({ title, aside, intro, collapsible = true, defau
       </div>
       {intro && <div className="pt-2">{intro}</div>}
       {hasBody && (collapsible
-        ? <Collapse open={open} className="pt-3">{children}</Collapse>
-        : <div className="pt-3">{children}</div>)}
+        ? <Collapse open={open} className="pt-3">{body}</Collapse>
+        : <div className="pt-3">{body}</div>)}
     </div>
   );
 }

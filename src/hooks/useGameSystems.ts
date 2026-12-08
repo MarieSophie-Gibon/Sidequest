@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import type { GameSystemRecord, HelpPdf, HomebrewBase, HomebrewStructure } from '../systems/homebrew/types';
+import type { GameSystemRecord, HelpPdf, HomebrewBase, HomebrewStructure, SystemEditor } from '../systems/homebrew/types';
 import { presetStructure, sheetStructure } from '../systems/homebrew/presets';
 import { applyStructure } from '../systems/homebrew/sheet';
 import type { ImportedSystem } from '../systems/homebrew/exchange';
@@ -13,7 +13,7 @@ export async function helpPdfUrl(path: string): Promise<string | null> {
   return error || !data ? null : data.signedUrl;
 }
 
-/** Systèmes homebrew du MJ connecté (table game_systems). */
+/** Systèmes homebrew de l'utilisateur : les siens, ceux dont il est co-MJ et les copies reçues (table game_systems). */
 export function useGameSystems(userId: string | undefined, showAlert: (title: string, text: string) => void) {
   const [systems, setSystems] = useState<GameSystemRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -22,10 +22,10 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
 
   const loadSystems = useCallback(async (): Promise<GameSystemRecord[]> => {
     if (!userId) return [];
+    // La base ne renvoie que ses systèmes, ses copies reçues et ceux dont il est co-MJ.
     const { data, error } = await supabase
       .from('game_systems')
       .select('*')
-      .eq('owner_id', userId)
       .order('updated_at', { ascending: false });
     // Table absente (migration non appliquée) : liste vide, sans alerte.
     return error ? [] : (data || []) as GameSystemRecord[];
@@ -151,13 +151,17 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
   }
 
   /**
-   * Système repris par code de transfert (on en est maintenant propriétaire). Si on en avait une copie,
+   * Original reçu par code d'édition (co-MJ) ou de transfert (propriétaire). Si on en avait une copie,
    * la base l'a fusionnée : ses fiches sont passées sur l'original. On supprime alors les PDF de la copie
    * qui ne servent plus, et on met ces fiches à la version de l'original. merged = une copie a été fusionnée.
+   * Les PDF de l'original ne sont pas recopiés : il est partagé.
    */
-  async function receiveTransfer(id: string): Promise<{ system: GameSystemRecord; merged: boolean } | null> {
+  async function receiveOriginal(id: string): Promise<{ system: GameSystemRecord; merged: boolean } | null> {
     const oldCopies = systems.filter(s => s.copied_from === id);
-    const system = await receiveSystem(id);
+    const list = await loadSystems();
+    setSystems(list);
+    setUpdates(await loadUpdates());
+    const system = list.find(s => s.id === id);
     if (!system) return null;
     if (oldCopies.length) {
       const list = await loadSystems();
@@ -169,14 +173,49 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     return { system, merged: oldCopies.length > 0 };
   }
 
-  /** Code de transfert (7 jours, usage unique) : la personne qui le saisit devient propriétaire du système. */
-  async function createTransferCode(id: string): Promise<string | null> {
-    const { data, error } = await supabase.from('system_transfers').insert([{ system_id: id }]).select('code').single();
+  /**
+   * Code à usage unique (7 jours) : « editor » = la personne qui le saisit devient co-MJ (modifie l'original),
+   * « transfer » = elle devient propriétaire du système (l'ancien devient co-MJ).
+   */
+  async function createAccessCode(id: string, kind: 'editor' | 'transfer'): Promise<string | null> {
+    const { data, error } = await supabase.from('system_transfers').insert([{ system_id: id, kind }]).select('code').single();
     if (error || !data) {
-      showAlert('Transfert', error?.message || 'Impossible de créer le code de transfert.');
+      showAlert(kind === 'editor' ? 'Co-MJ' : 'Transfert', error?.message || 'Impossible de créer le code.');
       return null;
     }
     return data.code as string;
+  }
+
+  /** Co-MJ du système (visible par son créateur). */
+  async function fetchEditors(id: string): Promise<SystemEditor[]> {
+    const { data, error } = await supabase
+      .from('game_system_editors')
+      .select('user_id, user_name, created_at')
+      .eq('system_id', id)
+      .order('created_at');
+    return error ? [] : (data || []) as SystemEditor[];
+  }
+
+  /** Retire un co-MJ (créateur) ; ses fiches gardent leur forme actuelle mais ne suivent plus le système. */
+  async function removeEditor(id: string, editorId: string): Promise<boolean> {
+    const { error } = await supabase.from('game_system_editors').delete().eq('system_id', id).eq('user_id', editorId);
+    if (error) {
+      showAlert('Co-MJ', error.message || 'Impossible de retirer ce co-MJ.');
+      return false;
+    }
+    return true;
+  }
+
+  /** Co-MJ : ne plus modifier ce système (il disparaît de sa liste). */
+  async function leaveSystem(id: string): Promise<boolean> {
+    if (!userId) return false;
+    const { error } = await supabase.from('game_system_editors').delete().eq('system_id', id).eq('user_id', userId);
+    if (error) {
+      showAlert('Erreur', error.message || 'Impossible de quitter ce système.');
+      return false;
+    }
+    setSystems(prev => prev.filter(s => s.id !== id));
+    return true;
   }
 
   /** Enregistre la liste des PDF du système ; renvoie le système à jour (null si refusé). */
@@ -270,7 +309,8 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
 
   /**
    * Reporte la structure du modèle sur les fiches de l'utilisateur rattachées à ce modèle
-   * (valeurs du joueur conservées). Les autres joueurs ont leur propre copie du système : pas touchés.
+   * (valeurs du joueur conservées). Les joueurs ont leur propre copie (mise à jour de leur côté), et les fiches
+   * des autres MJ du système se mettent à jour à leur ouverture.
    */
   async function syncCharacters(systemId: string, structure: HomebrewStructure, systemName: string) {
     if (!userId) return;
@@ -303,7 +343,7 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
   }
 
   return {
-    systems, loaded, updates, fetchSystems, pullUpdate, createTransferCode, receiveTransfer, createSystem, importSystem, regenerateShareCode, receiveSystem,
-    saveSystem, deleteSystem, addHelpPdfs, removeHelpPdf, setIllustration,
+    systems, loaded, updates, fetchSystems, pullUpdate, createAccessCode, receiveOriginal, createSystem, importSystem, regenerateShareCode, receiveSystem,
+    saveSystem, deleteSystem, leaveSystem, fetchEditors, removeEditor, addHelpPdfs, removeHelpPdf, setIllustration,
   };
 }

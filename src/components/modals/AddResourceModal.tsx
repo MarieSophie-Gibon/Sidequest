@@ -3,7 +3,8 @@ import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import type { NewResourceState } from '../../hooks/useCharacterData';
 import { ModalActions, ModalHeader } from './ModalControls';
 import { ConfirmDeleteModal, DeleteTriggerButton } from './ConfirmDeleteModal';
-import type { HbRest } from '../../systems/homebrew/types';
+import type { HbResource, HbRest } from '../../systems/homebrew/types';
+import { plannedDisplayOf } from '../../systems/homebrew/presets';
 
 interface Props {
   newResource: NewResourceState;
@@ -15,16 +16,19 @@ interface Props {
   perDayOnly?: boolean;
   /** Homebrew : repos du système (remplace Court / Long) et affichage en puces. */
   hbRests?: HbRest[];
+  /** Homebrew : ressources prévues par le MJ ; une ressource du même nom garde l'affichage choisi par le MJ. */
+  plannedResources?: HbResource[];
 }
 
-export function AddResourceModal({ newResource, setNewResource, onSubmit, onDelete, onClose, perDayOnly, hbRests }: Props) {
+export function AddResourceModal({ newResource, setNewResource, onSubmit, onDelete, onClose, perDayOnly, hbRests, plannedResources }: Props) {
   const t = useThemeClasses();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isEditing = !!newResource.id;
   const [currentInput, setCurrentInput] = useState(String(newResource.current));
   const [maxInput, setMaxInput] = useState(String(newResource.max));
   const homebrew = !!hbRests;
-  const valued = homebrew && newResource.display === 'valued';
+  const plannedDisplay = plannedDisplayOf(plannedResources, newResource.name);
+  const valued = homebrew && (plannedDisplay ?? newResource.display) === 'valued';
   const [valuesInput, setValuesInput] = useState((newResource.bullets ?? []).map(b => b.value).join(', '));
   const linkedRest = hbRests?.find(r => r.id === newResource.rest_id);
   const toggleCls = (active: boolean) => `flex-1 py-2 text-[10px] font-bold uppercase tracking-wide transition-all ${active ? `${t.accentBg} ${t.accent}` : `${t.inputBg} ${t.textMuted}`}`;
@@ -44,9 +48,9 @@ export function AddResourceModal({ newResource, setNewResource, onSubmit, onDele
         <div className="space-y-3">
           <div>
             <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Nom</label>
-            <input type="text" placeholder="ex: Points de Ki" value={newResource.name} onChange={(e) => setNewResource(prev => ({ ...prev, name: e.target.value }))} className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none`} required />
+            <input type="text" placeholder="ex: Points de Ki" value={newResource.name} onChange={(e) => { const name = e.target.value; setNewResource(prev => ({ ...prev, name, display: plannedDisplayOf(plannedResources, name) ?? prev.display })); }} className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-xs focus:outline-none`} required />
           </div>
-          {homebrew && (
+          {homebrew && !plannedDisplay && (
             <div>
               <label className={`text-[10px] ${t.textMuted} uppercase block mb-1`}>Affichage</label>
               <div className={`flex rounded-xl overflow-hidden border ${t.inputBorder}`}>

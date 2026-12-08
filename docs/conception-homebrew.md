@@ -405,3 +405,21 @@ Les fiches des autres joueurs dépendent de leur propre copie du système et ne 
   on peut se repasser un système sans créer de doublon.
 - Choix : le rôle ne se choisit pas à la saisie du code de partage (tous les joueurs l'ont) ; c'est le
   propriétaire qui décide à qui confier le système.
+
+### 11.6 Créateur, co-MJ et joueurs (2026-12-12)
+
+Remplace en partie 11.3 et 11.5 (migration `20261212100000_system_editors.sql`).
+
+- **Joueurs** : le code de partage donne une copie **en lecture seule**. Un trigger (`guard_game_system_update`)
+  refuse tout changement de contenu d'une copie ; seule `pull_system_update` (bouton « Mettre à jour ») la
+  modifie. Le client peut encore recopier les PDF dans son dossier (mêmes noms). Pour une version à soi :
+  export JSON puis import. Le code d'une ancienne copie renvoie vers l'original.
+- **Co-MJ** : le créateur crée un code d'édition (`system_transfers.kind = 'editor'`, 7 jours, usage unique).
+  La personne qui le saisit est ajoutée à `game_system_editors` et modifie **l'original** (RLS lecture et
+  modification ouvertes aux co-MJ) : ses changements augmentent `revision` et sont proposés aux joueurs. Ses
+  fiches suivent l'original ; celles des autres MJ se mettent à jour à leur ouverture. Si elle avait une copie,
+  elle est fusionnée comme pour un transfert.
+- Réservé au créateur : supprimer, régénérer le code, gérer les co-MJ, transférer. Un co-MJ peut quitter.
+- **Transfert** : l'ancien propriétaire devient co-MJ (au lieu de recevoir une copie).
+- Le garde-fou empêche aussi de changer `owner_id`, `copied_from`, `synced_revision` (et le code pour un co-MJ)
+  hors des fonctions, qui le lèvent par `set_config('sidequest.system_admin', 'on', true)`.

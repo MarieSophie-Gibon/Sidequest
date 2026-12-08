@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAddResource, characterShowsHp, characterSystemLabel, featureFromLegacyPower, featureTypesOf, homeBlocksOf, hpConfigOf, migrateLegacyPowers, presetStructure, sheetStructure, sheetUpdateFor } from './presets';
+import { canAddResource, characterShowsHp, characterSystemLabel, featureFromLegacyPower, featureTypesOf, homeBlocksOf, hpConfigOf, migrateLegacyPowers, presetStructure, sheetStructure, sheetUpdateFor, systemRoleOf } from './presets';
 import {
   applyStructure, boxValue, createHomebrewData, featureRoll, normalizeHomebrewData,
   rollTotal, saveIsComputed, saveTrack, setSaveTrack, setValue, statModifier,
@@ -243,6 +243,14 @@ describe('blocs de l’accueil', () => {
     expect(homeBlocksOf(s)).toMatchObject({ combat: true, saves: false, specials: true });
     const noTab = { ...s, homeBlocks: { combat: false }, sections: { ...s.sections, features: false, resources: false } };
     expect(homeBlocksOf(noTab).combat).toBe(true);
+  });
+});
+
+describe('rôle sur un système', () => {
+  it('créateur, co-MJ ou copie en lecture seule', () => {
+    expect(systemRoleOf({ owner_id: 'moi', copied_from: null }, 'moi')).toBe('owner');
+    expect(systemRoleOf({ owner_id: 'moi', copied_from: 'orig' }, 'moi')).toBe('reader');
+    expect(systemRoleOf({ owner_id: 'autre', copied_from: null }, 'moi')).toBe('editor');
   });
 });
 

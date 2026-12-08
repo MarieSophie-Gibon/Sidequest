@@ -13,13 +13,15 @@ interface Props {
   onToggleBullet: (id: string, index: number) => void;
   /** Puces avec valeur : nouvelles valeurs (crayon à côté des puces) ; absent = non modifiable ici. */
   onSetBulletValues?: (id: string, values: string[]) => void;
+  /** Ouvre la modification de la ressource (seul bouton affiché tant qu'elle n'est pas renseignée). */
+  onEdit?: (resource: Resource) => void;
 }
 
 /**
  * Affichage d'une ressource selon son type :
  * compteur −/+ (par défaut), puces cochées quand elles sont utilisées, ou puces portant chacune une valeur.
  */
-export function ResourceTracker({ resource: res, onDelta, onSetCurrent, onToggleBullet, onSetBulletValues }: Props) {
+export function ResourceTracker({ resource: res, onDelta, onSetCurrent, onToggleBullet, onSetBulletValues, onEdit }: Props) {
   const t = useThemeClasses();
   /** Valeurs en cours de modification (null = affichage normal). */
   const [draft, setDraft] = useState<string[] | null>(null);
@@ -27,7 +29,17 @@ export function ResourceTracker({ resource: res, onDelta, onSetCurrent, onToggle
   const stepBtn = `w-6 h-6 flex items-center justify-center rounded-lg ${t.btnSecondaryBg} border ${t.btnSecondaryBorder} ${t.textSecondary} text-sm font-bold hover:brightness-90 active:scale-90 transition-all`;
   const bulletBase = 'flex items-center justify-center rounded-full border transition-all active:scale-90';
 
-  if (res.display === 'valued' && res.bullets && res.bullets.length > 0) {
+  // Pas encore renseignée (puces avec valeur sans valeur, ou aucune puce) : seulement le bouton d'édition.
+  const empty = res.display === 'valued' ? !res.bullets?.length : res.display === 'bullets' && res.max <= 0;
+  if (empty) {
+    return onEdit ? (
+      <button type="button" aria-label={`Renseigner ${res.name}`} onClick={() => onEdit(res)} className={smallBtn}>
+        <Pencil size={11} />
+      </button>
+    ) : null;
+  }
+
+  if (res.display === 'valued' && res.bullets) {
     if (draft && onSetBulletValues) {
       const save = () => { onSetBulletValues(res.id, draft); setDraft(null); };
       return (

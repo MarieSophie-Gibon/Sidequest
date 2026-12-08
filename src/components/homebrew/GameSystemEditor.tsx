@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, BookMarked, Camera, Check, Copy, Crop, Download, FileText, RefreshCw, Save, Trash2, Upload, UserRoundCog } from 'lucide-react';
+import { ArrowLeft, BookMarked, Camera, Check, Copy, Crop, Download, Eye, FileText, RefreshCw, Save, Trash2, Upload, UserRoundCog, UsersRound, X } from 'lucide-react';
 import { HELP_PDF_MAX_BYTES, HELP_PDF_MAX_COUNT, helpPdfsOf } from '../../systems/homebrew/helpPdf';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { AvatarFrameEditor } from '../modals/AvatarFrameEditor';
@@ -10,16 +10,23 @@ import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
 import { formatShareCode } from '../../utils/shareCode';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HelpPdf, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import type { GameSystemRecord, SystemEditor, SystemRole, HelpPdf, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf, purseModeOf, setPurseMode } from '../../systems/homebrew/presets';
 import { CollapsibleCard } from '../CollapsibleCard';
+import { CardLockContext } from '../cardLock';
 import { ListEditor } from './ListEditor';
 import { HbSelect, MiniNum } from './ui';
 
 interface Props {
   system: GameSystemRecord;
+  /** owner = créateur ; editor = co-MJ (modifie l'original) ; reader = copie reçue, en lecture seule. */
+  role: SystemRole;
   onSave: (fields: { name: string; description: string | null; structure: HomebrewStructure }) => Promise<boolean>;
+  /** Créateur / joueur : supprime le système (sa copie pour un joueur) ; co-MJ : ne plus le modifier. */
   onDelete: () => Promise<boolean>;
+  /** Créateur : co-MJ du système, et retrait de l'un d'eux. */
+  onFetchEditors: () => Promise<SystemEditor[]>;
+  onRemoveEditor: (userId: string) => Promise<boolean>;
   /** Nouveau code de partage (l'ancien cesse de fonctionner). */
   onRegenerateCode: () => Promise<GameSystemRecord | null>;
   /** Joint ou remplace le PDF d'aide-mémoire (enregistré tout de suite). */
@@ -33,8 +40,8 @@ interface Props {
   updateAvailable: boolean;
   /** Reprend la dernière version de l'original (fiches mises à jour) ; false si refusé. */
   onPullUpdate: () => Promise<boolean>;
-  /** Code de transfert : la personne qui le saisit devient propriétaire du système. */
-  onCreateTransferCode: () => Promise<string | null>;
+  /** Créateur : code d'édition (la personne devient co-MJ) ou de transfert (elle devient propriétaire). */
+  onCreateAccessCode: (kind: 'editor' | 'transfer') => Promise<string | null>;
   onClose: () => void;
   /** Augmente à chaque « précédent » du téléphone : même effet que le bouton retour de l'éditeur. */
   backSignal?: number;
@@ -75,7 +82,7 @@ const SECTION_LABELS: Record<Exclude<keyof HbSections, 'powers'>, string> = {
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
-export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onAddHelpPdfs, onRemoveHelpPdf, onSetIllustration, onError, updateAvailable, onPullUpdate, onCreateTransferCode, onClose, backSignal = 0, heroName, onCreateHero }: Props) {
+export function GameSystemEditor({ system, role, onSave, onDelete, onFetchEditors, onRemoveEditor, onRegenerateCode, onAddHelpPdfs, onRemoveHelpPdf, onSetIllustration, onError, updateAvailable, onPullUpdate, onCreateAccessCode, onClose, backSignal = 0, heroName, onCreateHero }: Props) {
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
@@ -92,9 +99,17 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
   const [framing, setFraming] = useState(false);
   const [confirmPull, setConfirmPull] = useState(false);
   const [pulling, setPulling] = useState(false);
-  const [transferCode, setTransferCode] = useState<string | null>(null);
-  const [transferBusy, setTransferBusy] = useState(false);
-  const [transferCopied, setTransferCopied] = useState(false);
+  const readOnly = role === 'reader';
+  /** Co-MJ du système (créateur seulement) ; null = en chargement. */
+  const [editors, setEditors] = useState<SystemEditor[] | null>(null);
+  const [confirmRemoveEditor, setConfirmRemoveEditor] = useState<SystemEditor | null>(null);
+  useEffect(() => {
+    if (role !== 'owner') return;
+    let cancelled = false;
+    onFetchEditors().then(list => { if (!cancelled) setEditors(list); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, system.id]);
   const [viewPdf, setViewPdf] = useState<HelpPdf | null>(null);
   /** Chemin du PDF dont on confirme le retrait. */
   const [confirmRemovePdf, setConfirmRemovePdf] = useState<string | null>(null);
@@ -127,7 +142,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
   const label = `text-[10px] ${t.textMuted} uppercase font-semibold block mb-1`;
   const hint = `text-[10px] ${t.textMuted}`;
 
-  const edit = (next: HomebrewStructure) => { setS(next); setDirty(true); };
+  const edit = (next: HomebrewStructure) => { if (readOnly) return; setS(next); setDirty(true); };
   const set = <K extends keyof HomebrewStructure>(key: K, value: HomebrewStructure[K]) => edit({ ...s, [key]: value });
   const cat = categoriesOf(s);
   const homeBlocks = homeBlocksOf(s);
@@ -302,8 +317,7 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
           {confirmPull ? (
             <div className="space-y-2">
               <p className="text-[11px] text-sky-100">
-                Le système reprend la version d’origine : tes propres modifications de ce système sont remplacées.
-                Tes fiches sont mises à jour en gardant leurs valeurs.
+                Le système reprend la version de son créateur. Tes fiches sont mises à jour en gardant leurs valeurs.
               </p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setConfirmPull(false)} disabled={pulling} className={`flex-1 py-1.5 rounded-lg border text-[11px] font-semibold ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textSecondary}`}>Annuler</button>
@@ -324,13 +338,24 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               onClick={() => setConfirmPull(true)}
               className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-sky-400/50 bg-sky-500/20 text-sky-200 text-[11px] font-bold disabled:opacity-40"
             >
-              <RefreshCw size={11} /> Mettre à jour depuis l’original
+              <RefreshCw size={11} /> Mettre à jour
             </button>
           )}
           {dirty && !confirmPull && <p className="text-[10px] text-sky-200/80">Enregistre ou annule d’abord tes modifications en cours.</p>}
         </div>
       )}
 
+      {readOnly && (
+        <div className={`mb-2 flex items-start gap-2 rounded-xl border ${t.cardBorder} ${t.inputBg} px-3 py-2 text-[11px] ${t.textSecondary} shrink-0`}>
+          <Eye size={13} className="shrink-0 mt-0.5" />
+          <span>
+            <span className={`font-bold ${t.textPrimary}`}>Lecture seule.</span> Ce système t’a été partagé : seuls son créateur et ses
+            co-MJ le modifient, et tu reprends leurs changements avec « Mettre à jour ».
+          </span>
+        </div>
+      )}
+
+      <CardLockContext.Provider value={readOnly}>
       <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pb-6 tab-grid">
         <CollapsibleCard title="Général" defaultOpen>
           <div className="space-y-2">
@@ -403,13 +428,20 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
           </div>
         </CollapsibleCard>
 
+        <CardLockContext.Provider value={false}>
         <CollapsibleCard title="Partage et fichier">
           <div className="space-y-2.5">
+            {readOnly ? (
+              <p className={hint}>
+                {updateAvailable ? 'Une nouvelle version est disponible (bandeau en haut).' : 'À jour avec la version de son créateur.'}{' '}
+                Pour en faire ta propre version modifiable, exporte-le en fichier puis importe-le (création d’un héros → Homebrew → Importer) :
+                elle ne suivra plus les changements du créateur.
+              </p>
+            ) : (<>
+            <span className={`${label} flex items-center gap-1`}><Eye size={11} /> Joueurs (lecture seule)</span>
             <p className={hint}>
-              Donne ce code à ton MJ ou aux joueurs de la campagne : en le saisissant dans SideQuest (accueil →
-              « J’ai un code »), chacun reçoit sa propre copie du système
-              (il peut la modifier et la partager à son tour). Ton système reste privé et tes modifications
-              ultérieures ne sont pas reportées sur les copies.
+              Donne ce code aux joueurs : en le saisissant dans SideQuest (accueil → « J’ai un code »), chacun reçoit le système
+              en lecture seule. Quand il est modifié, ils le mettent à jour d’un bouton (leurs fiches gardent leurs valeurs).
             </p>
             {shareCode ? (<>
             <div className="flex gap-2">
@@ -418,9 +450,9 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
                 {codeCopied ? <><Check size={11} /> Copié</> : <><Copy size={11} /> Copier</>}
               </button>
             </div>
-            {confirmRegenerate ? (
+            {role === 'owner' && (confirmRegenerate ? (
               <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
-                <span>L’ancien code ne fonctionnera plus (les copies déjà reçues restent).</span>
+                <span>L’ancien code ne fonctionnera plus (les joueurs qui ont déjà le système le gardent).</span>
                 <span className="flex gap-3 font-semibold shrink-0">
                   <button type="button" onClick={() => setConfirmRegenerate(false)}>Annuler</button>
                   <button type="button" onClick={async () => { await onRegenerateCode(); setConfirmRegenerate(false); }} className="text-amber-300">Régénérer</button>
@@ -430,69 +462,81 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               <button type="button" onClick={() => setConfirmRegenerate(true)} className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary}`}>
                 <RefreshCw size={11} /> Régénérer le code (révoquer l’ancien)
               </button>
-            )}
+            ))}
             </>) : (
               <p className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
                 Code de partage indisponible pour l’instant (mise à jour de la base en attente).
               </p>
             )}
-            {system.copied_from && !updateAvailable && (
-              <p className={hint}>Copie reçue par code : à jour avec la version d’origine.</p>
+            {role === 'editor' && (
+              <p className={hint}>Tu es co-MJ de ce système : tes modifications sont proposées à tous les joueurs qui l’ont reçu.</p>
             )}
-            <div className={`pt-2 border-t ${t.cardBorder} space-y-2`}>
-              <span className={`${label} flex items-center gap-1`}><UserRoundCog size={11} /> Confier ce système</span>
-              <p className={hint}>
-                Tu as créé ce système pour quelqu’un d’autre (ton MJ, par exemple) ? Donne-lui un code de transfert : en le
-                saisissant (accueil → « J’ai un code »), il devient propriétaire du système et le modifie pour tout le monde.
-                Tu gardes une copie qui suit ses modifications, et tes fiches y sont rattachées. Les joueurs qui ont déjà reçu
-                le système restent reliés. Il pourra te le rendre de la même façon : si la personne qui reprend le système en a
-                déjà une copie, celle-ci est fusionnée (ses fiches passent sur le système, les modifications de sa copie sont perdues).
-              </p>
-              {transferCode ? (
-                <>
-                  <div className="flex gap-2">
-                    <span className={`${t.inputBg} border ${t.inputBorder} ${t.textPrimary} rounded-lg px-2.5 py-1.5 flex-1 text-center text-base font-mono font-bold tracking-[0.2em] select-all`} aria-label="Code de transfert">{transferCode}</span>
-                    <button
-                      type="button"
-                      onClick={async () => { try { await navigator.clipboard.writeText(transferCode); setTransferCopied(true); } catch { /* copie manuelle */ } }}
-                      className={`shrink-0 flex items-center gap-1 px-2.5 rounded-lg border text-[10px] font-semibold ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textSecondary}`}
-                    >
-                      {transferCopied ? <><Check size={11} /> Copié</> : <><Copy size={11} /> Copier</>}
-                    </button>
+            {role === 'owner' && (
+              <div className={`pt-2 border-t ${t.cardBorder} space-y-2`}>
+                <span className={`${label} flex items-center gap-1`}><UsersRound size={11} /> Co-MJ (modification)</span>
+                <p className={hint}>
+                  Un autre MJ doit pouvoir modifier ce système ? Donne-lui un code d’édition : il modifie alors ce système
+                  directement, et ses changements sont proposés aux joueurs comme les tiens. Seul toi peux le supprimer,
+                  gérer les co-MJ ou le transférer.
+                </p>
+                {editors && editors.length > 0 && (
+                  <div className="space-y-1.5">
+                    {editors.map(ed => (
+                      <div key={ed.user_id} className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-2.5 py-1.5`}>
+                        <UserRoundCog size={13} className={`${t.textMuted} shrink-0`} />
+                        <span className={`flex-1 min-w-0 text-[11px] ${t.textPrimary} truncate`}>{ed.user_name || 'Co-MJ'}</span>
+                        <button type="button" onClick={() => setConfirmRemoveEditor(ed)} aria-label={`Retirer ${ed.user_name || 'ce co-MJ'}`} className="text-rose-300 shrink-0">
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                  <p className="text-[10px] text-amber-200/90">Valable 7 jours, une seule fois. Ne le donne qu’à la personne qui doit reprendre le système.</p>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  disabled={transferBusy}
-                  onClick={async () => {
-                    setTransferBusy(true);
-                    const code = await onCreateTransferCode();
-                    setTransferBusy(false);
-                    if (code) { setTransferCode(formatShareCode(code)); setTransferCopied(false); }
+                )}
+                <AccessCodeButton
+                  label="Créer un code d’édition"
+                  note="Valable 7 jours, une seule fois. Ne le donne qu’au MJ qui doit modifier le système."
+                  onCreate={async () => {
+                    const code = await onCreateAccessCode('editor');
+                    // Le nouveau co-MJ apparaîtra à la prochaine ouverture ; on rafraîchit déjà la liste.
+                    if (code) onFetchEditors().then(setEditors);
+                    return code;
                   }}
-                  className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary} disabled:opacity-40`}
-                >
-                  <UserRoundCog size={11} /> {transferBusy ? 'Création…' : 'Créer un code de transfert'}
-                </button>
-              )}
-            </div>
+                />
+              </div>
+            )}
+            {role === 'owner' && (
+              <div className={`pt-2 border-t ${t.cardBorder} space-y-2`}>
+                <span className={`${label} flex items-center gap-1`}><UserRoundCog size={11} /> Transférer ce système</span>
+                <p className={hint}>
+                  Avec un code de transfert, la personne qui le saisit devient créatrice du système et tu en deviens co-MJ :
+                  tu peux toujours le modifier, et tes fiches restent rattachées. Les joueurs qui l’ont reçu restent reliés.
+                  Si elle en avait une copie, celle-ci est fusionnée (ses fiches passent sur le système).
+                </p>
+                <AccessCodeButton
+                  label="Créer un code de transfert"
+                  note="Valable 7 jours, une seule fois. Ne le donne qu’à la personne qui doit reprendre le système."
+                  onCreate={() => onCreateAccessCode('transfer')}
+                />
+              </div>
+            )}
+            </>)}
             <button type="button" onClick={downloadFile} className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary}`}>
               <Download size={11} /> Exporter en fichier (.json)
             </button>
             <p className={hint}>Le fichier se réimporte depuis « Créer un nouvel aventurier » → Homebrew → Importer.</p>
           </div>
         </CollapsibleCard>
+        </CardLockContext.Provider>
 
+        <CardLockContext.Provider value={false}>
         <CollapsibleCard title={`Aide-mémoire (${helpSummary})`}>
           <div className="space-y-2">
             <span className={label}>PDF des règles</span>
-            <p className={hint}>
+            {!readOnly && <p className={hint}>
               Joins les règles ou des annexes (PDF, {HELP_PDF_MAX_BYTES / 1024 / 1024} Mo au plus chacun, {HELP_PDF_MAX_COUNT} au plus) :
-              ils s’ouvrent depuis l’aide-mémoire de chaque fiche de ce système. Les fichiers restent privés : seules les personnes
-              qui ont reçu le système (par code) y ont accès, chacune avec sa propre copie. Ils ne sont pas inclus dans l’export JSON.
-            </p>
+              ils s’ouvrent depuis l’aide-mémoire de chaque fiche de ce système. Les fichiers restent privés : seuls les co-MJ et les
+              personnes qui ont reçu le système (par code) y ont accès. Ils ne sont pas inclus dans l’export JSON.
+            </p>}
             {helpPdfs.length === 0 ? (
               <p className={`text-[11px] ${t.textMuted} italic`}>Aucun PDF joint.</p>
             ) : (
@@ -503,15 +547,15 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
                     <span className={`flex-1 min-w-0 text-[11px] ${t.textPrimary} truncate`}>{pdf.name || 'aide-memoire.pdf'}</span>
                     <span className="flex items-center gap-3 text-[10px] font-semibold shrink-0">
                         <button type="button" onClick={() => setViewPdf(pdf)} className={t.accent}>Voir</button>
-                        <button type="button" disabled={pdfBusy} onClick={() => setConfirmRemovePdf(pdf.path)} className="text-rose-300 disabled:opacity-40" aria-label={`Retirer ${pdf.name}`}>
+                        {!readOnly && <button type="button" disabled={pdfBusy} onClick={() => setConfirmRemovePdf(pdf.path)} className="text-rose-300 disabled:opacity-40" aria-label={`Retirer ${pdf.name}`}>
                           <Trash2 size={12} />
-                        </button>
+                        </button>}
                     </span>
                   </div>
                 ))}
               </div>
             )}
-            {helpPdfs.length < HELP_PDF_MAX_COUNT && (
+            {!readOnly && helpPdfs.length < HELP_PDF_MAX_COUNT && (
               <label className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${pdfBusy ? 'opacity-40 pointer-events-none' : ''} ${t.accentBg} ${t.accentBorder} ${t.accent}`}>
                 <Upload size={11} /> {pdfBusy ? 'Envoi…' : helpPdfs.length ? 'Ajouter des PDF' : 'Joindre des PDF'}
                 <input
@@ -531,11 +575,12 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
               </label>
             )}
             <span className={`${label} pt-1`}>Articles</span>
-            <p className={hint}>
+            {!readOnly && <p className={hint}>
               Fiches de règles courtes (un titre et un texte) consultables depuis chaque fiche, dans l’aide-mémoire.
               Contrairement au PDF, elles font partie du système : elles sont incluses dans l’export JSON et se mettent à jour
               sur tes fiches à l’enregistrement.
-            </p>
+            </p>}
+            <fieldset disabled={readOnly} className="contents">
             <ListEditor<HbHelpArticle>
               items={s.helpArticles ?? []}
               onChange={v => set('helpArticles', v)}
@@ -554,8 +599,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
                 />
               )}
             />
+            </fieldset>
           </div>
         </CollapsibleCard>
+        </CardLockContext.Provider>
         {viewPdf && (
           <HelpPdfViewer path={viewPdf.path} name={viewPdf.name || 'Aide-mémoire'} onClose={() => setViewPdf(null)} />
         )}
@@ -1234,14 +1281,31 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
         </CollapsibleCard>}
 
         <div className="tab-full pt-2">
-          <DeleteTriggerButton label="Supprimer ce système" onClick={() => setConfirmDelete(true)} />
+          <DeleteTriggerButton label={role === 'editor' ? 'Ne plus être co-MJ' : 'Supprimer ce système'} onClick={() => setConfirmDelete(true)} />
           {confirmDelete && (
             <ConfirmDeleteModal
-              title={`Supprimer le système « ${system.name} » ?`}
+              title={role === 'editor' ? `Ne plus modifier « ${system.name} » ?` : `Supprimer le système « ${system.name} » ?`}
+              confirmLabel={role === 'editor' ? 'Quitter' : undefined}
               onConfirm={async () => { const ok = await onDelete(); if (ok) onClose(); return ok; }}
               onCancel={() => setConfirmDelete(false)}
             >
-              <p>Ses PDF d’aide-mémoire sont supprimés. Les fiches créées avec ce système sont gardées, mais ne suivent plus ses modifications. Les copies déjà reçues par d’autres joueurs restent les leurs.</p>
+              {role === 'owner' && <p>Ses PDF d’aide-mémoire sont supprimés, et ses co-MJ n’y ont plus accès. Les fiches créées avec ce système sont gardées, mais ne suivent plus ses modifications. Les joueurs qui l’ont reçu gardent leur version, qui ne se met plus à jour.</p>}
+              {role === 'editor' && <p>Le système disparaît de ta liste. Tes fiches sont gardées, mais ne suivent plus ses modifications. Son créateur pourra te redonner un code d’édition.</p>}
+              {role === 'reader' && <p>Le système disparaît de ta liste. Tes fiches sont gardées, mais ne suivent plus ses mises à jour. Tu pourras le recevoir à nouveau avec son code.</p>}
+            </ConfirmDeleteModal>
+          )}
+          {confirmRemoveEditor && (
+            <ConfirmDeleteModal
+              title={`Retirer ${confirmRemoveEditor.user_name || 'ce co-MJ'} ?`}
+              confirmLabel="Retirer"
+              onConfirm={async () => {
+                const ok = await onRemoveEditor(confirmRemoveEditor.user_id);
+                if (ok) setEditors(prev => (prev ?? []).filter(e => e.user_id !== confirmRemoveEditor.user_id));
+                return ok;
+              }}
+              onCancel={() => setConfirmRemoveEditor(null)}
+            >
+              <p>Il ne pourra plus modifier ce système, qui disparaît de sa liste. Ses fiches sont gardées, mais ne suivent plus ses modifications.</p>
             </ConfirmDeleteModal>
           )}
           {(() => {
@@ -1260,8 +1324,10 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
         </div>
       </div>
 
-      {/* Barre du bas, toujours visible : enregistrer le système. */}
-      <div className={`shrink-0 pt-2 border-t ${t.cardBorder}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      </CardLockContext.Provider>
+
+      {/* Barre du bas, toujours visible : enregistrer le système (absente en lecture seule). */}
+      {!readOnly && <div className={`shrink-0 pt-2 border-t ${t.cardBorder}`} style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <button
           type="button"
           onClick={save}
@@ -1270,7 +1336,47 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
         >
           <Save size={14} /> {!name.trim() ? 'Nom du système requis' : dirty ? 'Enregistrer' : 'Aucune modification'}
         </button>
-      </div>
+      </div>}
     </div>
+  );
+}
+
+/** Bouton qui crée un code à usage unique (co-MJ, transfert), puis l'affiche avec « Copier ». */
+function AccessCodeButton({ label, note, onCreate }: { label: string; note: string; onCreate: () => Promise<string | null> }) {
+  const t = useThemeClasses();
+  const [code, setCode] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  if (code) {
+    return (
+      <>
+        <div className="flex gap-2">
+          <span className={`${t.inputBg} border ${t.inputBorder} ${t.textPrimary} rounded-lg px-2.5 py-1.5 flex-1 text-center text-base font-mono font-bold tracking-[0.2em] select-all`} aria-label={label}>{code}</span>
+          <button
+            type="button"
+            onClick={async () => { try { await navigator.clipboard.writeText(code); setCopied(true); } catch { /* copie manuelle */ } }}
+            className={`shrink-0 flex items-center gap-1 px-2.5 rounded-lg border text-[10px] font-semibold ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textSecondary}`}
+          >
+            {copied ? <><Check size={11} /> Copié</> : <><Copy size={11} /> Copier</>}
+          </button>
+        </div>
+        <p className="text-[10px] text-amber-200/90">{note}</p>
+      </>
+    );
+  }
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const created = await onCreate();
+        setBusy(false);
+        if (created) { setCode(formatShareCode(created)); setCopied(false); }
+      }}
+      className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border ${t.btnSecondaryBg} ${t.btnSecondaryBorder} text-[11px] font-semibold ${t.textSecondary} disabled:opacity-40`}
+    >
+      <UserRoundCog size={11} /> {busy ? 'Création…' : label}
+    </button>
   );
 }

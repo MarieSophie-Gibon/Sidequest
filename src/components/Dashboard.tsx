@@ -15,8 +15,9 @@ import { useSwipeOpen } from '../hooks/useSwipeOpen';
 import { ConfirmDeleteModal } from './modals/ConfirmDeleteModal';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystemRecord, HomebrewStructure } from '../systems/homebrew/types';
-import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
+import { characterShowsHp, characterSystemLabel, systemRoleOf } from '../systems/homebrew/presets';
 import { SharedCharactersSection } from './SharedCharactersSection';
+import { HbSelect } from './homebrew/ui';
 import { avatarImageStyle } from '../utils/avatarFrame';
 import { formatShareCode, normalizeShareCode, SHARE_CODE_LENGTH } from '../utils/shareCode';
 
@@ -39,6 +40,8 @@ interface Props {
   gameSystems: GameSystemRecord[];
   /** Copies reçues dont l'original a changé (id → version de l'original). */
   systemUpdates: Record<string, number>;
+  /** Utilisateur connecté : rôle sur chaque système (créateur, co-MJ, lecture seule). */
+  userId?: string;
   /** Nouveau modèle depuis la création du héros : ouvre sa configuration, le héros est créé ensuite. */
   onStartNewModel: (modelName: string, heroName: string, heroRace: string) => Promise<boolean>;
   /** Ouvre un modèle dans l'éditeur de systèmes. */
@@ -51,7 +54,7 @@ interface Props {
 
 export function Dashboard({
   characters, sharedCharacters, onLeaveShare, campaigns, onCreateCampaign, onRenameCampaign, onDeleteCampaign, onAssignCampaign,
-  emailConfirmed, onLoadCharacter, onDeleteCharacter, onCreateCharacter, gameSystems, systemUpdates, onStartNewModel, onOpenGameSystem, onImportSystem, onRedeemShareCode,
+  emailConfirmed, onLoadCharacter, onDeleteCharacter, onCreateCharacter, gameSystems, systemUpdates, userId, onStartNewModel, onOpenGameSystem, onImportSystem, onRedeemShareCode,
 }: Props) {
   const [isCreateHeroModalOpen, setIsCreateHeroModalOpen] = useState(false);
   const [newHeroNameInput, setNewHeroNameInput] = useState('Nouveau Héros');
@@ -149,6 +152,7 @@ export function Dashboard({
             </h3>
             {gameSystems.map(sys => {
               const used = characters.filter(c => c.game_system_id === sys.id).length;
+              const role = systemRoleOf(sys, userId);
               return (
                 <button
                   key={sys.id}
@@ -175,7 +179,7 @@ export function Dashboard({
                   <span className={`flex-1 min-w-0 ${sys.illustration_url ? '-ml-5 py-2.5 relative' : ''}`}>
                     <span className="flex items-center gap-2 min-w-0">
                       <span className={`text-xs font-bold ${t.textPrimary} truncate`}>{sys.name}</span>
-                      <span className="shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none text-emerald-300 bg-emerald-500/12 border-emerald-400/35">Modèle</span>
+                      <span className="shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none text-emerald-300 bg-emerald-500/12 border-emerald-400/35">{role === 'editor' ? 'Co-MJ' : role === 'reader' ? 'Lecture seule' : 'Modèle'}</span>
                       {systemUpdates[sys.id] && (
                         <span className="shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none text-sky-300 bg-sky-500/12 border-sky-400/40">Mise à jour</span>
                       )}
@@ -267,7 +271,7 @@ export function Dashboard({
             <h3 className={`text-sm font-bold ${t.textPrimary} flex items-center gap-2`}><KeyRound size={15} className={t.accent} /> Code de partage</h3>
             <p className={`text-[11px] ${t.textMuted}`}>
               Saisis le code reçu : la fiche d’un joueur (tu la suis en lecture seule, comme MJ) ou un système de jeu
-              (tu en reçois ta propre copie dans « Systèmes homebrew »).
+              (en lecture seule, ou à modifier si son créateur t’a donné un code de co-MJ).
             </p>
             <input
               autoFocus
@@ -343,14 +347,10 @@ export function Dashboard({
               <div className="space-y-2">
                 <label className={`text-[10px] ${t.textMuted} uppercase font-semibold block`}>Modèle de fiche</label>
                 {gameSystems.length > 0 && (
-                  <select
-                    value={modelId}
-                    onChange={(e) => setModelId(e.target.value)}
-                    className={`${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl p-2.5 w-full text-sm focus:outline-none`}
-                  >
+                  <HbSelect className="w-full" aria-label="Modèle de fiche" value={modelId} onChange={(e) => setModelId(e.target.value)}>
                     <option value="">Choisir un modèle…</option>
                     {gameSystems.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-                  </select>
+                  </HbSelect>
                 )}
                 {newModelOpen ? (
                   <div className={`${t.inputBg} border ${t.cardBorder} rounded-xl p-2.5 space-y-2`}>

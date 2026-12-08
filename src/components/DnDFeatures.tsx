@@ -321,7 +321,7 @@ export function DnDFeatures({
             <button type="button" onClick={() => onOpenEditResource(res)} className={`flex-1 min-w-0 flex items-center gap-1.5 text-left text-xs font-semibold ${t.textPrimary} uppercase tracking-wider`}>
               <Zap size={14} className="shrink-0" /><span className="truncate">{res.name}</span>
             </button>
-            <ResourceTracker resource={res} onDelta={onUpdateResourceCurrent} onSetCurrent={onSetResourceCurrent} onToggleBullet={onToggleResourceBullet} onSetBulletValues={onSetResourceBulletValues} />
+            <ResourceTracker resource={res} onDelta={onUpdateResourceCurrent} onSetCurrent={onSetResourceCurrent} onToggleBullet={onToggleResourceBullet} onSetBulletValues={onSetResourceBulletValues} onEdit={onOpenEditResource} />
             {onOpenAddResource && <button onClick={onOpenAddResource} aria-label="Ajouter une ressource" className={`w-6 h-6 shrink-0 flex items-center justify-center rounded-xl ${t.cardBg} border ${t.cardBorder} ${t.accent} shadow-md hover:brightness-110 active:scale-90 transition-all`}><CirclePlus size={16} /></button>}
           </div>
         );
@@ -338,7 +338,7 @@ export function DnDFeatures({
             {resources.map(res => (
               <div key={res.id} className={`${t.inputBg} rounded-xl px-3 py-2 border ${t.cardBorder} flex items-center justify-between gap-2`}>
                 <span onClick={() => onOpenEditResource(res)} className={`text-xs font-bold ${t.textPrimary} cursor-pointer`}>{res.name}</span>
-                <ResourceTracker resource={res} onDelta={onUpdateResourceCurrent} onSetCurrent={onSetResourceCurrent} onToggleBullet={onToggleResourceBullet} onSetBulletValues={onSetResourceBulletValues} />
+                <ResourceTracker resource={res} onDelta={onUpdateResourceCurrent} onSetCurrent={onSetResourceCurrent} onToggleBullet={onToggleResourceBullet} onSetBulletValues={onSetResourceBulletValues} onEdit={onOpenEditResource} />
               </div>
             ))}
           </div>

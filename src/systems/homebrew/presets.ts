@@ -1,7 +1,7 @@
 import { PF1_SKILLS } from '../pf1e/data/skills';
 import { GAME_SYSTEM_LABELS, type GameSystem } from '../../types/rpg.types';
 import { applyStructure, normalizeHomebrewData, powersConfigOf, type HbPower, type HomebrewData } from './sheet';
-import type { HbBioColumn, HbBioField, HbCategoryKey, HbCurrency, HbCurrencyMode, HbFeatureType, HbHomeBlock, HbHpConfig, HbItemCategory, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure } from './types';
+import type { HbBioColumn, HbBioField, HbCategoryKey, HbCurrency, HbCurrencyMode, HbFeatureType, HbHomeBlock, HbHpConfig, GameSystemRecord, HbItemCategory, HbResource, HbRest, HbSpellField, HbSpellMode, HbIdentityField, HbSpecial, HbSpecialKind, HomebrewBase, HomebrewStructure, SystemRole } from './types';
 
 /** Identifiant court et stable pour un nouvel élément de structure. */
 export function newId(): string {
@@ -165,6 +165,19 @@ export function canAddResource(structure: HomebrewStructure, sheetResourceCount:
   if (!resourcesEnabled(structure)) return false;
   const planned = (structure.resources ?? []).filter(r => r.name.trim()).length;
   return planned === 0 || sheetResourceCount < planned;
+}
+
+/** Affichage imposé par le MJ pour une ressource prévue du même nom (undefined = libre). */
+export function plannedDisplayOf(planned: HbResource[] | undefined, name: string): 'bullets' | 'valued' | undefined {
+  const key = name.trim().toLowerCase();
+  const match = key ? planned?.find(r => r.name.trim().toLowerCase() === key) : undefined;
+  return match ? (match.display ?? 'bullets') : undefined;
+}
+
+/** Rôle de l'utilisateur sur un système de sa liste (créateur, co-MJ ou joueur en lecture seule). */
+export function systemRoleOf(system: Pick<GameSystemRecord, 'owner_id' | 'copied_from'>, userId: string | undefined): SystemRole {
+  if (system.owner_id !== userId) return 'editor';
+  return system.copied_from ? 'reader' : 'owner';
 }
 
 /** L'onglet Capacités existe-t-il ? (capacités ou ressources). */

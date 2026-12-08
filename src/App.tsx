@@ -31,7 +31,7 @@ import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
 import { featureRoll, normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
 import { helpPdfsOf } from './systems/homebrew/helpPdf';
-import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, purseCoinsOf, resourcesEnabled, canAddResource, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
+import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, purseCoinsOf, resourcesEnabled, canAddResource, plannedDisplayOf, systemRoleOf, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
 import { DnDNotes } from './components/DnDNotes';
@@ -166,12 +166,13 @@ export default function App() {
   const userId = auth.user?.id;
 
   /**
-   * Code de partage saisi à l'accueil : fiche d'un joueur (accès MJ en lecture seule, ouverte aussitôt)
-   * ou système homebrew (copie ajoutée aux modèles, ouverte dans l'éditeur). Renvoie false si refusé.
+   * Code de partage saisi à l'accueil : fiche d'un joueur (accès MJ en lecture seule, ouverte aussitôt),
+   * système homebrew (copie en lecture seule), code de co-MJ ou de transfert (l'original, modifiable).
+   * Le système est ensuite ouvert. Renvoie false si refusé.
    */
   const redeemShareCode = async (code: string): Promise<boolean> => {
     const { data: result, error } = await supabase.rpc('redeem_share_code', { p_code: code });
-    const target = result as { kind: 'character' | 'system' | 'transfer'; id: string } | null;
+    const target = result as { kind: 'character' | 'system' | 'transfer' | 'editor'; id: string } | null;
     if (error || !target?.id) {
       showAlert('Code de partage', error?.message || 'Ce code est invalide, a expiré ou a été révoqué.');
       return false;
@@ -180,19 +181,20 @@ export default function App() {
       await data.openReceivedCharacter(target.id);
       return true;
     }
-    if (target.kind === 'transfer') {
-      const received = await gameSystems.receiveTransfer(target.id);
+    if (target.kind === 'transfer' || target.kind === 'editor') {
+      const received = await gameSystems.receiveOriginal(target.id);
       if (!received) return false;
       if (received.merged) await data.fetchCharactersList();
-      showAlert('Système transféré', received.merged
-        ? `« ${received.system.name} » est maintenant à toi. Ta copie a été fusionnée : tes fiches utilisent désormais ce système, dans sa version actuelle.`
-        : `« ${received.system.name} » est maintenant à toi : tes modifications pourront être reprises par les joueurs qui l’ont reçu.`);
+      const merged = received.merged ? ' Ta copie a été fusionnée : tes fiches utilisent désormais ce système, dans sa version actuelle.' : '';
+      showAlert(target.kind === 'editor' ? 'Tu es co-MJ' : 'Système transféré', target.kind === 'editor'
+        ? `Tu peux maintenant modifier « ${received.system.name} » : les joueurs qui l’ont reçu pourront reprendre tes modifications.${merged}`
+        : `« ${received.system.name} » est maintenant à toi : tes modifications pourront être reprises par les joueurs qui l’ont reçu.${merged}`);
       setEditingSystemId(received.system.id);
       return true;
     }
     const copy = await gameSystems.receiveSystem(target.id);
     if (!copy) return false;
-    showAlert('Système reçu', `« ${copy.name} » est maintenant dans tes systèmes homebrew. Tu peux créer un héros avec, ou le partager à ton tour.`);
+    showAlert('Système reçu', `« ${copy.name} » est maintenant dans tes systèmes homebrew, en lecture seule : tu peux créer un héros avec, et le mettre à jour quand son créateur le modifie.`);
     setEditingSystemId(copy.id);
     return true;
   };
@@ -544,7 +546,10 @@ export default function App() {
                 }
                 return ok;
               }}
-              onDelete={() => gameSystems.deleteSystem(editingSystem.id)}
+              role={systemRoleOf(editingSystem, userId)}
+              onDelete={() => systemRoleOf(editingSystem, userId) === 'editor' ? gameSystems.leaveSystem(editingSystem.id) : gameSystems.deleteSystem(editingSystem.id)}
+              onFetchEditors={() => gameSystems.fetchEditors(editingSystem.id)}
+              onRemoveEditor={(editorId) => gameSystems.removeEditor(editingSystem.id, editorId)}
               onRegenerateCode={() => gameSystems.regenerateShareCode(editingSystem.id)}
               onAddHelpPdfs={(files) => gameSystems.addHelpPdfs(editingSystem.id, files)}
               onRemoveHelpPdf={(path) => gameSystems.removeHelpPdf(editingSystem.id, path)}
@@ -558,7 +563,7 @@ export default function App() {
                 showAlert('Système mis à jour', `« ${updated.name} » a repris la dernière version de l’original, ainsi que les fiches qui l’utilisent.`);
                 return true;
               }}
-              onCreateTransferCode={() => gameSystems.createTransferCode(editingSystem.id)}
+              onCreateAccessCode={(kind) => gameSystems.createAccessCode(editingSystem.id, kind)}
               onError={showAlert}
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}
               heroName={pendingHero?.name}
@@ -586,6 +591,7 @@ export default function App() {
               onCreateCharacter={(name, race, system, homebrew) => data.handleCreateCharacter(name, race, system, homebrew)}
               gameSystems={gameSystems.systems}
               systemUpdates={gameSystems.updates}
+              userId={userId}
               onStartNewModel={async (modelName, heroName, heroRace) => {
                 // Tout nouveau modèle part de « Libre » (caractéristiques, Race et Classe de D&D par défaut).
                 const model = await gameSystems.createSystem(modelName, 'libre');
@@ -786,7 +792,7 @@ export default function App() {
                     onOpenEditResource={(res) => {
                       data.setNewResource({
                         id: res.id, name: res.name, max: res.max, current: res.current, recharge: res.recharge ?? 'LONG_REST',
-                        ...(hbData && { display: res.display ?? 'bullets', bullets: res.bullets ?? null, rest_id: res.rest_id ?? null, rest_amount: res.rest_amount ?? null }),
+                        ...(hbData && { display: plannedDisplayOf(hbData.structure.resources, res.name) ?? res.display ?? 'bullets', bullets: res.bullets ?? null, rest_id: res.rest_id ?? null, rest_amount: res.rest_amount ?? null }),
                       });
                       setModalType('add_resource');
                     }}
@@ -977,7 +983,7 @@ export default function App() {
             <AddFeatureModal perDayOnly={!!pf1Data} typeOptions={hbData ? featureTypesOf(hbData.structure) : undefined} newFeature={data.newFeature} setNewFeature={data.setNewFeature} resources={data.resources} onSubmit={(e) => { data.handleSaveFeature(e); setModalType(null); }} onDelete={data.handleDeleteFeature} onClose={() => setModalType(null)} />
           )}
           {modalType === 'add_resource' && (
-            <AddResourceModal perDayOnly={!!pf1Data} hbRests={hbData ? (restsEnabled(hbData.structure) ? restsOf(hbData.structure) : []) : undefined} newResource={data.newResource} setNewResource={data.setNewResource} onSubmit={async (e) => { const ok = await data.handleSaveResource(e); if (ok) setModalType(null); }} onDelete={async (id) => { await data.handleDeleteResource(id); setModalType(null); }} onClose={() => setModalType(null)} />
+            <AddResourceModal perDayOnly={!!pf1Data} hbRests={hbData ? (restsEnabled(hbData.structure) ? restsOf(hbData.structure) : []) : undefined} plannedResources={hbData?.structure.resources} newResource={data.newResource} setNewResource={data.setNewResource} onSubmit={async (e) => { const ok = await data.handleSaveResource(e); if (ok) setModalType(null); }} onDelete={async (id) => { await data.handleDeleteResource(id); setModalType(null); }} onClose={() => setModalType(null)} />
           )}
           {modalType === 'edit_spell_slot' && (
             <EditSpellSlotModal

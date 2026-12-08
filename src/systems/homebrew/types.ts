@@ -255,6 +255,15 @@ export interface HelpPdf {
   name: string;
 }
 
+/**
+ * Rôle de l'utilisateur sur un système : créateur, co-MJ (modifie l'original) ou joueur (copie reçue par code,
+ * en lecture seule, mise à jour depuis l'original).
+ */
+export type SystemRole = 'owner' | 'editor' | 'reader';
+
+/** Co-MJ d'un système (table game_system_editors). */
+export interface SystemEditor { user_id: string; user_name: string | null; created_at: string }
+
 /** Système tel que stocké en base (table game_systems). */
 export interface GameSystemRecord {
   id: string;
