@@ -1,12 +1,15 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, Download, FileText, RefreshCw, Save, Trash2, Upload } from 'lucide-react';
-import { HELP_PDF_MAX_BYTES } from '../../systems/homebrew/helpPdf';
+import { ArrowLeft, BookMarked, Camera, Check, Copy, Crop, Download, FileText, RefreshCw, Save, Trash2, Upload } from 'lucide-react';
+import { HELP_PDF_MAX_BYTES, HELP_PDF_MAX_COUNT, helpPdfsOf } from '../../systems/homebrew/helpPdf';
 import { HelpPdfViewer } from './HelpPdfViewer';
+import { AvatarFrameEditor } from '../modals/AvatarFrameEditor';
+import { avatarImageStyle, isDefaultAvatarFrame, type AvatarFrame } from '../../utils/avatarFrame';
+import { prepareIllustration } from '../../utils/illustration';
 import { exportSystem, systemFileName } from '../../systems/homebrew/exchange';
 import { DEFAULT_SAVE_MAX, saveIsComputed } from '../../systems/homebrew/sheet';
 import { formatShareCode } from '../../utils/shareCode';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
-import type { GameSystemRecord, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
+import type { GameSystemRecord, HelpPdf, HbAttackType, HbBioField, HbFeatureTerm, HbFeatureType, HbGaugeDisplay, HbGaugePlacement, HbHelpArticle, HbHpConfig, HbSaveDisplay, HbItemCategory, HbRest, HbRestGain, HbCategoryKey, HbModifierRule, HbSections, HbSpecial, HomebrewStructure } from '../../systems/homebrew/types';
 import { BIO_COLUMN_FIELDS, bioFieldsOf, CATEGORY_KEYS, categoriesOf, hpConfigOf, newId, removeSpecial, removeStat, SPECIAL_CATALOG, toggleCategory, prefillDnd, setBaseBonus, BASE_BONUS_FREE, identityFieldsOf, setIdentityFields, DEFAULT_IDENTITY_FIELDS, featureTypesOf, featuresTabShown, HOME_BLOCK_KEYS, HOME_BLOCK_LABELS, homeBlocksOf, migrateLegacyPowers, resourcesEnabled, restsOf, restsEnabled, SPELL_FIELD_KEYS, SPELL_FIELD_LABELS, spellFieldsOf, spellModeOf, itemCategoriesOf, purseModeOf, setPurseMode } from '../../systems/homebrew/presets';
 import { Pf1Collapsible } from '../pf1e/ui';
 import { ListEditor } from './ListEditor';
@@ -19,8 +22,12 @@ interface Props {
   /** Nouveau code de partage (l'ancien cesse de fonctionner). */
   onRegenerateCode: () => Promise<GameSystemRecord | null>;
   /** Joint ou remplace le PDF d'aide-mémoire (enregistré tout de suite). */
-  onSetHelpPdf: (file: File) => Promise<boolean>;
-  onRemoveHelpPdf: () => Promise<boolean>;
+  onAddHelpPdfs: (files: File[]) => Promise<boolean>;
+  onRemoveHelpPdf: (path: string) => Promise<boolean>;
+  /** Illustration du système (enregistrée aussitôt) ; url null = la retirer. */
+  onSetIllustration: (illustration: { url: string | null; frame: AvatarFrame | null }) => Promise<boolean>;
+  /** Message d'erreur (fichier refusé…). */
+  onError: (title: string, text: string) => void;
   onClose: () => void;
   /** Création d'un héros en cours : nom du héros et création une fois le modèle configuré. */
   heroName?: string;
@@ -59,7 +66,7 @@ const SECTION_LABELS: Record<Exclude<keyof HbSections, 'powers'>, string> = {
 };
 
 /** Éditeur d'un système homebrew (lot 1) : général + structure de la fiche. */
-export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onSetHelpPdf, onRemoveHelpPdf, onClose, heroName, onCreateHero }: Props) {
+export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, onAddHelpPdfs, onRemoveHelpPdf, onSetIllustration, onError, onClose, heroName, onCreateHero }: Props) {
   const t = useThemeClasses();
   const [name, setName] = useState(system.name);
   const [description, setDescription] = useState(system.description ?? '');
@@ -72,8 +79,11 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
   const [codeCopied, setCodeCopied] = useState(false);
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
-  const [viewPdf, setViewPdf] = useState(false);
-  const [confirmRemovePdf, setConfirmRemovePdf] = useState(false);
+  const [illustrationBusy, setIllustrationBusy] = useState(false);
+  const [framing, setFraming] = useState(false);
+  const [viewPdf, setViewPdf] = useState<HelpPdf | null>(null);
+  /** Chemin du PDF dont on confirme le retrait. */
+  const [confirmRemovePdf, setConfirmRemovePdf] = useState<string | null>(null);
 
   // Absent tant que la migration des codes de partage n'est pas appliquée en base.
   const shareCode = system.share_code ? formatShareCode(system.share_code) : null;
@@ -148,7 +158,8 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
     edit(setBaseBonus(s, value || null));
   };
   const articleCount = s.helpArticles?.length ?? 0;
-  const helpSummary = [system.help_pdf_path ? 'PDF' : '', articleCount ? `${articleCount} article${articleCount > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') || 'vide';
+  const helpPdfs = helpPdfsOf(system);
+  const helpSummary = [helpPdfs.length ? `${helpPdfs.length} PDF` : '', articleCount ? `${articleCount} article${articleCount > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ') || 'vide';
   const identityFields = identityFieldsOf(s);
   const bioFields = bioFieldsOf(s);
   const missingBio = BIO_COLUMN_FIELDS.filter(d => !bioFields.some(f => f.column === d.column));
@@ -268,6 +279,67 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
       <div className="flex-1 min-h-0 overflow-y-auto space-y-2 pb-6 tab-grid">
         <Pf1Collapsible title="Général" defaultOpen>
           <div className="space-y-2">
+            <div>
+              <span className={label}>Illustration</span>
+              <div className="flex gap-3 items-center">
+                <div className={`relative w-28 h-20 shrink-0 rounded-2xl border ${t.cardBorder} ${t.inputBg} overflow-hidden flex items-center justify-center cursor-pointer ${illustrationBusy ? 'opacity-50' : ''}`}>
+                  {system.illustration_url ? (
+                    <img src={system.illustration_url} alt="Illustration du système" className="w-full h-full object-cover" style={avatarImageStyle(system.illustration_frame)} />
+                  ) : (
+                    <BookMarked size={26} className="text-emerald-300/70" />
+                  )}
+                  <span className="absolute bottom-1 right-1 bg-black/55 text-white rounded-lg p-1"><Camera size={12} /></span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={illustrationBusy}
+                    aria-label={system.illustration_url ? 'Changer l’illustration' : 'Ajouter une illustration'}
+                    className="absolute inset-0 opacity-0 cursor-pointer z-10"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      setIllustrationBusy(true);
+                      const prepared = await prepareIllustration(file);
+                      if ('error' in prepared) onError('Illustration', prepared.error);
+                      // Nouvelle image : l'ancien cadrage ne s'applique plus.
+                      else if (await onSetIllustration({ url: prepared.dataUrl, frame: null })) setFraming(false);
+                      setIllustrationBusy(false);
+                    }}
+                  />
+                </div>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <p className={hint}>Affichée sur la carte du système, à l’accueil. Les personnes qui reçoivent le système la reçoivent aussi.</p>
+                  {system.illustration_url && (
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
+                      <button type="button" onClick={() => setFraming(f => !f)} className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${t.accent} hover:opacity-80`}>
+                        <Crop size={11} /> Cadrer
+                      </button>
+                      <button
+                        type="button"
+                        disabled={illustrationBusy}
+                        onClick={async () => { setFraming(false); setIllustrationBusy(true); await onSetIllustration({ url: null, frame: null }); setIllustrationBusy(false); }}
+                        className="text-[10px] font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 disabled:opacity-40"
+                      >
+                        Retirer
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              {framing && system.illustration_url && (
+                <div className="mt-2">
+                  <AvatarFrameEditor
+                    src={system.illustration_url}
+                    frame={system.illustration_frame}
+                    onCancel={() => setFraming(false)}
+                    onSave={async frame => {
+                      if (await onSetIllustration({ url: system.illustration_url ?? null, frame: isDefaultAvatarFrame(frame) ? null : frame })) setFraming(false);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
             <div><span className={label}>Nom</span><input value={name} maxLength={80} onChange={e => { setName(e.target.value); setDirty(true); }} className={input} /></div>
             <div>
               <span className={label}>Description</span>
@@ -320,47 +392,61 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
           <div className="space-y-2">
             <span className={label}>PDF des règles</span>
             <p className={hint}>
-              Joins les règles (PDF, {HELP_PDF_MAX_BYTES / 1024 / 1024} Mo au plus) : un bouton « Aide-mémoire » l’ouvre depuis chaque fiche
-              de ce système. Le fichier reste privé : seules les personnes qui ont reçu le système (par code) y ont accès,
-              chacune avec sa propre copie. Il n’est pas inclus dans l’export JSON.
+              Joins les règles ou des annexes (PDF, {HELP_PDF_MAX_BYTES / 1024 / 1024} Mo au plus chacun, {HELP_PDF_MAX_COUNT} au plus) :
+              ils s’ouvrent depuis l’aide-mémoire de chaque fiche de ce système. Les fichiers restent privés : seules les personnes
+              qui ont reçu le système (par code) y ont accès, chacune avec sa propre copie. Ils ne sont pas inclus dans l’export JSON.
             </p>
-            {system.help_pdf_path ? (
-              <div className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-2.5 py-2`}>
-                <FileText size={14} className="text-rose-300 shrink-0" />
-                <span className={`flex-1 min-w-0 text-[11px] ${t.textPrimary} truncate`}>{system.help_pdf_name || 'aide-memoire.pdf'}</span>
-                <button type="button" onClick={() => setViewPdf(true)} className={`text-[10px] font-semibold ${t.accent}`}>Voir</button>
-              </div>
-            ) : (
+            {helpPdfs.length === 0 ? (
               <p className={`text-[11px] ${t.textMuted} italic`}>Aucun PDF joint.</p>
+            ) : (
+              <div className="space-y-1.5">
+                {helpPdfs.map(pdf => (
+                  <div key={pdf.path} className={`flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-2.5 py-2`}>
+                    <FileText size={14} className="text-rose-300 shrink-0" />
+                    <span className={`flex-1 min-w-0 text-[11px] ${t.textPrimary} truncate`}>{pdf.name || 'aide-memoire.pdf'}</span>
+                    {confirmRemovePdf === pdf.path ? (
+                      <span className="flex items-center gap-3 text-[10px] font-semibold shrink-0">
+                        <button type="button" onClick={() => setConfirmRemovePdf(null)} className={t.textMuted}>Annuler</button>
+                        <button
+                          type="button"
+                          disabled={pdfBusy}
+                          onClick={async () => { setPdfBusy(true); await onRemoveHelpPdf(pdf.path); setPdfBusy(false); setConfirmRemovePdf(null); }}
+                          className="text-rose-300 disabled:opacity-40"
+                        >
+                          Retirer
+                        </button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-3 text-[10px] font-semibold shrink-0">
+                        <button type="button" onClick={() => setViewPdf(pdf)} className={t.accent}>Voir</button>
+                        <button type="button" disabled={pdfBusy} onClick={() => setConfirmRemovePdf(pdf.path)} className="text-rose-300 disabled:opacity-40" aria-label={`Retirer ${pdf.name}`}>
+                          <Trash2 size={12} />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
             )}
-            <div className="flex gap-2">
-              <label className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${pdfBusy ? 'opacity-40 pointer-events-none' : ''} ${t.accentBg} ${t.accentBorder} ${t.accent}`}>
-                <Upload size={11} /> {pdfBusy ? 'Envoi…' : system.help_pdf_path ? 'Remplacer' : 'Joindre un PDF'}
+            {helpPdfs.length < HELP_PDF_MAX_COUNT && (
+              <label className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${pdfBusy ? 'opacity-40 pointer-events-none' : ''} ${t.accentBg} ${t.accentBorder} ${t.accent}`}>
+                <Upload size={11} /> {pdfBusy ? 'Envoi…' : helpPdfs.length ? 'Ajouter des PDF' : 'Joindre des PDF'}
                 <input
                   type="file"
                   accept="application/pdf,.pdf"
+                  multiple
                   className="hidden"
                   onChange={async (e) => {
-                    const file = e.target.files?.[0];
+                    const files = Array.from(e.target.files ?? []);
                     e.target.value = '';
-                    if (!file) return;
+                    if (!files.length) return;
                     setPdfBusy(true);
-                    await onSetHelpPdf(file);
+                    await onAddHelpPdfs(files);
                     setPdfBusy(false);
                   }}
                 />
               </label>
-              {system.help_pdf_path && (confirmRemovePdf ? (
-                <span className="flex items-center gap-3 px-2 text-[11px] font-semibold">
-                  <button type="button" onClick={() => setConfirmRemovePdf(false)} className={t.textMuted}>Annuler</button>
-                  <button type="button" onClick={async () => { setPdfBusy(true); await onRemoveHelpPdf(); setPdfBusy(false); setConfirmRemovePdf(false); }} className="text-rose-300">Retirer</button>
-                </span>
-              ) : (
-                <button type="button" disabled={pdfBusy} onClick={() => setConfirmRemovePdf(true)} className="px-3 py-1.5 rounded-xl border border-rose-400/40 bg-rose-500/10 text-rose-300 text-[11px] font-semibold disabled:opacity-40">
-                  Retirer
-                </button>
-              ))}
-            </div>
+            )}
             <span className={`${label} pt-1`}>Articles</span>
             <p className={hint}>
               Fiches de règles courtes (un titre et un texte) consultables depuis chaque fiche, dans l’aide-mémoire.
@@ -387,8 +473,8 @@ export function GameSystemEditor({ system, onSave, onDelete, onRegenerateCode, o
             />
           </div>
         </Pf1Collapsible>
-        {viewPdf && system.help_pdf_path && (
-          <HelpPdfViewer path={system.help_pdf_path} name={system.help_pdf_name || 'Aide-mémoire'} onClose={() => setViewPdf(false)} />
+        {viewPdf && (
+          <HelpPdfViewer path={viewPdf.path} name={viewPdf.name || 'Aide-mémoire'} onClose={() => setViewPdf(null)} />
         )}
 
         <Pf1Collapsible title={`Identité (${identityFields.length})`}>

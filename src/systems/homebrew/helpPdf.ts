@@ -3,7 +3,11 @@
  * de son propriétaire (<user_id>/<uuid>.pdf). Voir la migration system_help_pdf.
  */
 
+import type { GameSystemRecord, HelpPdf } from './types';
+
 export const HELP_PDF_BUCKET = 'system-files';
+/** Nombre maximal de PDF par système (identique à la contrainte en base). */
+export const HELP_PDF_MAX_COUNT = 20;
 /** Taille maximale (identique à la limite du bucket). */
 export const HELP_PDF_MAX_BYTES = 20 * 1024 * 1024;
 /** Durée de validité d'un lien de lecture. */
@@ -26,6 +30,11 @@ export function newHelpPdfPath(userId: string): string {
 /** Le fichier est-il dans le dossier de l'utilisateur (il peut alors le supprimer) ? */
 export function isOwnHelpPdf(path: string | null | undefined, userId: string | undefined): boolean {
   return !!path && !!userId && path.startsWith(`${userId}/`);
+}
+
+/** PDF d'aide-mémoire du système (liste vide si aucun, ou si la base n'est pas encore à jour). */
+export function helpPdfsOf(system: Pick<GameSystemRecord, 'help_pdfs'> | null | undefined): HelpPdf[] {
+  return Array.isArray(system?.help_pdfs) ? system.help_pdfs.filter(p => p && typeof p.path === 'string') : [];
 }
 
 /** Nom affiché (et enregistré) : nom d'origine du fichier, 200 caractères au plus. */

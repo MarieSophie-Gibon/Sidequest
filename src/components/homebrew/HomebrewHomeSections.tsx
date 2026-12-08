@@ -8,14 +8,14 @@ import { DetailRow, HomebrewDetailModal } from './HomebrewDetailModal';
 import { HelpPdfViewer } from './HelpPdfViewer';
 import { HomebrewGauge } from './HomebrewGauge';
 import { ModalHeader } from '../modals/ModalControls';
-import type { HbSpecial } from '../../systems/homebrew/types';
+import type { HbSpecial, HelpPdf } from '../../systems/homebrew/types';
 import { homeBlocksOf, purseCoinsOf, purseTitleOf } from '../../systems/homebrew/presets';
 
 interface Props {
   data: HomebrewData;
   onChange: (next: HomebrewData) => void;
   /** PDF d'aide-mémoire du système (fiche de son propriétaire uniquement). */
-  helpPdf?: { path: string; name: string };
+  helpPdfs?: HelpPdf[];
 }
 
 /**
@@ -23,7 +23,7 @@ interface Props {
  * une seule devise sur une ligne, ou plusieurs pièces sous le nom de la bourse. Les montants se
  * modifient directement, ou par le bouton ± (ajouter / dépenser). Rien sans monnaie.
  */
-export function HomebrewPurse({ data, onChange }: Omit<Props, 'helpPdf'>) {
+export function HomebrewPurse({ data, onChange }: Omit<Props, 'helpPdfs'>) {
   const t = useThemeClasses();
   const [moving, setMoving] = useState(false);
   const { structure, values } = data;
@@ -77,7 +77,7 @@ export function HomebrewPurse({ data, onChange }: Omit<Props, 'helpPdf'>) {
 }
 
 /** Ajouter ou dépenser un montant dans une monnaie de la bourse (refusé si la bourse ne suffit pas). */
-function PurseMoveModal({ data, onChange, onClose }: Omit<Props, 'helpPdf'> & { onClose: () => void }) {
+function PurseMoveModal({ data, onChange, onClose }: Omit<Props, 'helpPdfs'> & { onClose: () => void }) {
   const t = useThemeClasses();
   const coins = purseCoinsOf(data.structure);
   const [amountInput, setAmountInput] = useState('');
@@ -153,7 +153,7 @@ function PurseMoveModal({ data, onChange, onClose }: Omit<Props, 'helpPdf'> & { 
  * Valeurs de défense et combat : en haut de l'onglet Capacités, et sur l'accueil si le MJ l'a choisi.
  * Rien n'est affiché si le système n'en a pas.
  */
-export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>) {
+export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdfs'>) {
   const t = useThemeClasses();
   const [openCombat, setOpenCombat] = useState<string | null>(null);
   const { values } = data;
@@ -207,65 +207,84 @@ export function HomebrewCombatValues({ data, onChange }: Omit<Props, 'helpPdf'>)
   );
 }
 
-/** Aide-mémoire du système (PDF et articles) : tout en bas de l'accueil de la fiche, si le MJ l'affiche. */
-export function HomebrewHelpSection({ data, helpPdf }: Pick<Props, 'data' | 'helpPdf'>) {
+/**
+ * Aide-mémoire du système : tout en bas de l'accueil de la fiche, si le MJ l'affiche.
+ * Les documents PDF et les articles sont présentés dans deux blocs séparés.
+ */
+export function HomebrewHelpSection({ data, helpPdfs = [] }: Pick<Props, 'data' | 'helpPdfs'>) {
   const t = useThemeClasses();
-  const [showHelp, setShowHelp] = useState(false);
+  const [viewPdf, setViewPdf] = useState<HelpPdf | null>(null);
   const [openArticle, setOpenArticle] = useState<string | null>(null);
   const articles = data.structure.helpArticles ?? [];
   const show = homeBlocksOf(data.structure);
   const card = `${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`;
   const heading = `flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider ${t.textPrimary} mb-2.5`;
+  const subheading = `flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider ${t.textMuted} mb-1.5`;
+
+  if (!show.help || (helpPdfs.length === 0 && articles.length === 0)) return null;
 
   return (
     <>
-      {show.help && (helpPdf || articles.length > 0) && (
-        <section className={`${card} border-rose-400/25 bg-rose-500/5`}>
-          <h4 className={heading}><BookOpen size={12} /> Aide-mémoire</h4>
-          <div className="space-y-1.5">
-            {helpPdf && (
-              <button
-                type="button"
-                onClick={() => setShowHelp(true)}
-                className={`w-full flex items-center gap-2 ${t.inputBg} border ${t.cardBorder} rounded-xl px-3 py-1.5 text-left active:scale-[0.99] transition-all`}
-              >
-                <FileText size={13} className="text-rose-300 shrink-0" />
-                <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{helpPdf.name}</span>
-                <span className="text-[10px] font-semibold text-rose-300 shrink-0">PDF</span>
-              </button>
-            )}
-            {articles.map(a => {
-              const open = openArticle === a.id;
-              const title = <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{a.name || 'Sans titre'}</span>;
-              // Article sans texte : simple titre, rien à déplier.
-              if (!a.body?.trim()) {
-                return <div key={a.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl flex px-3 py-1.5`}>{title}</div>;
-              }
-              return (
-                <div key={a.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl`}>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenArticle(open ? null : a.id)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-left"
-                  >
-                    {title}
-                    <ChevronDown size={13} className={`${t.textMuted} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-                  </button>
-                  {open && <p className={`px-3 pb-2 text-[11px] ${t.textSecondary} whitespace-pre-line`}>{a.body}</p>}
-                </div>
-              );
-            })}
+      <section className={`${card} border-rose-400/25 bg-rose-500/5 space-y-3`}>
+        <h4 className={`${heading} mb-0`}><BookOpen size={12} /> Aide-mémoire</h4>
+
+        {helpPdfs.length > 0 && (
+          <div>
+            <h5 className={subheading}><FileText size={10} /> Documents</h5>
+            <div className="grid grid-cols-1 tablet:grid-cols-2 gap-1.5">
+              {helpPdfs.map(pdf => (
+                <button
+                  key={pdf.path}
+                  type="button"
+                  onClick={() => setViewPdf(pdf)}
+                  className="w-full flex items-center gap-2 bg-rose-500/10 border border-rose-400/30 rounded-xl px-3 py-1.5 text-left active:scale-[0.99] transition-all"
+                >
+                  <FileText size={13} className="text-rose-300 shrink-0" />
+                  <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{pdf.name || 'Aide-mémoire'}</span>
+                  <span className="text-[10px] font-semibold text-rose-300 shrink-0">PDF</span>
+                </button>
+              ))}
+            </div>
           </div>
-        </section>
-      )}
-      {showHelp && helpPdf && <HelpPdfViewer path={helpPdf.path} name={helpPdf.name} onClose={() => setShowHelp(false)} />}
+        )}
+
+        {articles.length > 0 && (
+          <div className={helpPdfs.length > 0 ? `pt-3 border-t ${t.cardBorder}` : ''}>
+            <h5 className={subheading}><BookOpen size={10} /> Articles</h5>
+            <div className="space-y-1.5">
+              {articles.map(a => {
+                const open = openArticle === a.id;
+                const title = <span className={`flex-1 min-w-0 text-xs font-bold ${t.textPrimary} truncate`}>{a.name || 'Sans titre'}</span>;
+                // Article sans texte : simple titre, rien à déplier.
+                if (!a.body?.trim()) {
+                  return <div key={a.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl flex px-3 py-1.5`}>{title}</div>;
+                }
+                return (
+                  <div key={a.id} className={`${t.inputBg} border ${t.cardBorder} rounded-xl`}>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenArticle(open ? null : a.id)}
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-left"
+                    >
+                      {title}
+                      <ChevronDown size={13} className={`${t.textMuted} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                    {open && <p className={`px-3 pb-2 text-[11px] ${t.textSecondary} whitespace-pre-line`}>{a.body}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+      {viewPdf && <HelpPdfViewer path={viewPdf.path} name={viewPdf.name || 'Aide-mémoire'} onClose={() => setViewPdf(null)} />}
     </>
   );
 }
 
 /** Accueil d'une fiche homebrew : défense et combat, valeurs spéciales, sauvegardes, bourse. */
-export function HomebrewHomeSections({ data, onChange }: Omit<Props, 'helpPdf'>) {
+export function HomebrewHomeSections({ data, onChange }: Omit<Props, 'helpPdfs'>) {
   const t = useThemeClasses();
   const [editingSave, setEditingSave] = useState<string | null>(null);
   const { structure, values } = data;

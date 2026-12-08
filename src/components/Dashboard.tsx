@@ -9,14 +9,11 @@ const SYSTEM_BADGE: Record<GameSystem, string> = {
   homebrew: 'text-emerald-300 bg-emerald-500/12 border-emerald-400/35',
 };
 import { useThemeClasses } from '../contexts/AppSettingsContext';
-import { BookMarked, ChevronRight, Coffee, KeyRound, Mail, MessageSquare, Swords, Upload, User } from 'lucide-react';
+import { BookMarked, ChevronRight, KeyRound, Mail, Swords, Upload, User } from 'lucide-react';
 import type { Campaign, SharedCharacter } from '../hooks/useCharacterData';
 import type { GameSystemRecord, HomebrewStructure } from '../systems/homebrew/types';
 import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
 import { SharedCharactersSection } from './SharedCharactersSection';
-import { ContactAdminModal } from './modals/ContactAdminModal';
-import { KOFI_URL } from '../config';
-import { KofiModal } from './modals/KofiModal';
 import { avatarImageStyle } from '../utils/avatarFrame';
 import { formatShareCode, normalizeShareCode, SHARE_CODE_LENGTH } from '../utils/shareCode';
 
@@ -61,9 +58,6 @@ export function Dashboard({
   const homebrewMissingModel = newHeroSystem === 'homebrew' && !selectedModel;
   // Libellé du champ race ; vide si le modèle homebrew n'a pas de race (champ supprimé par le MJ).
   const raceFieldLabel = newHeroSystem === 'homebrew' && selectedModel ? selectedModel.structure.identity.race : 'Race';
-  const [contactOpen, setContactOpen] = useState(false);
-  const [contactSent, setContactSent] = useState(false);
-  const [kofiOpen, setKofiOpen] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [redeeming, setRedeeming] = useState(false);
@@ -128,11 +122,11 @@ export function Dashboard({
           </div>
         )}
 
-        {/* Mes modèles de fiche (systèmes homebrew) : catégorie à part, comme les fiches partagées */}
+        {/* Systèmes homebrew (modèles de fiche) : catégorie à part, comme les fiches partagées */}
         {gameSystems.length > 0 && (
           <>
             <h3 className={`tablet:col-span-2 pt-3 text-[10px] font-bold uppercase tracking-wider ${t.textMuted} flex items-center gap-1.5`}>
-              <BookMarked size={12} /> Mes modèles
+              <BookMarked size={12} /> Systèmes homebrew
             </h3>
             {gameSystems.map(sys => {
               const used = characters.filter(c => c.game_system_id === sys.id).length;
@@ -141,12 +135,25 @@ export function Dashboard({
                   key={sys.id}
                   type="button"
                   onClick={() => onOpenGameSystem(sys.id)}
-                  className={`w-full text-left ${t.cardBg} border border-emerald-300/30 rounded-2xl flex items-center gap-3 px-3 py-2.5 hover:brightness-110 active:scale-[0.98] transition-all shadow-sm ${t.cardShadow}`}
+                  className={`w-full text-left ${t.cardBg} border border-emerald-300/30 rounded-2xl flex items-center gap-3 ${sys.illustration_url ? 'pr-3 min-h-16' : 'px-3 py-2.5'} hover:brightness-110 active:scale-[0.98] transition-all shadow-sm ${t.cardShadow} relative overflow-hidden`}
                 >
-                  <span className="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/12 border border-emerald-400/35 flex items-center justify-center">
-                    <BookMarked size={18} className="text-emerald-300" />
-                  </span>
-                  <span className="flex-1 min-w-0">
+                  {sys.illustration_url ? (
+                    // Illustration : toute la hauteur, collée à gauche, fondue vers la droite (comme les portraits).
+                    <span
+                      className="relative w-24 shrink-0 self-stretch overflow-hidden"
+                      style={{
+                        maskImage: 'linear-gradient(to right, black 45%, transparent 100%)',
+                        WebkitMaskImage: 'linear-gradient(to right, black 45%, transparent 100%)',
+                      }}
+                    >
+                      <img src={sys.illustration_url} alt="" className="absolute inset-0 w-full h-full object-cover" style={avatarImageStyle(sys.illustration_frame)} />
+                    </span>
+                  ) : (
+                    <span className="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/12 border border-emerald-400/35 flex items-center justify-center">
+                      <BookMarked size={18} className="text-emerald-300" />
+                    </span>
+                  )}
+                  <span className={`flex-1 min-w-0 ${sys.illustration_url ? '-ml-5 py-2.5 relative' : ''}`}>
                     <span className="flex items-center gap-2 min-w-0">
                       <span className={`text-xs font-bold ${t.textPrimary} truncate`}>{sys.name}</span>
                       <span className="shrink-0 text-[8px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md border leading-none text-emerald-300 bg-emerald-500/12 border-emerald-400/35">Modèle</span>
@@ -176,7 +183,8 @@ export function Dashboard({
         />
       </div>
 
-      <div className="pt-2 pb-1 shrink-0">
+      {/* Action principale + saisie d'un code de partage (teinte différente pour la distinguer) */}
+      <div className="pt-2 pb-1 shrink-0 flex gap-2">
         {emailConfirmed ? (
           <button
             onClick={() => {
@@ -185,14 +193,14 @@ export function Dashboard({
               setNewHeroSystem('dnd5e');
               setIsCreateHeroModalOpen(true);
             }}
-            className={`w-full flex items-center justify-center gap-2.5 ${t.cardBg} border ${t.accentBorder} ${t.accent} rounded-2xl py-3 text-xs font-bold uppercase tracking-widest shadow-md hover:brightness-110 active:scale-[0.98] transition-all`}
+            className={`flex-1 min-w-0 flex items-center justify-center gap-2.5 ${t.cardBg} border ${t.accentBorder} ${t.accent} rounded-2xl py-3 text-xs font-bold uppercase tracking-widest shadow-md hover:brightness-110 active:scale-[0.98] transition-all`}
             style={{ boxShadow: `0 0 18px ${t.glowAccent}` }}
           >
             <Swords size={15} />
             Créer un nouvel aventurier
           </button>
         ) : (
-          <div className={`w-full flex items-center gap-3 ${t.cardBg} border ${t.cardBorder} rounded-2xl py-3 px-4 opacity-60`}>
+          <div className={`flex-1 min-w-0 flex items-center gap-3 ${t.cardBg} border ${t.cardBorder} rounded-2xl py-3 px-4 opacity-60`}>
             <Mail size={15} className={t.textMuted} />
             <span className={`text-xs ${t.textMuted} italic`}>
               Confirmez votre email pour créer un personnage.
@@ -203,39 +211,12 @@ export function Dashboard({
         <button
           type="button"
           onClick={() => { setCodeInput(''); setCodeOpen(true); }}
-          className={`w-full mt-2 flex items-center justify-center gap-2 ${t.btnSecondaryBg} border ${t.btnSecondaryBorder} ${t.textSecondary} rounded-2xl py-2 text-[11px] font-semibold hover:brightness-110 active:scale-[0.98] transition-all`}
+          className={`shrink-0 flex items-center justify-center gap-1.5 ${t.cardBg} border border-sky-400/45 text-sky-300 rounded-2xl px-3.5 py-3 text-[11px] font-bold uppercase tracking-wider shadow-md hover:brightness-110 active:scale-[0.98] transition-all`}
+          style={{ boxShadow: '0 0 14px rgba(56, 189, 248, 0.18)' }}
         >
-          <KeyRound size={13} /> J’ai un code de partage
+          <KeyRound size={14} /> J’ai un code
         </button>
-
-        {/* Aide et soutien : discret, sous l'action principale */}
-        <div className="flex items-center justify-center gap-2 mt-2">
-          <button
-            type="button"
-            onClick={() => { setContactSent(false); setContactOpen(true); }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-medium transition-all active:scale-95 ${t.btnSecondaryBg} ${t.btnSecondaryBorder} ${t.textMuted} hover:${t.accent} hover:brightness-110`}
-          >
-            <MessageSquare size={11} /> {contactSent ? 'Message envoyé, merci !' : 'Bug ou idée ?'}
-          </button>
-          {KOFI_URL && (
-            <button
-              type="button"
-              onClick={() => setKofiOpen(true)}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-medium transition-all active:scale-95 bg-amber-500/10 border-amber-400/30 ${t.textMuted} hover:text-amber-300 hover:bg-amber-500/20`}
-            >
-              <Coffee size={11} className="text-amber-300" /> Soutenir sur Ko-fi
-            </button>
-          )}
-        </div>
       </div>
-      {kofiOpen && <KofiModal onClose={() => setKofiOpen(false)} />}
-
-      {contactOpen && (
-        <ContactAdminModal
-          onSent={() => { setContactOpen(false); setContactSent(true); }}
-          onClose={() => setContactOpen(false)}
-        />
-      )}
 
       {codeOpen && (
         <div className={`fixed inset-0 ${t.modalOverlay} z-50 flex items-center justify-center p-4`} onClick={() => !redeeming && setCodeOpen(false)}>
@@ -254,7 +235,7 @@ export function Dashboard({
             <h3 className={`text-sm font-bold ${t.textPrimary} flex items-center gap-2`}><KeyRound size={15} className={t.accent} /> Code de partage</h3>
             <p className={`text-[11px] ${t.textMuted}`}>
               Saisis le code reçu : la fiche d’un joueur (tu la suis en lecture seule, comme MJ) ou un système de jeu
-              (tu en reçois ta propre copie dans « Mes modèles »).
+              (tu en reçois ta propre copie dans « Systèmes homebrew »).
             </p>
             <input
               autoFocus

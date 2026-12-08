@@ -29,6 +29,7 @@ import { HomebrewStatsModal } from './components/homebrew/HomebrewStatsModal';
 import { HomebrewBiography } from './components/homebrew/HomebrewBiography';
 import { featureRoll, normalizeHomebrewData, type HomebrewData } from './systems/homebrew/sheet';
 import { parseSystemFile } from './systems/homebrew/exchange';
+import { helpPdfsOf } from './systems/homebrew/helpPdf';
 import { characterShowsHp, sheetUpdateFor, featureTypesOf, itemCategoriesOf, purseCoinsOf, resourcesEnabled, canAddResource, restsEnabled, restsOf, spellFieldsOf } from './systems/homebrew/presets';
 import { HomebrewInventoryTab } from './components/homebrew/HomebrewInventoryTab';
 import { HomebrewSpellsTab } from './components/homebrew/HomebrewSpellsTab';
@@ -176,7 +177,7 @@ export default function App() {
     }
     const copy = await gameSystems.receiveSystem(target.id);
     if (!copy) return false;
-    showAlert('Système reçu', `« ${copy.name} » est maintenant dans tes modèles. Tu peux créer un héros avec, ou le partager à ton tour.`);
+    showAlert('Système reçu', `« ${copy.name} » est maintenant dans tes systèmes homebrew. Tu peux créer un héros avec, ou le partager à ton tour.`);
     setEditingSystemId(copy.id);
     return true;
   };
@@ -513,8 +514,10 @@ export default function App() {
               }}
               onDelete={() => gameSystems.deleteSystem(editingSystem.id)}
               onRegenerateCode={() => gameSystems.regenerateShareCode(editingSystem.id)}
-              onSetHelpPdf={(file) => gameSystems.setHelpPdf(editingSystem.id, file)}
-              onRemoveHelpPdf={() => gameSystems.removeHelpPdf(editingSystem.id)}
+              onAddHelpPdfs={(files) => gameSystems.addHelpPdfs(editingSystem.id, files)}
+              onRemoveHelpPdf={(path) => gameSystems.removeHelpPdf(editingSystem.id, path)}
+              onSetIllustration={(illustration) => gameSystems.setIllustration(editingSystem.id, illustration)}
+              onError={showAlert}
               onClose={() => { setEditingSystemId(null); setPendingHero(null); }}
               heroName={pendingHero?.name}
               onCreateHero={pendingHero ? async (structure) => {
@@ -658,7 +661,7 @@ export default function App() {
                     systemFooter={hbData && (
                       <HomebrewHelpSection
                         data={hbData}
-                        helpPdf={sheetModel?.help_pdf_path ? { path: sheetModel.help_pdf_path, name: sheetModel.help_pdf_name || 'Aide-mémoire' } : undefined}
+                        helpPdfs={helpPdfsOf(sheetModel)}
                       />
                     )}
                     systemSections={hbData ? (

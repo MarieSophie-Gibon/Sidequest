@@ -3,6 +3,8 @@
  * Les identifiants (`id`) ne changent jamais, même si l'élément est renommé.
  */
 
+import type { AvatarFrame } from '../../utils/avatarFrame';
+
 export type HomebrewBase = 'dnd5e' | 'pf1e' | 'libre';
 
 export interface HbStat { id: string; name: string; short: string; showMod: boolean }
@@ -247,6 +249,12 @@ export interface HomebrewStructure {
 /** Article de l'aide-mémoire : `name` = titre, `body` = texte. */
 export interface HbHelpArticle { id: string; name: string; body: string }
 
+/** PDF d'aide-mémoire joint à un système : chemin dans le bucket et nom d'origine du fichier. */
+export interface HelpPdf {
+  path: string;
+  name: string;
+}
+
 /** Système tel que stocké en base (table game_systems). */
 export interface GameSystemRecord {
   id: string;
@@ -257,9 +265,11 @@ export interface GameSystemRecord {
   structure: HomebrewStructure;
   /** Code de partage (8 caractères) : la personne qui le saisit reçoit une copie du système. */
   share_code?: string | null;
-  /** PDF d'aide-mémoire (bucket « system-files ») et son nom d'origine ; null = aucun. */
-  help_pdf_path?: string | null;
-  help_pdf_name?: string | null;
+  /** PDF d'aide-mémoire (bucket « system-files »), dans l'ordre d'affichage. */
+  help_pdfs?: HelpPdf[] | null;
+  /** Illustration du système (data URL) et son cadrage ; null = aucune. */
+  illustration_url?: string | null;
+  illustration_frame?: AvatarFrame | null;
   /** Système d'origine si celui-ci a été reçu par un code de partage. */
   copied_from?: string | null;
   created_at: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkHelpPdf, helpPdfDisplayName, HELP_PDF_MAX_BYTES, isOwnHelpPdf, newHelpPdfPath } from './helpPdf';
+import { checkHelpPdf, helpPdfDisplayName, helpPdfsOf, HELP_PDF_MAX_BYTES, isOwnHelpPdf, newHelpPdfPath } from './helpPdf';
 
 describe('PDF d’aide-mémoire', () => {
   it('accepte un PDF, refuse un autre format, un fichier vide ou trop gros', () => {
@@ -22,5 +22,13 @@ describe('PDF d’aide-mémoire', () => {
     expect(helpPdfDisplayName('  Règles.pdf ')).toBe('Règles.pdf');
     expect(helpPdfDisplayName('')).toBe('aide-memoire.pdf');
     expect(helpPdfDisplayName('a'.repeat(300))).toHaveLength(200);
+  });
+
+  it('lit la liste des PDF du système', () => {
+    expect(helpPdfsOf(null)).toEqual([]);
+    expect(helpPdfsOf({ help_pdfs: null })).toEqual([]);
+    expect(helpPdfsOf({})).toEqual([]);
+    const pdf = { path: 'u/a.pdf', name: 'Règles.pdf' };
+    expect(helpPdfsOf({ help_pdfs: [pdf] })).toEqual([pdf]);
   });
 });

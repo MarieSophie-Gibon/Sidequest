@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import type { GameSystemRecord, HomebrewBase, HomebrewStructure } from '../systems/homebrew/types';
+import type { GameSystemRecord, HelpPdf, HomebrewBase, HomebrewStructure } from '../systems/homebrew/types';
 import { presetStructure, sheetStructure } from '../systems/homebrew/presets';
 import { applyStructure } from '../systems/homebrew/sheet';
 import type { ImportedSystem } from '../systems/homebrew/exchange';
-import { checkHelpPdf, HELP_PDF_BUCKET, HELP_PDF_URL_SECONDS, helpPdfDisplayName, isOwnHelpPdf, newHelpPdfPath } from '../systems/homebrew/helpPdf';
+import type { AvatarFrame } from '../utils/avatarFrame';
+import { checkHelpPdf, HELP_PDF_BUCKET, HELP_PDF_MAX_COUNT, HELP_PDF_URL_SECONDS, helpPdfDisplayName, helpPdfsOf, isOwnHelpPdf, newHelpPdfPath } from '../systems/homebrew/helpPdf';
 
 /** Lien de lecture temporaire du PDF d'aide-mémoire (null si inaccessible). */
 export async function helpPdfUrl(path: string): Promise<string | null> {
@@ -86,14 +87,19 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
   async function receiveSystem(id: string): Promise<GameSystemRecord | null> {
     let list = await loadSystems();
     const copy = list.find(s => s.id === id) ?? null;
-    // Copie reçue avec le PDF de l'original : on le copie dans son propre dossier, pour que la copie
-    // garde son aide-mémoire même si l'auteur remplace ou retire le sien. En cas d'échec, la copie
+    // Copie reçue avec les PDF de l'original : on les copie dans son propre dossier, pour que la copie
+    // garde son aide-mémoire même si l'auteur remplace ou retire les siens. En cas d'échec, la copie
     // garde la référence à l'original (lisible tant qu'il existe).
-    if (copy?.help_pdf_path && userId && !isOwnHelpPdf(copy.help_pdf_path, userId)) {
-      const dest = newHelpPdfPath(userId);
-      const { error: copyError } = await supabase.storage.from(HELP_PDF_BUCKET).copy(copy.help_pdf_path, dest);
-      if (!copyError) {
-        await supabase.from('game_systems').update({ help_pdf_path: dest }).eq('id', copy.id);
+    const pdfs = helpPdfsOf(copy);
+    if (copy && userId && pdfs.some(pdf => !isOwnHelpPdf(pdf.path, userId))) {
+      const copied = await Promise.all(pdfs.map(async (pdf): Promise<HelpPdf> => {
+        if (isOwnHelpPdf(pdf.path, userId)) return pdf;
+        const dest = newHelpPdfPath(userId);
+        const { error: copyError } = await supabase.storage.from(HELP_PDF_BUCKET).copy(pdf.path, dest);
+        return copyError ? pdf : { ...pdf, path: dest };
+      }));
+      if (copied.some((pdf, i) => pdf.path !== pdfs[i].path)) {
+        await supabase.from('game_systems').update({ help_pdfs: copied }).eq('id', copy.id);
         list = await loadSystems();
       }
     }
@@ -101,52 +107,75 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
     return list.find(s => s.id === id) ?? null;
   }
 
-  /** Joint (ou remplace) le PDF d'aide-mémoire du système ; l'ancien fichier est supprimé s'il est à soi. */
-  async function setHelpPdf(id: string, file: File): Promise<boolean> {
+  /** Enregistre la liste des PDF du système ; renvoie le système à jour (null si refusé). */
+  async function updateHelpPdfs(id: string, pdfs: HelpPdf[]): Promise<GameSystemRecord | null> {
+    const { data, error } = await supabase
+      .from('game_systems')
+      .update({ help_pdfs: pdfs })
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error || !data) {
+      showAlert('Aide-mémoire', error?.message || 'Impossible de mettre à jour les PDF.');
+      return null;
+    }
+    setSystems(prev => prev.map(s => (s.id === id ? data as GameSystemRecord : s)));
+    return data as GameSystemRecord;
+  }
+
+  /** Ajoute des PDF à l'aide-mémoire du système (à la suite des existants). */
+  async function addHelpPdfs(id: string, files: File[]): Promise<boolean> {
     const system = systems.find(s => s.id === id);
-    if (!system || !userId) return false;
-    const invalid = checkHelpPdf(file);
+    if (!system || !userId || files.length === 0) return false;
+    const current = helpPdfsOf(system);
+    if (current.length + files.length > HELP_PDF_MAX_COUNT) {
+      showAlert('Aide-mémoire', `${HELP_PDF_MAX_COUNT} PDF au plus par système.`);
+      return false;
+    }
+    const invalid = files
+      .map(f => { const problem = checkHelpPdf(f); return problem ? `${f.name} : ${problem}` : null; })
+      .find(Boolean);
     if (invalid) {
       showAlert('Aide-mémoire', invalid);
       return false;
     }
-    const path = newHelpPdfPath(userId);
-    const { error: upError } = await supabase.storage.from(HELP_PDF_BUCKET).upload(path, file, { contentType: 'application/pdf' });
-    if (upError) {
-      showAlert('Aide-mémoire', upError.message || 'Impossible d’envoyer le PDF.');
-      return false;
+    const added: HelpPdf[] = [];
+    for (const file of files) {
+      const path = newHelpPdfPath(userId);
+      const { error } = await supabase.storage.from(HELP_PDF_BUCKET).upload(path, file, { contentType: 'application/pdf' });
+      if (error) {
+        if (added.length) await supabase.storage.from(HELP_PDF_BUCKET).remove(added.map(p => p.path));
+        showAlert('Aide-mémoire', error.message || `Impossible d’envoyer « ${file.name} ».`);
+        return false;
+      }
+      added.push({ path, name: helpPdfDisplayName(file.name) });
     }
-    const { data, error } = await supabase
-      .from('game_systems')
-      .update({ help_pdf_path: path, help_pdf_name: helpPdfDisplayName(file.name) })
-      .eq('id', id)
-      .select('*')
-      .single();
-    if (error || !data) {
-      await supabase.storage.from(HELP_PDF_BUCKET).remove([path]);
-      showAlert('Aide-mémoire', error?.message || 'Impossible de joindre le PDF.');
-      return false;
-    }
-    if (isOwnHelpPdf(system.help_pdf_path, userId)) await supabase.storage.from(HELP_PDF_BUCKET).remove([system.help_pdf_path!]);
-    setSystems(prev => prev.map(s => (s.id === id ? data as GameSystemRecord : s)));
-    return true;
+    const saved = await updateHelpPdfs(id, [...current, ...added]);
+    if (!saved) await supabase.storage.from(HELP_PDF_BUCKET).remove(added.map(p => p.path));
+    return !!saved;
   }
 
-  /** Retire le PDF d'aide-mémoire du système. */
-  async function removeHelpPdf(id: string): Promise<boolean> {
+  /** Retire un PDF de l'aide-mémoire ; le fichier est supprimé s'il est dans son dossier. */
+  async function removeHelpPdf(id: string, path: string): Promise<boolean> {
     const system = systems.find(s => s.id === id);
     if (!system) return false;
+    const saved = await updateHelpPdfs(id, helpPdfsOf(system).filter(p => p.path !== path));
+    if (saved && isOwnHelpPdf(path, userId)) await supabase.storage.from(HELP_PDF_BUCKET).remove([path]);
+    return !!saved;
+  }
+
+  /** Illustration du système (data URL déjà préparée) et son cadrage ; null = la retirer. */
+  async function setIllustration(id: string, illustration: { url: string | null; frame: AvatarFrame | null }): Promise<boolean> {
     const { data, error } = await supabase
       .from('game_systems')
-      .update({ help_pdf_path: null, help_pdf_name: null })
+      .update({ illustration_url: illustration.url, illustration_frame: illustration.frame })
       .eq('id', id)
       .select('*')
       .single();
     if (error || !data) {
-      showAlert('Aide-mémoire', error?.message || 'Impossible de retirer le PDF.');
+      showAlert('Illustration', error?.message || 'L’illustration n’a pas pu être enregistrée.');
       return false;
     }
-    if (isOwnHelpPdf(system.help_pdf_path, userId)) await supabase.storage.from(HELP_PDF_BUCKET).remove([system.help_pdf_path!]);
     setSystems(prev => prev.map(s => (s.id === id ? data as GameSystemRecord : s)));
     return true;
   }
@@ -190,19 +219,19 @@ export function useGameSystems(userId: string | undefined, showAlert: (title: st
   }
 
   async function deleteSystem(id: string) {
-    const pdf = systems.find(s => s.id === id)?.help_pdf_path;
+    const pdfs = helpPdfsOf(systems.find(s => s.id === id)).map(p => p.path).filter(path => isOwnHelpPdf(path, userId));
     const { error } = await supabase.from('game_systems').delete().eq('id', id);
     if (error) {
       showAlert('Erreur', error.message || 'Impossible de supprimer le système.');
       return false;
     }
-    if (isOwnHelpPdf(pdf, userId)) await supabase.storage.from(HELP_PDF_BUCKET).remove([pdf!]);
+    if (pdfs.length) await supabase.storage.from(HELP_PDF_BUCKET).remove(pdfs);
     setSystems(prev => prev.filter(s => s.id !== id));
     return true;
   }
 
   return {
     systems, loaded, fetchSystems, createSystem, importSystem, regenerateShareCode, receiveSystem,
-    saveSystem, deleteSystem, setHelpPdf, removeHelpPdf,
+    saveSystem, deleteSystem, addHelpPdfs, removeHelpPdf, setIllustration,
   };
 }

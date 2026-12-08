@@ -1,7 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAppSettings, useThemeClasses } from '../contexts/AppSettingsContext';
 import { supabase } from '../supabaseClient';
-import { ChevronDown, Pencil, Mail, Lock, LogOut, Trash2 } from 'lucide-react';
+import { ChevronDown, Coffee, Pencil, Mail, Lock, LogOut, MessageSquare, Trash2 } from 'lucide-react';
+import { KOFI_URL } from '../config';
+import { ContactAdminModal } from './modals/ContactAdminModal';
+import { KofiModal } from './modals/KofiModal';
 
 interface Props {
   username: string;
@@ -15,6 +19,8 @@ export function UserMenu({ username, onLogout, showAlert }: Props) {
   const dropdownBg = isDark ? 'bg-[#1a0f2e]' : 'bg-[#3d6490]';
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [kofiOpen, setKofiOpen] = useState(false);
   const [editMode, setEditMode] = useState<'pseudo' | 'email' | 'password' | null>(null);
   const [inputValue, setInputValue] = useState('');
   const [confirmValue, setConfirmValue] = useState('');
@@ -128,6 +134,21 @@ export function UserMenu({ username, onLogout, showAlert }: Props) {
               </button>
               <div className={`border-t ${t.cardBorder} my-1`} />
               <button
+                onClick={() => { setIsOpen(false); setContactOpen(true); }}
+                className={`w-full text-left px-4 py-2.5 text-xs font-medium ${t.textPrimary} hover:${t.accentBg} transition-colors flex items-center gap-2`}
+              >
+                <MessageSquare size={13} className={t.textMuted} /> Bug ou idée ?
+              </button>
+              {KOFI_URL && (
+                <button
+                  onClick={() => { setIsOpen(false); setKofiOpen(true); }}
+                  className={`w-full text-left px-4 py-2.5 text-xs font-medium ${t.textPrimary} hover:${t.accentBg} transition-colors flex items-center gap-2`}
+                >
+                  <Coffee size={13} className="text-amber-300" /> Soutenir sur Ko-fi
+                </button>
+              )}
+              <div className={`border-t ${t.cardBorder} my-1`} />
+              <button
                 onClick={onLogout}
                 className={`w-full text-left px-4 py-2.5 text-xs font-medium ${t.textSecondary} hover:${t.accentBg} transition-colors flex items-center gap-2`}
               >
@@ -222,6 +243,16 @@ export function UserMenu({ username, onLogout, showAlert }: Props) {
           </div>
         </div>
       )}
+
+      {/* Portail : l'en-tête (backdrop-blur) enfermerait sinon ces fenêtres plein écran dans sa boîte. */}
+      {contactOpen && createPortal(
+        <ContactAdminModal
+          onSent={() => { setContactOpen(false); showAlert('Message envoyé', 'Merci ! Ton message a bien été transmis.'); }}
+          onClose={() => setContactOpen(false)}
+        />,
+        document.body,
+      )}
+      {kofiOpen && createPortal(<KofiModal onClose={() => setKofiOpen(false)} />, document.body)}
     </div>
   );
 }

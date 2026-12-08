@@ -181,7 +181,7 @@ renomme : les valeurs du joueur restent attachées au bon élément.
 ## 6. Écrans
 
 ### MJ
-1. **Accueil → catégorie « Mes modèles »** : comme « Partagées avec moi », une catégorie à part de la liste
+1. **Accueil → catégorie « Systèmes homebrew »** : comme « Partagées avec moi », une catégorie à part de la liste
    des fiches, visible dès qu'un modèle existe ; toucher un modèle ouvre l'éditeur. Pas d'onglets sur l'accueil.
 2. **Éditeur de système** (une page, encarts repliables) :
    - *Général* : nom, description, base (au moment de la création uniquement) ;
@@ -204,7 +204,7 @@ renomme : les valeurs du joueur restent attachées au bon élément.
 
 | Lot | Contenu | Livrable testable |
 |---|---|---|
-| **1. Systèmes** | Tables + RLS, catégorie « Mes modèles » sur l'accueil, éditeur (Général + Fiche) | Le MJ crée et modifie un système |
+| **1. Systèmes** | Tables + RLS, catégorie « Systèmes homebrew » sur l'accueil, éditeur (Général + Fiche) | Le MJ crée et modifie un système |
 | **2. Fiche homebrew** | Rendu générique de la fiche à partir de la structure ; le MJ peut créer une fiche de test | Une fiche homebrew se remplit à la main |
 | **3. Aides de jeu** | Éditeur MJ + onglet joueur (liées) | Le joueur lit les aides, mises à jour par le MJ |
 | **4. Distribution** | Lien, `create_character_from_system`, écran joueur | Un joueur crée sa fiche depuis le lien du MJ |
@@ -220,7 +220,7 @@ renomme : les valeurs du joueur restent attachées au bon élément.
 ## 9. Décisions et questions ouvertes
 
 Décidé :
-- Modèles affichés dans une **catégorie à part « Mes modèles »** de l’accueil (comme les fiches partagées), sans onglets ; création depuis « Forger un nouveau héros ».
+- Modèles affichés dans une **catégorie à part « Systèmes homebrew »** de l’accueil (comme les fiches partagées), sans onglets ; création depuis « Forger un nouveau héros ».
 - **Création d’un héros** : système « Homebrew » dans « Forger un nouveau héros ». Modèle existant → héros créé directement. « + Nouveau modèle » → nom + base → **écran de configuration** (étape 2/2 : « Éléments de la fiche » à cocher, détail de chaque catégorie) → « Créer le héros avec ce modèle ».
 - **Éléments de la fiche** : chaque catégorie (caractéristiques, compétences, sauvegardes, jauges, défense, valeurs spéciales, attaques, bourse) et chaque onglet (capacités, sorts, inventaire, familiers, biographie, notes) se coche ou se décoche ; décochée, elle est absente de la fiche mais son contenu reste dans le modèle.
 - **Plus de choix de base** à la création : tout modèle part de « Libre » avec, par défaut, les 6 caractéristiques de D&D et l’identité Race + Classe ; le reste se coche (cocher Compétences ajoute les 18 de D&D). Tout est modifiable ou supprimable.
@@ -366,17 +366,26 @@ Les fiches des autres joueurs dépendent de leur propre copie du système et ne 
   de son jet et suit les changements de la fiche ; pas de « Max par défaut ». Non reliée : maximum fixé par le
   MJ, modifiable par le joueur.
 
-### 11.3 PDF d'aide-mémoire (2026-12-07)
+### 11.3 PDF d'aide-mémoire (2026-12-07, plusieurs PDF le 2026-12-10)
 
-- Un PDF par système (20 Mo au plus), joint depuis l'éditeur ; bouton « Aide-mémoire » sur l'accueil des
-  fiches du propriétaire, qui l'ouvre dans l'app (lien de lecture temporaire, 1 h) ou dans un onglet.
+- Jusqu'à 20 PDF par système (20 Mo au plus chacun), joints depuis l'éditeur ; sur l'accueil des fiches du
+  propriétaire, l'aide-mémoire les liste dans un bloc « Documents », séparé du bloc « Articles ». Chaque PDF
+  s'ouvre dans l'app (lien de lecture temporaire, 1 h) ou dans un onglet.
 - Stockage : bucket privé `system-files`, fichiers rangés par propriétaire (`<user_id>/<uuid>.pdf`) ;
-  colonnes `game_systems.help_pdf_path` et `help_pdf_name`. Lecture : son dossier, ou un fichier référencé
+  colonne `game_systems.help_pdfs` (liste `{ path, name }`, ordre d'affichage). Lecture : son dossier, ou un fichier référencé
   par un de ses systèmes ; écriture et suppression : son dossier uniquement.
-- Partage par code : la copie référence d'abord le PDF de l'original, puis le client le copie dans le dossier
-  de la personne. Chacun garde ainsi son PDF même si l'auteur remplace ou retire le sien.
+- Partage par code : la copie référence d'abord les PDF de l'original, puis le client les copie dans le dossier
+  de la personne. Chacun garde ainsi ses PDF même si l'auteur remplace ou retire les siens.
 - Un MJ qui consulte la fiche partagée d'un joueur ne voit pas l'aide-mémoire du système du joueur : il a le
   sien, dans sa propre copie du système.
 - Non inclus dans l'export JSON.
 - `gauge.placement` : jauge dans l'en-tête de la fiche (par défaut) ou dans un encart « Jauges » en haut de
   l'accueil, sous l'en-tête.
+
+### 11.4 Illustration d'un système (2026-12-10)
+
+- Une image par système, comme le portrait d'une fiche : choisie dans l'éditeur (« Général »), réduite côté
+  client (1200 px de côté, WebP) et enregistrée en data URL dans `game_systems.illustration_url` ; cadrage
+  dans `illustration_frame` (même format que `characters.avatar_frame`, même outil « Cadrer »).
+- Affichée sur la carte du système à l'accueil (fondue vers la droite, comme les portraits des héros).
+- Reprise dans la copie reçue par code ; non incluse dans l'export JSON.

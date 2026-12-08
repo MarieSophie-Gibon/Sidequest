@@ -2,7 +2,7 @@
 
 Un système homebrew (modèle de fiche) peut être **exporté** dans un fichier `.json`, puis **importé** par
 quelqu'un d'autre. Ce fichier décrit seulement la structure de la fiche : il ne contient ni personnages, ni
-code de partage, ni le PDF d'aide-mémoire (il voyage avec le code de partage, pas avec le fichier). Les
+code de partage, ni les PDF d'aide-mémoire (ils voyagent avec le code de partage, pas avec le fichier). Les
 articles de l'aide-mémoire, eux, font partie du fichier.
 
 - **Exporter** : éditeur du modèle → « Partage et fichier » → « Exporter en fichier (.json) ».
@@ -77,7 +77,7 @@ Le plus simple pour écrire un fichier est de partir d'un export, puis de le mod
 | `itemCategories` | non | liste | Catégories d'inventaire : `{ "id", "name", "fields" }`, `fields` parmi `"bonus"`, `"dm"`. |
 | `familiarAbilities` | non | booléen | Champ « Capacités / attaque » sur les familiers. |
 | `biographyFields` | non | liste | Champs de l’onglet Personnage, dans l’ordre : `{ "id", "name", "column" }`. `column` (facultatif) relie un champ prédéfini : `"backstory"`, `"traits_principaux"`, `"defauts"`, `"description_physique"`, `"alignement"`, `"ideaux"` ou `"liens"` ; sans `column`, c’est un champ libre. Absent = histoire, traits et défauts. |
-| `helpArticles` | non | liste | Articles de l’aide-mémoire : `{ "id", "name", "body" }` (`name` = titre, `body` = texte). Affichés sur l’accueil de chaque fiche, dépliables. Contrairement au PDF, ils sont inclus dans le fichier. |
+| `helpArticles` | non | liste | Articles de l’aide-mémoire : `{ "id", "name", "body" }` (`name` = titre, `body` = texte). Affichés sur l’accueil de chaque fiche, dépliables. Contrairement aux PDF, ils sont inclus dans le fichier. |
 
 ### Identité
 
@@ -173,7 +173,7 @@ L'import est refusé, avec un message, si :
 
 L'éditeur du modèle (encart « Partage et fichier ») donne un code de 8 caractères (ex. `K7QM-3XPA`).
 
-- La personne qui saisit le code dans l'app (accueil → « J’ai un code de partage »), une fois connectée,
+- La personne qui saisit le code dans l'app (accueil → « J’ai un code »), une fois connectée,
   reçoit **sa propre copie** du système. Elle peut la modifier, créer des héros avec, et la partager à son
   tour avec son propre code.
 - Le système d'origine reste privé. Les modifications faites ensuite sur l'original **ne sont pas reportées**
