@@ -73,6 +73,7 @@ import { computePf1Sheet } from './systems/pf1e/rules';
 import { applyPf1Equipment, equippedPf1Armor } from './systems/pf1e/equipment';
 import type { Pf1Attack } from './systems/pf1e/types';
 import { avatarImageStyle } from './utils/avatarFrame';
+import { concentrationOf, withConcentration } from './utils/concentration';
 
 /** Thème de l'accueil : violet ; fond clair flouté tant que le fond de l'app est « par défaut » (voile d'étoiles toujours affiché). */
 const HOME_THEME: CharacterTheme = { themeName: 'violet', bgChoice: 'light', bgOverlay: true };
@@ -780,6 +781,12 @@ export default function App() {
                     onOpenAddSpell={() => setModalType('add_spell')}
                     onEditSpellcasting={() => setModalType('edit_spellcasting')}
                     onEditSpell={openEditSpell}
+                    concentration={{
+                      conSave: data.getModValue(data.activeChar.con || 10)
+                        + (data.saveThrows.some(sv => sv.attr === 'con' && sv.proficient) ? (data.activeChar.proficiency_bonus || 2) : 0),
+                      settings: concentrationOf(data.activeChar.system_data),
+                      onChange: next => data.syncCharacterField('system_data', withConcentration(data.activeChar?.system_data, next)),
+                    }}
                   />
                 )}
 
