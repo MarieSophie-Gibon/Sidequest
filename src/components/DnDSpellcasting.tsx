@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { Spell, SpellSlot } from '../types/rpg.types';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { CirclePlus, ChevronDown, Sword, Sparkles, Shield, Funnel } from 'lucide-react';
 import { Collapse } from './Collapse';
+import { ConcentrationCheck } from './ConcentrationCheck';
 
 /** Emplacement de sort en losange : plein s'il est disponible, vide s'il est utilisé. */
 export function SpellSlotGem({ available }: { available: boolean }) {
@@ -45,6 +46,8 @@ interface DnDSpellcastingProps {
   renderSpellAction?: (spell: Spell) => ReactNode;
   /** Pathfinder 1e : temps d'incantation, cible / effet et RM à la place du type d'action D&D. */
   pf1?: boolean;
+  /** D&D 5e : JS de Constitution et réglages de concentration ; affiche l'encart sous « Incantation ». */
+  concentration?: ComponentProps<typeof ConcentrationCheck>;
 }
 
 /** Une teinte par niveau de sort, assez différente de ses voisines pour les repérer d'un coup d'œil. */
@@ -130,6 +133,7 @@ export function DnDSpellcasting({
   slotsHint = 'Cliquer un niveau pour ajuster',
   renderSpellAction,
   pf1 = false,
+  concentration,
 }: DnDSpellcastingProps) {
   const t = useThemeClasses();
   const [expandedSpell, setExpandedSpell] = useState<string | null>(null);
@@ -156,6 +160,8 @@ export function DnDSpellcasting({
           <span className={`text-[11px] ${t.textMuted} font-semibold`}>Mod.Sort <span className="font-mono font-bold text-emerald-500">{spellAttack >= 0 ? `+${spellAttack}` : spellAttack}</span></span>
         </div>
       </div>}
+
+      {concentration && <ConcentrationCheck {...concentration} />}
 
       {spellSlots.length > 0 && (
       <div className={`${t.cardBg} border ${t.cardBorder} rounded-2xl p-3 shadow-sm ${t.cardShadow}`}>
