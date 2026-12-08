@@ -91,6 +91,8 @@ export const DEFAULT_SKILLS_TEMPLATES: Omit<Skill, 'proficient'>[] = [
   { name: 'Arcanes', attr: 'int' },
   { name: 'Athlétisme', attr: 'str' },
   { name: 'Discrétion', attr: 'dex' },
+  { name: 'Dressage', attr: 'wis' },
+  { name: 'Escamotage', attr: 'dex' },
   { name: 'Histoire', attr: 'int' },
   { name: 'Intimidation', attr: 'cha' },
   { name: 'Intuition', attr: 'wis' },
@@ -101,6 +103,11 @@ export const DEFAULT_SKILLS_TEMPLATES: Omit<Skill, 'proficient'>[] = [
   { name: 'Persuasion', attr: 'cha' },
   { name: 'Religion', attr: 'int' },
   { name: 'Représentation', attr: 'cha' },
-  { name: 'Supercherie', attr: 'cha' },
-  { name: 'Survie', attr: 'wis' }
+  { name: 'Survie', attr: 'wis' },
+  { name: 'Tromperie', attr: 'cha' },
 ];
+
+/** Anciens noms de compétences, encore présents dans character_skills pour les fiches existantes. */
+export const LEGACY_SKILL_NAMES: Record<string, string> = {
+  Tromperie: 'Supercherie',
+};

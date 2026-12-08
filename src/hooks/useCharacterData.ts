@@ -3,7 +3,7 @@ import type { Pf1ItemStats } from '../systems/pf1e/types';
 import { applyPf1Equipment, formatPf1Crit, pf1StatsForCategory } from '../systems/pf1e/equipment';
 import { supabase } from '../supabaseClient';
 import { removeCharacterPhotos } from './useCharacterAlbums';
-import { DEFAULT_SKILLS_TEMPLATES } from '../constants';
+import { DEFAULT_SKILLS_TEMPLATES, LEGACY_SKILL_NAMES } from '../constants';
 import type { Character, Feature, Spell, Item, Skill, SpellSlot, Resource, ResourceBullet, ResourceDisplay, Biography, Familiar, CharacterStatKey, Note, GameSystem } from '../types/rpg.types';
 import { createPf1Data, normalizePf1Data } from '../systems/pf1e/defaults';
 import { addCurrency, createHomebrewData, normalizeHomebrewData, saveTrack, setSaveTrack } from '../systems/homebrew/sheet';
@@ -426,7 +426,9 @@ export function useCharacterData(user: User | null, showAlert: (title: string, t
       setItems(itms || []);
 
       const mappedSkills = DEFAULT_SKILLS_TEMPLATES.map(tmpl => {
-        const matchingSkl = skls?.find(s => s.skill_name === tmpl.name);
+        // Nom actuel d'abord ; sinon l'ancien nom (ex. Supercherie → Tromperie), pour garder la maîtrise.
+        const matchingSkl = skls?.find(s => s.skill_name === tmpl.name)
+          ?? skls?.find(s => s.skill_name === LEGACY_SKILL_NAMES[tmpl.name]);
         return { ...tmpl, proficient: matchingSkl ? matchingSkl.proficient : false };
       });
       setSkills(mappedSkills);
