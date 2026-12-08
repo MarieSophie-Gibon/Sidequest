@@ -8,6 +8,21 @@
 @theme {
   --animate-loaderBlink: loaderBlink 1.5s ease-in-out infinite;
   --animate-loaderBar: loaderBar 2s ease-in-out infinite;
+  /* Apparition d'un menu flottant (menus déroulants, menu du profil). */
+  --animate-dropdown: dropdownIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-dropup: dropupIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dropdownIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dropupIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-dropdown, .animate-dropup { animation: none; }
 }
 
 @keyframes loaderBlink {

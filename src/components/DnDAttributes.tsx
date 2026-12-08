@@ -26,6 +26,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { ResourceTracker } from "./ResourceTracker";
+import { Collapse } from './Collapse';
 
 type TabKey =
   | "home"
@@ -129,12 +130,14 @@ export function DnDAttributes({
       <span className={`text-xs font-bold ${t.textPrimary}`}>{feat.name}</span>
     );
   const featureDescription = (feat: Feature) =>
-    feat.description && openFeatures.has(feat.id) ? (
-      <p
-        className={`text-[11px] ${t.textSecondary} leading-normal whitespace-pre-line mt-2 pt-2 border-t ${t.cardBorder}`}
-      >
-        {feat.description}
-      </p>
+    feat.description ? (
+      <Collapse open={openFeatures.has(feat.id)}>
+        <p
+          className={`text-[11px] ${t.textSecondary} leading-normal whitespace-pre-line mt-2 pt-2 border-t ${t.cardBorder}`}
+        >
+          {feat.description}
+        </p>
+      </Collapse>
     ) : null;
   const { dashboardVisibility } = useAppSettings();
   const [editingFamiliarHp, setEditingFamiliarHp] = useState<{ id: string; value: string } | null>(null);

@@ -170,7 +170,7 @@ export function CraftingModal({ items, onSubmit, onClose }: Props) {
   const totalComponents = componentRows.filter(row => row.itemId).length;
 
   const dropdownTriggerClass = `${t.inputBg} border ${t.inputBorder} ${t.inputText} rounded-xl px-2.5 py-2 w-full text-xs focus:outline-none flex items-center justify-between gap-2 transition-all shadow-sm hover:brightness-105`;
-  const dropdownMenuClass = `${t.modalBg} border ${t.cardBorder} rounded-xl mt-1 p-1 shadow-2xl max-h-44 overflow-y-auto absolute z-40 w-full backdrop-blur-xl`;
+  const dropdownMenuClass = `${t.modalBg} border ${t.cardBorder} rounded-xl mt-1 p-1 shadow-2xl max-h-44 overflow-y-auto absolute z-40 w-full backdrop-blur-xl animate-dropdown origin-top`;
   const dropdownOptionClass = `w-full text-left px-2 py-1.5 rounded-lg text-xs transition-all ${t.textPrimary} hover:brightness-110`;
   const dropdownActiveClass = `${t.accentBg} ${t.accent} font-semibold border ${t.accentBorder}`;
   const dropdownDisabledClass = `${t.textMuted} opacity-45 cursor-not-allowed`;

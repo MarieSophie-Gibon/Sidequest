@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Spell, SpellSlot } from '../types/rpg.types';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { CirclePlus, ChevronDown, Sword, Sparkles, Shield, Funnel } from 'lucide-react';
+import { Collapse } from './Collapse';
 
 /** Emplacement de sort en losange : plein s'il est disponible, vide s'il est utilisé. */
 export function SpellSlotGem({ available }: { available: boolean }) {
@@ -221,7 +222,7 @@ export function DnDSpellcasting({
           </div>
         </div>
 
-        {(showFilters || hasActiveFilter) && (
+        <Collapse open={showFilters || hasActiveFilter}>
           <div className="flex flex-wrap gap-1.5 mb-2.5">
             {Array.from(new Set(spells.map(s => Number(s.level)))).sort((a, b) => a - b).map(lvl => (
               <button
@@ -253,7 +254,7 @@ export function DnDSpellcasting({
               </button>
             ))}
           </div>
-        )}
+        </Collapse>
 
         {(() => {
           const visible = [...spells]
@@ -312,11 +313,11 @@ export function DnDSpellcasting({
                     {renderSpellAction && <span onClick={(e) => e.stopPropagation()}>{renderSpellAction(spell)}</span>}
                   </div>
                 </div>
-                {isExpanded && (
+                <Collapse open={isExpanded}>
                   <div className="px-3 pb-3 space-y-2" onClick={() => onEditSpell(spell)}>
                     <SpellDetailsBody spell={spell} />
                   </div>
-                )}
+                </Collapse>
               </div>
             );
           })}

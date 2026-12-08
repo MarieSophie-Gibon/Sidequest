@@ -6,6 +6,7 @@ import { addCurrency, combatTotal, rollTotal, saveIsComputed, saveTrack, setSave
 import { GaugeTrack, MiniNum } from './ui';
 import { DetailRow, HomebrewDetailModal } from './HomebrewDetailModal';
 import { HelpPdfViewer } from './HelpPdfViewer';
+import { Collapse } from '../Collapse';
 import { HomebrewGauge } from './HomebrewGauge';
 import { ModalHeader } from '../modals/ModalControls';
 import type { HbSpecial, HelpPdf } from '../../systems/homebrew/types';
@@ -270,7 +271,7 @@ export function HomebrewHelpSection({ data, helpPdfs = [] }: Pick<Props, 'data' 
                       {title}
                       <ChevronDown size={13} className={`${t.textMuted} shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
                     </button>
-                    {open && <p className={`px-3 pb-2 text-[11px] ${t.textSecondary} whitespace-pre-line`}>{a.body}</p>}
+                    <Collapse open={open}><p className={`px-3 pb-2 text-[11px] ${t.textSecondary} whitespace-pre-line`}>{a.body}</p></Collapse>
                   </div>
                 );
               })}

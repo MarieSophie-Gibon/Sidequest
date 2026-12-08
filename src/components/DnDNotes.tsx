@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useThemeClasses } from "../contexts/AppSettingsContext";
 import type { Note } from "../types/rpg.types";
 import { ConfirmDeleteModal } from "./modals/ConfirmDeleteModal";
+import { Collapse } from "./Collapse";
 
 interface Props {
   notes: Note[];
@@ -67,7 +68,7 @@ function NoteCard({
           </button>
         </div>
       </div>
-      {expanded && (
+      <Collapse open={expanded}>
         <div className={`px-3.5 pb-3 border-t ${t.cardBorder} pt-2 space-y-1.5`}>
           {hasContent && (
             <p className={`text-xs ${t.textSecondary} whitespace-pre-wrap leading-relaxed`}>
@@ -84,7 +85,7 @@ function NoteCard({
             </p>
           )}
         </div>
-      )}
+      </Collapse>
     </div>
     </>
   );

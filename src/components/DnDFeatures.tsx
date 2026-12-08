@@ -3,6 +3,7 @@ import type { Feature, Resource, Familiar } from '../types/rpg.types';
 import { useThemeClasses } from '../contexts/AppSettingsContext';
 import { ResourceTracker } from './ResourceTracker';
 import { Sword, Dna, Zap, CirclePlus, Star, PawPrint, Heart, ChevronDown } from 'lucide-react';
+import { Collapse } from './Collapse';
 
 interface DnDFeaturesProps {
   features: Feature[];
@@ -93,7 +94,7 @@ export function DnDFeatures({
     if (!hasContent) return <div className="flex items-center gap-1.5 flex-1 min-w-0">{h4}</div>;
     return (
       <button type="button" onClick={() => toggle(key)} aria-expanded={!collapsed[key]} className="flex items-center gap-1.5 flex-1 min-w-0">
-        <ChevronDown size={12} className={`${t.textMuted} transition-transform shrink-0 ${collapsed[key] ? '-rotate-90' : 'rotate-0'}`} />
+        <ChevronDown size={12} className={`${t.textMuted} transition-transform duration-250 shrink-0 ${collapsed[key] ? '-rotate-90' : 'rotate-0'}`} />
         {h4}
       </button>
     );
@@ -127,7 +128,7 @@ export function DnDFeatures({
             )}
           </div>
         )}
-        {open && <div className="space-y-3">
+        <Collapse open={open}><div className="space-y-3">
           {list.map((feat) => {
             const linkedResource = feat.resource_id ? resources.find(r => r.id === feat.resource_id) : null;
             return (
@@ -144,7 +145,7 @@ export function DnDFeatures({
               </div>
             );
           })}
-        </div>}
+        </div></Collapse>
       </div>
     );
   };
@@ -255,7 +256,7 @@ export function DnDFeatures({
                     </button>
                   )}
                 </div>
-                {isExpanded && (
+                <Collapse open={isExpanded}>
                   <div className={`px-3 pb-3 space-y-2 border-t ${t.cardBorder} pt-2`}>
                     {!simpleFamiliars && statKeys.some(s => fam[s.key] != null) && (
                       <div className="grid grid-cols-6 gap-1 text-center">
@@ -308,7 +309,7 @@ export function DnDFeatures({
                       </div>
                     )}
                   </div>
-                )}
+                </Collapse>
               </div>
             );
           })}

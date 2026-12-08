@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useThemeClasses } from '../../contexts/AppSettingsContext';
 import { ArrowLeft, BatteryCharging, BookOpen, ChevronDown, ChevronRight, CirclePlus, Minus, Plus, Undo2, X, Zap } from 'lucide-react';
+import { Collapse } from '../Collapse';
 import type { Spell, SpellSlot } from '../../types/rpg.types';
 import type { Pf1Attack, Pf1Data, Pf1PreparedSpell, Pf1Sheet, Pf1SpellCharges } from '../../systems/pf1e/types';
 import { signed, spellChargeCount } from '../../systems/pf1e/rules';
@@ -263,7 +264,7 @@ export function Pf1ActionsTab({ data, sheet, spells, slots, onChange, onToggleSl
                               </button>
                             )}
                           </div>
-                          {isOpen && <Pf1SpellDetails spell={spell} />}
+                          <Collapse open={isOpen}><Pf1SpellDetails spell={spell} /></Collapse>
                           </div>
                         );
                       })}
@@ -374,7 +375,7 @@ function Pf1KnownSpellsCard({ spells, perDay, bonusSpells, slots, hasSpellcastin
                         </button>
                       )}
                     </div>
-                    {isOpen && <Pf1SpellDetails spell={spell} />}
+                    <Collapse open={isOpen}><Pf1SpellDetails spell={spell} /></Collapse>
                     </div>
                   );
                 })}

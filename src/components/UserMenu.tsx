@@ -112,7 +112,7 @@ export function UserMenu({ username, onLogout, showAlert }: Props) {
       </button>
 
       {isOpen && (
-        <div className={`absolute right-0 top-full mt-2 w-56 ${dropdownBg} border ${t.cardBorder} rounded-xl shadow-2xl z-50 overflow-hidden animate-scaleUp`}>
+        <div className={`absolute right-0 top-full mt-2 w-56 ${dropdownBg} border ${t.cardBorder} rounded-xl shadow-2xl z-50 overflow-hidden animate-dropdown origin-top-right`}>
           {!editMode ? (
             <div className="py-1">
               <button

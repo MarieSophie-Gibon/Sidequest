@@ -6,6 +6,7 @@ import type { GameSystem } from '../types/rpg.types';
 import { characterShowsHp, characterSystemLabel } from '../systems/homebrew/presets';
 import { avatarImageStyle } from '../utils/avatarFrame';
 import { ConfirmDeleteModal } from './modals/ConfirmDeleteModal';
+import { Collapse } from './Collapse';
 
 const SYSTEM_BADGE: Record<GameSystem, string> = {
   dnd5e: 'text-rose-300 bg-rose-500/12 border-rose-400/35',
@@ -176,9 +177,11 @@ export function SharedCharactersSection({
         return (
           <div key={campaign.id} className="contents">
             {groupHeader(campaign.id, label, members.length, actions, isEditing)}
-            {!collapsed[campaign.id] && (members.length > 0
-              ? members.map(card)
-              : <p className={`tablet:col-span-2 text-[10px] ${t.textMuted} italic pl-5`}>Aucune fiche. Utilise <FolderInput size={10} className="inline" /> sur une fiche pour la ranger ici.</p>)}
+            <Collapse open={!collapsed[campaign.id]} wrapperClassName="tablet:col-span-2" className="space-y-2 tablet:space-y-0 tablet:grid tablet:grid-cols-2 tablet:gap-2">
+              {members.length > 0
+                ? members.map(card)
+                : <p className={`tablet:col-span-2 text-[10px] ${t.textMuted} italic pl-5`}>Aucune fiche. Utilise <FolderInput size={10} className="inline" /> sur une fiche pour la ranger ici.</p>}
+            </Collapse>
           </div>
         );
       })}
@@ -186,7 +189,7 @@ export function SharedCharactersSection({
       {unfiled.length > 0 && (
         <>
           {campaigns.length > 0 && groupHeader('__none__', 'Sans campagne', unfiled.length)}
-          {!collapsed.__none__ && unfiled.map(card)}
+          <Collapse open={!collapsed.__none__} wrapperClassName="tablet:col-span-2" className="space-y-2 tablet:space-y-0 tablet:grid tablet:grid-cols-2 tablet:gap-2">{unfiled.map(card)}</Collapse>
         </>
       )}
 

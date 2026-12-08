@@ -172,7 +172,7 @@ export function HbSelect({ className = '', children, value, onChange, disabled, 
           ref={menuRef}
           role="listbox"
           style={{ position: 'fixed', left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom }}
-          className={`${t.modalBg} border ${t.cardBorder} rounded-xl p-1 shadow-2xl max-h-60 overflow-y-auto z-80 backdrop-blur-xl`}
+          className={`${t.modalBg} border ${t.cardBorder} rounded-xl p-1 shadow-2xl max-h-60 overflow-y-auto z-80 backdrop-blur-xl ${pos.top !== undefined ? 'animate-dropdown origin-top' : 'animate-dropup origin-bottom'}`}
         >
           {options.length === 0 && <div className={`px-2 py-1.5 text-xs ${t.textMuted}`}>Aucune option</div>}
           {options.map((o, i) => {
